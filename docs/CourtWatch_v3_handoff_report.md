@@ -11799,3 +11799,5 @@ Validation includes legacy and R2 readers, actual authenticated documents/snapsh
 - Prova reale del lettore corretto: nove fasi caricate su nove in circa 18 secondi; Paolo Brambilla presente in B4AA3059-5EE9-44E3-BD0D-626FEDB724B4 (intermedio 3cat) e 43CF07BA-5F5A-439A-9657-1C03F67D4DA8 (finale); Riccardo Galbiati soltanto in quest'ultimo. Iniziale e tabelloni estranei esclusi.
 - Salvata fixture pubblica minima con soli giocatori segnalati e forma delle risposte; regression test API + filtro + app completa Chromium in main/Altri. Verificato il passaggio da entrambi osservati al solo Galbiati con la stessa cache pubblica. Nessuna modifica alla selezione Europe/ITF o ai risultati.
 - Limite: un servizio temporaneamente indisponibile non certifica una lista vuota; quando manca qualsiasi evidenza della fase, nessun link estraneo viene inventato. Il primo recupero non presente in cache può richiedere tempo.
+
+ITF discovery 2026-11-28T23:16:11.036Z: 2 newly discovered future tournaments; Meta ordinary only for new IDs; incomplete queue preserved.
