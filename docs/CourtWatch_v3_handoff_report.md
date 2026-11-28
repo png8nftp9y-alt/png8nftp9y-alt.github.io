@@ -11803,3 +11803,9 @@ Validation includes legacy and R2 readers, actual authenticated documents/snapsh
 ITF discovery 2026-11-28T23:16:11.036Z: 2 newly discovered future tournaments; Meta ordinary only for new IDs; incomplete queue preserved.
 
 ITF Meta ordinary 2026-11-28T23:17:34.312Z: attempted 2, acquired 2, ordinary 0, extraordinary 1. Partial metadata preserved; official D1 sync follows.
+
+
+## 2026-11-29 — Allineamento test Cerca alla acceptance ITF archiviata
+- Browser run 46200543481/job 141151509214 si ferma nel Cerca: il conteggio atteso a zero includeva tournamentAcceptanceLink, mentre la funzione ITF introdotta nel frattempo può legittimamente esporre il link locale all'archivio. Test FITP successivo saltato, non fallito.
+- Il test continua a vietare sezioni partite/giocatori osservati nel torneo di catalogo e a verificare l'unico link ufficiale ITF ai tabelloni senza richieste di inventario. Il pulsante acceptance eventualmente presente è unico e deve puntare al corretto torneo nell'endpoint autenticato locale. La disponibilità dell'archivio resta oggetto della suite dedicata ITF acceptance; il test del Cerca non la assume.
+- Validazione Chromium: Cerca completo main/Altri passato; poi prove FITP con fixture reale Rungg, filtro Europe e layout tabelloni passate. Nessuna modifica a codice applicativo, API, filtri, controlli di rilascio o cache asset; nessun rilancio automatico.
