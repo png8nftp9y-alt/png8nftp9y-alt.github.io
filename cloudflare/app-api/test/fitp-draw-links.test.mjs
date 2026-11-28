@@ -56,3 +56,17 @@ test('failed phase acquisition cannot certify an empty participant list',async()
  const local={...singles,TournamentId:991234};const result=await loadFitpDrawLinks(id,async url=>url.endsWith('/dettaglio')?Response.json({Tournaments:[local]}):new Response('',{status:502}),{withParticipants:true});
  assert.ok(result.draws.every(row=>row.participantsLoaded!==true));
 });
+test('real Rungg public endpoint needs FITP origin and tolerates noncomparable public card values',async()=>{
+ const {readFile}=await import('node:fs/promises'),fixture=JSON.parse(await readFile(new URL('./fixtures/fitp-rungg-draw-participants.json',import.meta.url),'utf8'));
+ const fetcher=async(url,init={})=>{
+  if(url.endsWith('/dettaglio'))return Response.json(fixture);
+  assert.equal(init.headers.Origin,'https://www.fitp.it');assert.match(init.headers.Referer,/www.fitp.it\/Tornei/);assert.match(init.headers['User-Agent'],/CourtWatch/);
+  return Response.json(fixture.phases[new URL(url).searchParams.get('phaseId')]);
+ };
+ const result=await loadFitpDrawLinks(fixture.competitionId,fetcher,{withParticipants:true});assert.equal(result.draws.length,9);assert.equal(result.participantsComplete,true);
+ const phases=word=>result.draws.filter(row=>row.participants.some(p=>p.name.includes(word))).map(row=>row.phaseId);
+ assert.deepEqual(phases('BRAMBILLA'),['B4AA3059-5EE9-44E3-BD0D-626FEDB724B4','43CF07BA-5F5A-439A-9657-1C03F67D4DA8']);assert.deepEqual(phases('GALBIATI'),['43CF07BA-5F5A-439A-9657-1C03F67D4DA8']);
+ assert.ok(result.draws.flatMap(row=>row.participants).every(p=>p.membershipCardComparable===false));
+ const {fitpDrawParticipants}=await import('../lib/fitp-draw-links.mjs');assert.equal(fitpDrawParticipants(fixture.unavailableBody),null);
+ const ambiguous=fitpDrawParticipants({results:[{partite:[{Nome1:'Mario Rossi',NumeroTessera1:'1',Nome2:'Rossi Mario',NumeroTessera2:'2'}]}]});assert.ok(ambiguous.every(p=>p.nameAmbiguous));
+});

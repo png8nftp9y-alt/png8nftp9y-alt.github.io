@@ -42,15 +42,18 @@ export function fitpDrawLinks(detail, competitionId) {
   return rows;
 }
 const participantCache=new Map();
+// Public bracket card values do not share the membership-card namespace of entry lists.
 export function fitpDrawParticipants(body){
   if(typeof body==='string'){try{body=JSON.parse(body);}catch{return null;}}
   const draws=body?.results||body?.Results;if(!Array.isArray(draws))return null;
   const found=new Map();
   for(const draw of draws)for(const match of draw.partite||draw.Partite||[])for(const n of ['1','12','2','22']){
     const name=String(match['Nome'+n]||'').trim(),card=String(match['NumeroTessera'+n]||'').trim();
-    if(name||card)found.set(card||name,{name,membershipCard:card});
+    if(name||card)found.set(card||name,{name,membershipCard:card,membershipCardComparable:false});
   }
-  return [...found.values()];
+  const values=[...found.values()],nameKey=value=>String(value||'').normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toUpperCase().replace(/[^A-Z0-9]+/g,' ').trim().split(/\s+/).sort().join(' ');
+  for(const person of values)person.nameAmbiguous=values.filter(other=>nameKey(other.name)===nameKey(person.name)).length>1;
+  return values;
 }
 export async function loadFitpDrawLinks(competitionId, fetcher=fetch, {withParticipants=false}={}) {
   if (!GUID.test(competitionId)) {const error=new Error('invalid_fitp_competition_id');error.status=400;throw error;}
@@ -63,19 +66,23 @@ export async function loadFitpDrawLinks(competitionId, fetcher=fetch, {withParti
   if (!detail || !Array.isArray(detail.Tournaments)) throw new Error('fitp_invalid_response');
   if (detail.CompetitionUid && String(detail.CompetitionUid).toUpperCase() !== competitionId.toUpperCase()) throw new Error('fitp_competition_mismatch');
   const draws=fitpDrawLinks(detail,competitionId);
+  const nameKey=value=>String(value||'').normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toUpperCase().replace(/[^A-Z0-9]+/g,' ').trim().split(/\s+/).sort().join(' ');
+  const ambiguousNames=new Map();
+  for(const tournament of detail.Tournaments){const counts=new Map();for(const person of tournament.Participants||[]){const key=nameKey([person.Name,person.Surname].join(' '));if(key)counts.set(key,(counts.get(key)||0)+1);}ambiguousNames.set(String(tournament.TournamentId),new Set([...counts].filter(([,count])=>count>1).map(([key])=>key)));}
   if(withParticipants){
-    const deadline=Date.now()+12000;
+    const deadline=Date.now()+20000;
     for(let i=0;i<Math.min(draws.length,48)&&Date.now()<deadline;i+=4)await Promise.all(draws.slice(i,i+4).map(async row=>{
       const key=row.tournamentId+'|'+row.phaseId,saved=participantCache.get(key);
-      if(saved&&Date.now()-saved.at<300000){Object.assign(row,{participants:saved.participants,participantsLoaded:true});return;}
+      if(saved&&Date.now()-saved.at<300000){Object.assign(row,{participants:saved.participants.map(person=>({...person,nameAmbiguous:person.nameAmbiguous||ambiguousNames.get(row.tournamentId)?.has(nameKey(person.name))||false})),participantsLoaded:true});return;}
       try{
         const query=new URLSearchParams({tournamentId:row.tournamentId,phaseId:row.phaseId});
-        const response=await fetcher('https://dp-myfit-test-function-v2.azurewebsites.net/api/v3/puc/competizione/tabellone?'+query,{headers:{Accept:'application/json'},signal:AbortSignal.timeout(Math.max(1,Math.min(4000,deadline-Date.now())))});
+        const response=await fetcher('https://dp-myfit-test-function-v2.azurewebsites.net/api/v3/puc/competizione/tabellone?'+query,{headers:{Accept:'application/json',Origin:'https://www.fitp.it',Referer:row.url,'User-Agent':'Mozilla/5.0 CourtWatch/fitp-draw-links'},signal:AbortSignal.timeout(Math.max(1,Math.min(8000,deadline-Date.now())))});
         if(!response.ok)return;const participants=fitpDrawParticipants(await response.json());if(participants===null)return;
+        for(const person of participants)if(ambiguousNames.get(row.tournamentId)?.has(nameKey(person.name)))person.nameAmbiguous=true;
         Object.assign(row,{participants,participantsLoaded:true});participantCache.set(key,{at:Date.now(),participants});
         if(participantCache.size>128)participantCache.delete(participantCache.keys().next().value);
       }catch{}
     }));
   }
-  return {competitionId,draws,checkedAt:new Date().toISOString()};
+  return {competitionId,draws,participantsComplete:withParticipants&&draws.every(row=>row.participantsLoaded===true),checkedAt:new Date().toISOString()};
 }

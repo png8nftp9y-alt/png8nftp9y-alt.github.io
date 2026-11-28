@@ -74,3 +74,14 @@ test('official participants authorize the exact native FITP phase even without a
  delete rows[1].participants[0].membershipCard;assert.equal(ctx.fitpObservedDrawRows(t,rows).length,1);
  ctx.state.data.players.push({id:'same-name',name:'Observed Player'});assert.equal(ctx.fitpObservedDrawRows(t,rows).length,0,'homonymous players need native identity evidence');
 });
+test('Rungg public draw cards cannot wrongly exclude Brambilla and Galbiati with entry-list cards',async()=>{
+ const fixture=JSON.parse(fs.readFileSync(new URL('../../cloudflare/app-api/test/fixtures/fitp-rungg-draw-participants.json',import.meta.url),'utf8')),{fitpDrawLinks,fitpDrawParticipants}=await import('../../cloudflare/app-api/lib/fitp-draw-links.mjs'),{ctx}=context();
+ ctx.state.data.players=fixture.Tournaments[0].Participants.map((p,i)=>({id:String(i),name:p.Name+' '+p.Surname,membershipCard:p.MembershipCard}));
+ const rows=fitpDrawLinks(fixture,fixture.competitionId).map(row=>({...row,participantsLoaded:true,participants:fitpDrawParticipants(fixture.phases[row.phaseId])}));
+ for(const player of ctx.state.data.players){const t={competitionId:fixture.competitionId,playerIds:[player.id],people:[{playerId:player.id,subscriptionRegistrations:[{category:'SM'}]}]};const actual=ctx.fitpObservedDrawRows(t,rows).map(row=>row.phaseId);assert.deepEqual(Array.from(actual),player.name.includes('BRAMBILLA')?['B4AA3059-5EE9-44E3-BD0D-626FEDB724B4','43CF07BA-5F5A-439A-9657-1C03F67D4DA8']:['43CF07BA-5F5A-439A-9657-1C03F67D4DA8']);}
+ rows[2].participants.forEach(p=>p.nameAmbiguous=true);assert.equal(ctx.fitpObservedDrawRows({competitionId:fixture.competitionId,playerIds:['0'],people:[]},rows).length,0);
+});
+test('an incomplete participant read is retryable on the next page request, not cached as complete for five minutes',async()=>{
+ let calls=0;const {ctx}=context(async()=>{calls++;return Response.json({competitionId:id,participantsComplete:false,draws:[draw]});});
+ await ctx.loadInlineFitpDrawLinks({competitionId:id});await ctx.loadInlineFitpDrawLinks({competitionId:id});assert.equal(calls,2);
+});

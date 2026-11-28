@@ -6577,8 +6577,8 @@ function fitpObservedDrawRows(t, rows) {
     if(row.participantsLoaded!==true)return selected.has(row);
     return (row.participants||[]).some(participant=>players.some(player=>{
       const cards=[player.membershipCard,...people.filter(p=>String(p.playerId)===String(player.id)).map(p=>p.membershipCard)].filter(Boolean).map(String);
-      if(participant.membershipCard&&cards.length)return cards.includes(String(participant.membershipCard));
-      const key=nameKey(participant.name);if(key.split(' ').length<2)return false;
+      if(participant.membershipCard&&cards.length&&participant.membershipCardComparable!==false)return cards.includes(String(participant.membershipCard));
+      const key=nameKey(participant.name);if(participant.nameAmbiguous||key.split(' ').length<2)return false;
       const names=[player.name,...(player.aliases||[])].map(nameKey);
       return names.includes(key)&&(state.data.players||[]).filter(p=>[p.name,...(p.aliases||[])].map(nameKey).includes(key)).length===1;
     }));
@@ -6617,11 +6617,11 @@ async function loadInlineFitpDrawLinks(t) {
   let pending=fitpDrawLinkRequests.get(requestKey);
   if (!pending) {
     pending=(async()=>{
-      const response=await fetch('/app/api/fitp-draw-links?competitionId='+encodeURIComponent(id)+(withParticipants?'&withParticipants=1':''),{credentials:'same-origin',cache:'no-store',signal:AbortSignal.timeout(20000)});
+      const response=await fetch('/app/api/fitp-draw-links?competitionId='+encodeURIComponent(id)+(withParticipants?'&withParticipants=1':''),{credentials:'same-origin',cache:'no-store',signal:AbortSignal.timeout(withParticipants?40000:20000)});
       if (!response.ok) throw new Error('fitp_unavailable');
       const data=await response.json();
       if (String(data.competitionId||'').toUpperCase()!==id || !Array.isArray(data.draws)) throw new Error('fitp_invalid_response');
-      if(withParticipants||!fitpDrawLinkCache.get(id)?.participantsRequested)fitpDrawLinkCache.set(id,{draws:data.draws,participantsRequested:withParticipants,savedAt:Date.now()});
+      if(withParticipants||!fitpDrawLinkCache.get(id)?.participantsRequested)fitpDrawLinkCache.set(id,{draws:data.draws,participantsRequested:withParticipants&&data.participantsComplete!==false,savedAt:Date.now()});
       return data.draws;
     })();
     fitpDrawLinkRequests.set(requestKey,pending);
