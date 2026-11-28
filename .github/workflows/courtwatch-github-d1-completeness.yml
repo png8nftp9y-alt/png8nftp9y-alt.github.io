@@ -20,6 +20,12 @@ concurrency:
   group: courtwatch-d1-readonly-reconciliation
   cancel-in-progress: false
   queue: single
+env:
+  R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+  R2_BUCKET: ${{ secrets.R2_BUCKET }}
+  R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+  R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+
 jobs:
   reconcile:
     runs-on: ubuntu-latest

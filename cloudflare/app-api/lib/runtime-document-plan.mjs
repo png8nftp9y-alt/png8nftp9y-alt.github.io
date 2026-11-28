@@ -1,3 +1,4 @@
+import {runtimeObjectKey} from './runtime-r2-format.mjs';
 // D1_WRITE_POLICY: incremental
 // Uses the common buildIncrementalSyncPlan contract for the single release pointer.
 import {buildIncrementalSyncPlan} from './d1-incremental-sync.mjs';
@@ -29,9 +30,10 @@ export function versionStatements(document,existing){
  if(existing){decodeDocument({...document,chunks:document.chunks.length},existing);return [];}
  return document.chunks.map((data,seq)=>`INSERT INTO runtime_document_chunks(path,content_hash,seq,data) VALUES(${quote(document.path)},${quote(document.hash)},${seq},${quote(data)}) ON CONFLICT(path,content_hash,seq) DO NOTHING;`);
 }
-export function releasePlan(documents,sourceCommit,previous=null){
+export function releasePlan(documents,sourceCommit,previous=null,{storage='d1'}={}){
+ if(!['d1','r2'].includes(storage))throw Error('runtime_storage_invalid');
  if(documents.length!==RUNTIME_DOCUMENT_FILES.length||new Set(documents.map(d=>d.path)).size!==RUNTIME_DOCUMENT_FILES.length||RUNTIME_DOCUMENT_FILES.some(p=>!documents.some(d=>d.path===p)))throw Error('runtime_document_scope_incomplete');
- const manifest=documents.map(d=>({path:d.path,hash:d.hash,bytes:d.bytes,chunks:d.chunks.length})).sort((a,b)=>a.path.localeCompare(b.path));
+ const manifest=documents.map(d=>({path:d.path,hash:d.hash,bytes:d.bytes,chunks:d.chunks.length,...(storage==='r2'?{storage:'r2',key:runtimeObjectKey(d.path,d.hash)}:{})})).sort((a,b)=>a.path.localeCompare(b.path));
  const fingerprint=hash(JSON.stringify(manifest));
  const old=previous?JSON.parse(previous):null;
  if(old?.fingerprint===fingerprint)return {changed:false,manifest,previous,sql:[]};

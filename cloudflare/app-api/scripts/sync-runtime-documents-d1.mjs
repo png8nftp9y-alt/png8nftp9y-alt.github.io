@@ -1,3 +1,5 @@
+import {privateR2Client} from '../lib/private-r2-client.mjs';
+import {ensureRuntimeR2Version} from '../lib/runtime-r2-publish.mjs';
 import {ensureRuntimeDocumentVersion} from '../lib/verify-runtime-version.mjs';
 import {assertRuntimeSourceOrder} from '../lib/runtime-source-order.mjs';
 // D1_WRITE_POLICY: incremental; buildIncrementalSyncPlan in runtime-document-plan.mjs.
@@ -30,11 +32,14 @@ if(previous)await assertRuntimeSourceOrder(JSON.parse(previous).sourceCommit,sou
  }
 });
 await query('CREATE TABLE IF NOT EXISTS runtime_document_chunks(path TEXT NOT NULL,content_hash TEXT NOT NULL,seq INTEGER NOT NULL,data TEXT NOT NULL,PRIMARY KEY(path,content_hash,seq)) WITHOUT ROWID');
-const plan=releasePlan(documents,sourceCommit,previous);
+const mode=(await query("SELECT value FROM app_state WHERE key='runtimeDocumentStorage'"))[0]?.value;
+if(mode&&mode!=='r2-v1')throw Error('runtime_storage_mode_unknown');
+const storage=mode==='r2-v1'?'r2':'d1',archive=storage==='r2'?privateR2Client():null;
+const plan=releasePlan(documents,sourceCommit,previous,{storage});
 let insertedVersions=0,unchangedVersions=0;
 failureReport.stage='content_verification';
 for(const d of documents){
- if(await ensureRuntimeDocumentVersion(query,d))insertedVersions++;else unchangedVersions++;
+ if(await (archive?ensureRuntimeR2Version(archive,d):ensureRuntimeDocumentVersion(query,d)))insertedVersions++;else unchangedVersions++;
  failureReport.verifiedDocuments++;
 }
 // Publish one release pointer only AFTER every document's full-content readback.
@@ -42,7 +47,7 @@ failureReport.stage='release_publication';
 for(const sql of plan.sql)await query(sql);
 const actual=(await query("SELECT value FROM app_state WHERE key='runtimeDocumentRelease'"))[0]?.value;
 const expected=plan.changed?plan.value:previous;if(actual!==expected)throw Error('Runtime release pointer conflict');
-const report={status:'verified',sourceCommit,verifiedDocuments:documents.length,insertedVersions,unchangedVersions,releaseChanged:plan.changed,metrics,documents:plan.manifest,cutoverEnabled:false};
+const report={status:'verified',sourceCommit,verifiedDocuments:documents.length,insertedVersions,unchangedVersions,releaseChanged:plan.changed,storage,metrics,documents:plan.manifest,cutoverEnabled:false};
 await fs.mkdir(root+'dist/v3/audits',{recursive:true});await fs.writeFile(root+'dist/v3/audits/runtime-documents-d1.json',JSON.stringify(report,null,2)+'\n');
 console.log('RUNTIME_DOCUMENTS_D1='+JSON.stringify(report));
 

@@ -1,3 +1,4 @@
+import {privateR2Client} from '../lib/private-r2-client.mjs';
 import {relationScope,cachedDrawScope,projectionScope} from './github-d1-audit-scope.mjs';
 // D1_READ_ONLY: guarded
 import fs from 'node:fs/promises';
@@ -20,9 +21,9 @@ try{
  report.stage='generation_marker_before';
  const beforeGeneration=await generationMarker();
  report.stage='runtime_release_pointer';
- const reader=runtimeDocumentReader(db),release=await reader.release();report.releaseSourceCommit=release.sourceCommit;
+ const reader=runtimeDocumentReader(db,privateR2Client()),release=await reader.release();report.releaseSourceCommit=release.sourceCommit;
  report.stage='runtime_documents';
- const storedDocuments=new Map();for(const path of RUNTIME_DOCUMENT_FILES){report.currentSource=path;const value=await reader.get(path);storedDocuments.set(path,value);const current=encodeDocument(path,await read(path)),record=release.documents.find(d=>d.path===path);report.documents.push({path,verifiedInD1:true,sameAsGitHub:current.hash===record.hash});}
+ const storedDocuments=new Map();for(const path of RUNTIME_DOCUMENT_FILES){report.currentSource=path;const value=await reader.get(path);storedDocuments.set(path,value);const current=encodeDocument(path,await read(path)),record=release.documents.find(d=>d.path===path);report.documents.push({path,verifiedInD1:record.storage!=='r2',storage:record.storage||'d1',verifiedStoredContent:true,sameAsGitHub:current.hash===record.hash});}
  report.stage='canonical_projections';
  const tableRows={};
  for(const [table,list]of [['players','players'],['tournaments','tournaments'],['entries','entries'],['schedules','schedules'],['matches','matches'],['results','results']]){

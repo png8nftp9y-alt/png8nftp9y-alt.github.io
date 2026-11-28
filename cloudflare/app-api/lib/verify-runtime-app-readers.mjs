@@ -2,10 +2,10 @@ import {FRONTEND_DOCUMENTS} from './runtime-document-reader.mjs';
 
 // Run with a read-only DB adapter: authentication and the real Worker routes
 // must work without device registration, mutations or external data services.
-export async function verifyRuntimeAppReaders(worker,db,email){
+export async function verifyRuntimeAppReaders(worker,db,email,bindings={}){
  const documentRoutes={},snapshots={};
  async function read(path,group='main'){
-  const response=await worker.fetch(new Request('https://runtime-check.invalid/app/api/'+path,{headers:{'Cf-Access-Authenticated-User-Email':email,'X-CourtWatch-Group':group}}),{DB:db},{});
+  const response=await worker.fetch(new Request('https://runtime-check.invalid/app/api/'+path,{headers:{'Cf-Access-Authenticated-User-Email':email,'X-CourtWatch-Group':group}}),{DB:db,...bindings},{});
   if(response.status!==200)throw Error('runtime_app_route_failed:'+path+':'+group+':'+response.status);
   const payload=await response.json();
   if(!payload||typeof payload!=='object'||Array.isArray(payload))throw Error('runtime_app_payload_invalid:'+path);

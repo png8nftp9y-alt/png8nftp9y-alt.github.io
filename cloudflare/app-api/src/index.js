@@ -377,7 +377,7 @@ async function protectedApp(request,env,path,url,timing=playerLoadTiming()){
 }
 function age(value){const ms=Date.now()-Date.parse(value||'');if(!Number.isFinite(ms))return'—';const minutes=Math.max(0,Math.round(ms/60000));return minutes<60?minutes+' min fa':minutes<1440?Math.round(minutes/60)+' h fa':Math.round(minutes/1440)+' g fa'}
 function tone(status){const value=String(status||'').toLowerCase();return value==='success'||value==='green'||value.includes('complete')||value.includes('built')?'ok':value==='failure'||value==='cancelled'||value==='red'||value.includes('error')?'bad':'warn'}
-async function adminRemote(view,env){const documents=adminRuntimeDocuments(env.DB);await documents.preload((ADMIN_REMOTE_FILES_BY_VIEW[view]||[]).map(file=>'dist/v3/'+file)).catch(()=>null);return loadAdminRemote({primaryBase:PUBLIC_DATA,files:ADMIN_REMOTE_FILES_BY_VIEW[view]||[],cache:null,fetcher:async url=>({ok:true,json:()=>documents.get(new URL(url).pathname.slice(1))})})}
+async function adminRemote(view,env){const documents=adminRuntimeDocuments(env.DB,env.ARCHIVE);await documents.preload((ADMIN_REMOTE_FILES_BY_VIEW[view]||[]).map(file=>'dist/v3/'+file)).catch(()=>null);return loadAdminRemote({primaryBase:PUBLIC_DATA,files:ADMIN_REMOTE_FILES_BY_VIEW[view]||[],cache:null,fetcher:async url=>({ok:true,json:()=>documents.get(new URL(url).pathname.slice(1))})})}
 function engineRow(label,status,generatedAt,detail,url=''){const title=url?`<a href="${esc(url)}" rel="noreferrer">${esc(label)}</a>`:esc(label);return `<tr><td><b>${title}</b></td><td><span class="pill ${tone(status)}">${esc(status||'non disponibile')}</span></td><td>${esc(age(generatedAt))}</td><td class="muted">${esc(detail||'—')}</td></tr>`}
 const QUERY_TABLES={
   observed_players:{label:'Profili osservati',from:'observed_players',select:'*',search:'payload',fields:{display_name:'Nome',circuit:'Circuito',official_id:'ID ufficiale',monitored:'Monitorato',observations:'Osservazioni',last_observed_at:'Ultima osservazione'}},
@@ -505,7 +505,7 @@ function appSnapshot(players,tournaments,entries,schedules,manifest){
 }
 export default{
   async fetch(request,env,ctx){
-    env={...env,RUNTIME_DOCUMENTS:runtimeDocumentReader(env.DB)};
+    env={...env,RUNTIME_DOCUMENTS:runtimeDocumentReader(env.DB,env.ARCHIVE)};
     try{
       const assetPath=new URL(request.url).pathname;
       if(['/v3.js','/v3.css'].includes(assetPath)||(['GET','HEAD'].includes(request.method)&&/^\/flags\/(?:[a-z]{2}|mx-flat)\.svg$/.test(assetPath)))return env.ASSETS.fetch(request);
@@ -527,7 +527,7 @@ export default{
         return json({error:'method_not_allowed'},405)
       }
       if(request.method!=='GET')return json({error:'method_not_allowed'},405);
-      if(path===''||path==='/health'){const row=await env.DB.prepare("SELECT * FROM generations WHERE id='current'").first();return json({service:'courtwatch-app-api',status:row?.status||'uninitialized',generation:row||null})}
+      if(path===''||path==='/health'){const row=await env.DB.prepare("SELECT * FROM generations WHERE id='current'").first();return json({service:'courtwatch-app-api',status:row?.status||'uninitialized',runtimeStorageReader:'r2-v1',generation:row||null})}
       if(path==='/v1/manifest'){const row=await env.DB.prepare("SELECT * FROM generations WHERE id='current'").first();return json(row||{},row?200:503)}
       if(path==='/v1/player-search'){const q=String(url.searchParams.get('q')||'').trim().slice(0,100);if(q.length<2)return json({players:[]});const result=await env.DB.prepare("SELECT payload FROM observed_players WHERE normalized_name LIKE ? OR display_name LIKE ? OR official_id LIKE ? ORDER BY monitored DESC,display_name LIMIT 25").bind('%'+q.toUpperCase()+'%','%'+q+'%','%'+q+'%').all();return json({players:parseRows(result)})}
       if(path==='/v1/players')return json({players:await all(env,'players','WHERE active=1 ORDER BY display_name')});
