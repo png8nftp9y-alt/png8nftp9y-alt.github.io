@@ -11801,3 +11801,5 @@ Validation includes legacy and R2 readers, actual authenticated documents/snapsh
 - Limite: un servizio temporaneamente indisponibile non certifica una lista vuota; quando manca qualsiasi evidenza della fase, nessun link estraneo viene inventato. Il primo recupero non presente in cache può richiedere tempo.
 
 ITF discovery 2026-11-28T23:16:11.036Z: 2 newly discovered future tournaments; Meta ordinary only for new IDs; incomplete queue preserved.
+
+ITF Meta ordinary 2026-11-28T23:17:34.312Z: attempted 2, acquired 2, ordinary 0, extraordinary 1. Partial metadata preserved; official D1 sync follows.
