@@ -11919,3 +11919,8 @@ User explicitly requested cancellation of commit 03965ec01263faa908c757fe11b2e4c
 ## Federal camp Agenda row height refinement — 2026-11-29
 
 User found the participant-only row too short and requested roughly triple/quadruple height. Set the existing federalCampParticipants article minimum height to 160px (about four times the previous 40px content row). Existing single-column layout, centered vertical alignment, linked participant names and absence of left date column remain. Header, other events, event data and APIs are unchanged. CSS cache revision increased. Updated the existing expected minimum-height assertion; manual event/Agenda render regressions and release guard run before publication. No workflow dispatch, polling or state changes.
+
+
+## 2026-11-29 — Remove unclassified R2 row at user request
+
+Remove only the unclassified-operations row from the admin at explicit user request. Preserve analytics A/B totals, today counts, unknown=7 in audit data and all classification logic. Local renderer assertions verify row absence, unchanged totals and no mutation of the source snapshot. Run existing storage usage regression tests on the Mac before push. No data deletion or billing source change.
