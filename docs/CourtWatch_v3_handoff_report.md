@@ -11924,3 +11924,5 @@ User found the participant-only row too short and requested roughly triple/quadr
 ## 2026-11-29 — Remove unclassified R2 row at user request
 
 Remove only the unclassified-operations row from the admin at explicit user request. Preserve analytics A/B totals, today counts, unknown=7 in audit data and all classification logic. Local renderer assertions verify row absence, unchanged totals and no mutation of the source snapshot. Run existing storage usage regression tests on the Mac before push. No data deletion or billing source change.
+
+ITF discovery 2026-11-29T21:06:01.164Z: 0 newly discovered future tournaments; Meta ordinary only for new IDs; incomplete queue preserved.
