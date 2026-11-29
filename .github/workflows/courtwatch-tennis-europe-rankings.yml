@@ -12,6 +12,8 @@ on:
       - '.github/workflows/courtwatch-tennis-europe-rankings.yml'
       - 'cloudflare/app-api/scripts/export-all-app-ranking-input.mjs'
       - 'cloudflare/app-api/lib/all-app-ranking-input.mjs'
+      - 'cloudflare/app-api/test/inspect-agenda-ranking-r2.test.mjs'
+      - 'cloudflare/app-api/scripts/inspect-agenda-ranking-link.mjs'
 permissions:
   contents: read
 concurrency:

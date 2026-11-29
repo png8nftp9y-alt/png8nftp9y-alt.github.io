@@ -1,15 +1,18 @@
 // Read-only comparison of the real main/Others projections. Log only counts and booleans.
+import {privateR2Client} from '../lib/private-r2-client.mjs';
 import worker from '../src/index.js';
 import {readFile} from 'node:fs/promises';
 // D1_READ_ONLY: guarded
 import {openReadOnlyD1} from '../lib/read-only-d1-client.mjs';
+const privateArchive=privateR2Client();
+const ARCHIVE=Object.freeze({get:key=>privateArchive.get(key)});
 const client=await openReadOnlyD1(),DB=client.db;
 let queries=0;
 const query=(...args)=>{queries++;return client.query(...args)};
 const code=await readFile(new URL('../src/index.js',import.meta.url),'utf8');
 const email=code.match(/email:\s*['"]([^'"]+)['"]/)?.[1];if(!email)throw Error('diagnostic_account_unresolved');
 async function api(path,group){
- const response=await worker.fetch(new Request('https://diagnostic.invalid/app/api/'+path,{headers:{'Cf-Access-Authenticated-User-Email':email,'X-CourtWatch-Group':group}}),{DB},{});
+ const response=await worker.fetch(new Request('https://diagnostic.invalid/app/api/'+path,{headers:{'Cf-Access-Authenticated-User-Email':email,'X-CourtWatch-Group':group}}),{DB,ARCHIVE},{});
  if(!response.ok)throw Error('diagnostic_api_failed_'+response.status);return response.json();
 }
 const nameKey=v=>String(v||'').normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim().split(' ').filter(Boolean).sort().join(' ');
