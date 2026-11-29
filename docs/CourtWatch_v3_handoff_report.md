@@ -11909,3 +11909,8 @@ Read-only diagnostic for GetBucketNotificationConfiguration and GetBucketSippyCo
 ## 2026-11-29 — Use official R2 billing A/B consumed meters in admin
 
 Evidence run 46305931727 provides official R2 consumed daily meters through /billable-usage (the v2 endpoint returns 403). Replace inferred A/B display with verified consumed meters for the configured billing cycle; retain request analytics separately. No per-action reassignment of GetBucketSippyConfiguration or GetBucketNotificationConfiguration is inferred. Reject malformed, duplicate, gapped, future, mismatched-period/unit meters; never interpret paid-overage PricingQuantity as usage. Display source and UTC exclusive cutoff, forecast using measured coverage rather than current time; fallback visibly labelled as an analytics estimate when official data is unavailable. Audit persists billingClasses alongside original totals and triggers on the new helper/tests. Seventeen targeted tests pass, plus replay of actual official rows: A=218975/B=527970, cutoff 2026-11-29T00:00Z. Worker publishing and next cost audit required to update admin. No resource deletion, migration or automatic workflow dispatch.
+
+
+## 2026-11-29 — User-requested reversal of official R2 admin counters
+
+User explicitly requested cancellation of commit 03965ec01263faa908c757fe11b2e4ce0a001de3. Reverse its functional changes only, restoring the previous request-analytics A/B counters and current-day display. Retain later unrelated work and project log history. Do not allocate or remove the seven unknown requests. No data deletion, migration, resource changes or forced push. Verify restored storage usage tests and audit script syntax. New audit and Worker publication are required before the admin reflects the reversal.

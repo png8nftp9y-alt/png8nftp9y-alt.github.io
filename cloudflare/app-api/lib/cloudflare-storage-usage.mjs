@@ -38,16 +38,9 @@ export function r2OperationUsage(groups, project) {
     actions:[...actions].map(([action,requests])=>({action,requests,category:r2OperationClass(action)}))};
 }
 export function r2UsageRows(r2, render, today) {
-  if (r2?.billingClasses?.status === 'available') {
-    const billing=r2.billingClasses;
-    const rows=['classA','classB'].map((key,index)=>render('R2 operazioni Class '+(index?'B':'A'),billing[key],billing.daily?.find(row=>row.date===today)?.[key]??null));
-    rows.push('<tr><td><b>Fonte R2 A / B</b></td><td colspan="5">Consumi ufficiali Cloudflare · ciclo '+billing.cycle.start+' → '+billing.cycle.end+' · aggiornati fino al '+billing.asOf.slice(0,10)+' escluso (UTC). Le statistiche delle richieste sono separate dai contatori di fatturazione.</td></tr>');
-    return rows.join('');
-  }
   if (!r2?.operationClasses) return '<tr><td><b>R2 operazioni A / B</b></td><td colspan="5">Ripartizione non disponibile: in attesa del prossimo audit Cloudflare.</td></tr>';
   const classes = r2.operationClasses;
   const rows = ['classA','classB'].map((key,index)=>render('R2 operazioni Class '+(index ? 'B' : 'A'), classes[key], classes.daily?.find(row=>row.date===today)?.[key] ?? null));
   if (classes.unknown > 0) rows.push('<tr><td><b>R2 operazioni da classificare</b></td><td colspan="5">'+Number(classes.unknown).toLocaleString('it-IT')+' · ripartizione incompleta</td></tr>');
-  rows.push('<tr><td><b>Fonte R2 A / B</b></td><td colspan="5">Stima da statistiche richieste; contatori ufficiali di fatturazione non disponibili.</td></tr>');
   return rows.join('');
 }
