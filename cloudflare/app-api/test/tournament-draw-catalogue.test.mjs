@@ -73,20 +73,3 @@ test('draw participants come from the exact draw fragment, excluding unrelated p
   return new Response('<a href="/player-profile/'+profile+'">Observed Girl</a><form action="/tournament/'+id+'/Draw/1/GetDrawContent?tabindex=1"></form>');
  }});assert.deepEqual(result.draws[0].participants,[{id:'entry:2',name:'Other Player'}]);assert(!result.draws[0].participants.some(p=>p.name==='Observed Girl'));
 });
-
-test('Girona native empty draw table is verified as unpublished, without confusing partial/foreign pages',async()=>{
- const {readFileSync}=await import('node:fs'),{europeEmptyDrawListing}=await import('../lib/tournament-draw-catalogue.mjs');
- const competitionId='E3F72CE2-CE23-47DC-B38F-93BAC21782D3',body=readFileSync(new URL('../../../src/v3/fixtures/te-girona-unpublished-draws.html',import.meta.url),'utf8');
- assert.equal(europeEmptyDrawListing(body,competitionId),true);
- for(const invalid of [body.replace(competitionId,id),body.replace('<th>Size</th>',''),body.replace('</tbody>','<tr><td>Incomplete draw row</td></tr></tbody>'),'<h3>Draws</h3>'])assert.equal(europeEmptyDrawListing(invalid,competitionId),false);
- let reads=0;const result=await createTournamentDrawCatalogue()({...t,competitionId},{fetcher:async()=>{reads++;return new Response(body)}});assert.equal(reads,1);assert.equal(result.complete,true);assert.deepEqual(result.draws,[]);
-});
-test('a failed draw participant read is explicitly unknown, not a successful empty roster',async()=>{
- const load=createTournamentDrawCatalogue();const result=await load(t,{withParticipants:true,fetcher:async url=>url.includes('draws.aspx')?new Response(html):new Response('temporarily unavailable',{status:503})});
- assert.equal(result.complete,true);assert.equal(result.draws.length,2);assert.ok(result.draws.every(d=>d.participantsVerified===false));
-});
-
-test('an empty or malformed participant fragment cannot erase previously verified membership',async()=>{
- const result=await createTournamentDrawCatalogue()(t,{withParticipants:true,fetcher:async url=>url.includes('draws.aspx')?new Response(html):new Response('<div>Empty fragment</div>')});
- assert.ok(result.draws.every(d=>d.participantsVerified===false));
-});

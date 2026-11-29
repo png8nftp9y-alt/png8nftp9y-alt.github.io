@@ -4290,25 +4290,13 @@ const internationalDrawCatalogueCache = new Map();
 const internationalDrawCatalogueRequests = new Map();
 function internationalDrawCatalogueKey(t) {return circuit(t)+"|"+String(t.competitionId||"").toUpperCase();}
 
-// A category/acceptance entry is not evidence of a published or assigned draw.
-function europeSpecificDrawUrl(t,row){
- const id=String(t.competitionId||'').toUpperCase();
- if(!/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(id))return '';
- for(const value of [row.drawUrl,row.drawsUrl,row.eventUrl,row.drawSourceUrl,row.sourceUrl]){try{
-  if(!value)continue;const u=new URL(value),modern=u.pathname.match(/^\/tournament\/([^/]+)\/draw\/(\d+)\/?$/i),legacy=/^\/sport\/draw\.aspx$/i.test(u.pathname);
-  const tournament=modern?.[1]||(legacy?u.searchParams.get('id'):''),number=modern?.[2]||(legacy?u.searchParams.get('draw'):'');
-  if(u.protocol==='https:'&&u.hostname==='te.tournamentsoftware.com'&&!u.username&&!u.password&&String(tournament).toUpperCase()===id&&/^\d+$/.test(number||''))return 'https://te.tournamentsoftware.com/tournament/'+id+'/draw/'+number;
- }catch{}}
- return '';
-}
-function confirmedEuropeDrawEntry(row){return row.drawConfirmed===true||/(?:draw_confirmed|official_draw|confirmed_in_official_draw)/i.test(String(row.calendarState||'')+' '+String(row.entryStatus||''));}
-function europeObservedDrawEvidence(scope){
- const rows=[...scope.matches];
- for(const person of scope.tournament.people||[])if(confirmedEuropeDrawEntry(person)){
-  rows.push(person);
-  for(const draw of Array.isArray(person.draws)?person.draws:[])if(draw&&typeof draw==='object')rows.push({...draw,event:draw.event||draw.draw||draw.label||draw.name||''});
- }
- return rows.filter(row=>europeSpecificDrawUrl(scope.tournament,row));
+// Acceptance placement is not an acquired draw assignment (Sesti/Girona).
+function europeAcceptanceOnlyDrawEntry(row){
+ const status=String(row.calendarState||'')+' '+String(row.entryStatus||'');
+ if(row.drawConfirmed===true||/(?:draw_confirmed|official_draw|confirmed_in_official_draw)/i.test(status))return false;
+ return /pre_tournament_acceptance|confirmed_on_acceptance_list|(?:^|\s)iscritto(?:\s|$)/i.test(status)
+   || /^(?:MD|Q|A|W|WC|LL)$/i.test(String(row.acceptanceCode||'').trim())
+   || /\/acceptance-?list(?:\.aspx)?(?:[/?#]|$)/i.test(String(row.sourceUrl||row.acceptanceListUrl||''));
 }
 function internationalDrawDescriptor(t, row) {
   const source = circuit(t), raw = readableText(`${row.event || ""} ${row.draw || ""} ${row.categoryCode || ""}`);
@@ -4333,7 +4321,6 @@ function internationalDrawDescriptor(t, row) {
     const hosts = source === "itf" ? ["www.itftennis.com","itftennis.com"] : ["te.tournamentsoftware.com","www.tenniseurope.org","tenniseurope.org"];
     if(candidate.protocol==='https:'&&hosts.includes(candidate.hostname)&&!candidate.username&&!candidate.password)url=candidate.href;
   } catch {}
-  if(source==='tennis-europe')url=europeSpecificDrawUrl(t,row);
   if (!url) return null;
   if(structure==='RR'){
     const target=new URL(url);
@@ -4348,8 +4335,9 @@ function internationalDrawDescriptor(t, row) {
 }
 function internationalTournamentDrawHtml(t, matches) {
   const rows = [...(matches || [])];
-  // Europe entry categories do not prove draw participation. Callers supply verified rows.
-  for (const person of circuit(t)==='tennis-europe'?[]:[t, ...(t.people || [])]) {
+  // Entry draw names are already acquired evidence, including ITF entries without a match.
+  for (const person of [t, ...(t.people || [])]) {
+    if(circuit(t)==='tennis-europe'&&europeAcceptanceOnlyDrawEntry(person))continue;
     if (person.event || person.draw || person.categoryCode) rows.push(person);
     for (const draw of Array.isArray(person.draws) ? person.draws : []) {
       if (!draw || (typeof draw !== "string" && typeof draw !== "object")) continue;
@@ -4395,7 +4383,7 @@ function observedCatalogueDraws(scope,draws){
   const norm = v=>String(v||'').normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim().split(' ').sort().join(' ');
   const people=(scope.tournament.people||[]), ids=new Set([...people,...scope.matches].map(p=>String(p.playerId)));
   const players=typeof state==='undefined'?[]:(state.data?.players||[]).filter(p=>ids.has(String(p.id)));
-  const known=circuit(scope.tournament)==='tennis-europe'?[...scope.matches,...europeObservedDrawEvidence(scope)]:[...scope.matches,...people.flatMap(p=>[p,...(p.draws||[]).map(d=>typeof d==='string'?{event:d}:d)])];
+  const known=[...scope.matches,...people.filter(p=>circuit(scope.tournament)!=='tennis-europe'||!europeAcceptanceOnlyDrawEntry(p)).flatMap(p=>[p,...(p.draws||[]).map(d=>typeof d==='string'?{event:d}:d)])];
   return draws.filter(draw=>{
     const d=internationalDrawDescriptor(scope.tournament,draw);if(!d)return false;
     if((draw.participants||[]).some(person=>{
@@ -4408,13 +4396,10 @@ function observedCatalogueDraws(scope,draws){
       });
     }))return true;
     return known.some(row=>{
-      const exact=europeSpecificDrawUrl(scope.tournament,row);
-      if(exact)return exact===europeSpecificDrawUrl(scope.tournament,draw);
-      // This branch is only for actual acquired matches, never acceptance categories.
-      const k=internationalDrawDescriptor(scope.tournament,{...row,drawUrl:draw.drawUrl});if(!k)return false;
-      if(k.category!==d.category||k.phase!==d.phase||k.structure!==d.structure)return false;
-      if(d.structure==='RR')return Boolean(k.group&&k.group===d.group);
-      return draws.filter(other=>{const o=internationalDrawDescriptor(scope.tournament,other);return o&&o.category===k.category&&o.phase===k.phase&&o.structure===k.structure;}).length===1;
+      const k=internationalDrawDescriptor(scope.tournament,row);if(!k)return false;
+      if(k.category!==d.category||k.phase!==d.phase)return false;
+      if(d.structure==='RR')return k.structure==='RR'&&((d.group&&k.group===d.group)||k.explicitUrl&&k.url===d.url);
+      return k.category===d.category&&k.phase===d.phase&&k.structure===d.structure;
     });
   }).map(row=>({...row,catalogueDraw:false}));
 }
@@ -4437,12 +4422,19 @@ function tournamentDrawLinks(t, matches) {
     const scope=tournamentObservedDrawScope(t,matches);
     const saved=internationalDrawCatalogueCache.get(internationalDrawCatalogueKey(t));
     if(scope.hasObserved){
-      const acquired=saved?observedCatalogueDraws(scope,saved.draws):[];
-      return internationalTournamentDrawHtml(scope.tournament,[...europeObservedDrawEvidence(scope),...acquired]);
+      const acquired = saved && Date.now()-saved.savedAt<300000 ? observedCatalogueDraws(scope,saved.draws) : [];
+      return internationalTournamentDrawHtml(scope.tournament,[...scope.matches,...acquired]);
     }
-    // No link before a specific official draw has been verified. Retain verified
-    // links during refresh/failure; cache age controls fetching, not visibility.
-    return internationalTournamentDrawHtml({...t,people:[],draws:[],event:'',draw:'',categoryCode:'',collapseUnobservedRR:true},(saved?.draws||[]).map(row=>({...row,catalogueDraw:true})));
+    // The official public draw index is known from the tournament ID: never
+    // hide the entire draw section while the individual draw inventory loads.
+    const id=String(t.competitionId||'').trim();
+    const indexLink=/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(id)
+      ? `<a class="tournamentDrawLink europeAllDrawsLink" href="https://te.tournamentsoftware.com/sport/draws.aspx?id=${esc(encodeURIComponent(id))}" target="_blank" rel="noopener noreferrer">Tabelloni</a>` : '';
+    if(saved&&Date.now()-saved.savedAt<300000){
+      const html=internationalTournamentDrawHtml({...t,people:[],draws:[],event:"",draw:"",categoryCode:"",collapseUnobservedRR:true},saved.draws.map(row=>({...row,catalogueDraw:true})));
+      if(/<a\s/i.test(html))return html;
+    }
+    return `<span data-international-draw-links="${esc(internationalDrawCatalogueKey(t))}">${indexLink}</span>`;
   }
   return "";
 }
@@ -4453,7 +4445,7 @@ async function loadInternationalTournamentDrawLinks(t) {
   const refresh=()=>{const target=slot(),host=target?.closest?.('.tournamentDraws');if(target)target.outerHTML=tournamentDrawLinks(t,[]);if(host)host.hidden=!host.querySelector('a.tournamentDrawLink');};
   const withParticipants=tournamentObservedDrawScope(t).hasObserved;
   const saved=internationalDrawCatalogueCache.get(key);
-  if(saved&&Date.now()-saved.savedAt<300000&&(!withParticipants||saved.participantsLoaded||saved.participantsRequested)){refresh();return;}
+  if(saved&&Date.now()-saved.savedAt<300000&&(!withParticipants||saved.participantsLoaded)){refresh();return;}
   const requestKey=key+'|'+withParticipants;
   let pending=internationalDrawCatalogueRequests.get(requestKey);
   if(!pending){
@@ -4463,22 +4455,14 @@ async function loadInternationalTournamentDrawLinks(t) {
       if(!response.ok)throw Error('draw_catalogue_unavailable');
       const data=await response.json();
       if(data.circuit!==circuit(t)||String(data.competitionId||'').toUpperCase()!==String(t.competitionId).toUpperCase()||!Array.isArray(data.draws)||typeof data.complete!=='boolean')throw Error('draw_catalogue_invalid');
-      if(!data.complete)throw Error('draw_catalogue_incomplete');
-      const previous=internationalDrawCatalogueCache.get(key);
-      if(withParticipants||!previous?.participantsLoaded){
-        const draws=data.draws.map(draw=>{
-          const old=previous?.draws.find(row=>europeSpecificDrawUrl(t,row)===europeSpecificDrawUrl(t,draw));
-          return draw.participantsVerified===false&&old?.participants?.length?{...draw,participants:old.participants}:draw;
-        });
-        internationalDrawCatalogueCache.set(key,{draws,complete:true,participantsLoaded:withParticipants&&data.draws.every(draw=>draw.participantsVerified!==false),participantsRequested:withParticipants,savedAt:Date.now()});
-      }
+      if(withParticipants||!internationalDrawCatalogueCache.get(key)?.participantsLoaded)internationalDrawCatalogueCache.set(key,{draws:data.draws,complete:data.complete,participantsLoaded:withParticipants,savedAt:Date.now()});
       if(internationalDrawCatalogueCache.size>40)internationalDrawCatalogueCache.delete(internationalDrawCatalogueCache.keys().next().value);
     })();internationalDrawCatalogueRequests.set(requestKey,pending);
   }
   try{await pending;refresh();}
   catch{
     if(tournamentObservedDrawScope(t).hasObserved){refresh();return;}
-    // A failure is unknown, not an empty publication. Keep only prior verified links.
+    // Keep the native public link usable after timeout/offline; do not blank it.
     refresh();
   }finally{if(internationalDrawCatalogueRequests.get(requestKey)===pending)internationalDrawCatalogueRequests.delete(requestKey);}
 }

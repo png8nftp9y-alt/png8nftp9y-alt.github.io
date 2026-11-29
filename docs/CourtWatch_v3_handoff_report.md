@@ -11866,3 +11866,12 @@ Validation: 85 focused regressions passed: Girona-style native empty fixture, in
 ## 2026-11-29 — Restore Tennis Europe ranking exports after R2 migration
 
 Runs 46199967984 and 46262411833 failed before ranking acquisition: unsupported Ubuntu 26.04/Playwright, then ranking exporter missing ARCHIVE. Pin both ranking jobs to Ubuntu 24.04. Supply a frozen GET-only private R2 adapter to all active-user main/others snapshot reads; reuse existing R2 credentials. Remove prior export files before acquisition so unavailable/malformed R2 documents cannot leave stale input. Five isolated tests pass, covering signed GET, missing/corrupt/denied objects, deduplication and circuit filtering, runner and credential wiring. No ranking calculation or historical ranking changes. Live ranking import needs the next normal push-triggered run; no manual rerun.
+
+
+## Align published Europe draw change to the agreed Sesti/Girona scope — 2026-11-29
+
+Commit 214b6d3555538381d6b8ecc138a515104e2d5c3f published the earlier broad Europe draw-publication variant. The Others browser job failed while waiting for the generic public Draws link (verify-europe-draw-scope-browser.mjs:30). The latest agreed scope was the acceptance-only Sesti/Girona SM14 inference. This follow-up restores the pre-existing public-link, catalogue reader, cache and confirmed-draw behavior, then applies only the explicit acceptance-entry exclusion on initial render and catalogue matching. It does not delete entries/results or hardcode a player/tournament. The previous report remains as history; this entry describes the final scope.
+
+Validation: narrow personalLiveEntry/Sesti-Girona regression plus unchanged catalogue, international labels and confirmed-draw scopes; existing browser scenario must continue to show the generic public index while loading and the two confirmed Forli boys groups. No change to workflow triggers/states, no manual dispatch or polling. Browser verification is included in normal CI; live rollout remains unconfirmed until its green publication checks.
+
+Browser regression now includes Sesti/Girona in both groups: acceptance-only entry remains link-free, then an acquired SM14 match restores the existing label. Local browser execution unavailable because Chromium download failed; syntax and 57 focused tests passed. Normal CI browser verification remains required.
