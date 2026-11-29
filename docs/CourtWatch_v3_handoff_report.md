@@ -11914,3 +11914,8 @@ Evidence run 46305931727 provides official R2 consumed daily meters through /bil
 ## 2026-11-29 — User-requested reversal of official R2 admin counters
 
 User explicitly requested cancellation of commit 03965ec01263faa908c757fe11b2e4ce0a001de3. Reverse its functional changes only, restoring the previous request-analytics A/B counters and current-day display. Retain later unrelated work and project log history. Do not allocate or remove the seven unknown requests. No data deletion, migration, resource changes or forced push. Verify restored storage usage tests and audit script syntax. New audit and Worker publication are required before the admin reflects the reversal.
+
+
+## Federal camp Agenda row height refinement — 2026-11-29
+
+User found the participant-only row too short and requested roughly triple/quadruple height. Set the existing federalCampParticipants article minimum height to 160px (about four times the previous 40px content row). Existing single-column layout, centered vertical alignment, linked participant names and absence of left date column remain. Header, other events, event data and APIs are unchanged. CSS cache revision increased. Updated the existing expected minimum-height assertion; manual event/Agenda render regressions and release guard run before publication. No workflow dispatch, polling or state changes.
