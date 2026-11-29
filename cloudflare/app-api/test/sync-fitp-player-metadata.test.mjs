@@ -2,16 +2,26 @@ import test from 'node:test';import assert from 'node:assert/strict';import {rea
 import {database} from './search-sqlite-fixture.mjs';
 import {syncFitpMetadata,metadataPlan,metadataWriteSql,inventorySql} from '../scripts/sync-fitp-player-metadata.mjs';
 const source=[{membership_card:'123456',canonical_id:'p1',club:'Club One',ranking:'2.7'},{membership_card:'222222',canonical_id:'p2',club:'Club Two',ranking:'4.NC'}];
-test('failed-only recovery continues past individually invalid profiles and preserves their failure ledger',()=>setup(async(d,ctx)=>{
+test('failed-only recovery skips unavailable profiles and recovers only technical source errors',()=>setup(async(d,ctx)=>{
  await syncFitpMetadata(ctx);
- for(const row of source)d.execute('INSERT INTO fitp_metadata_failures(cycle,membership_card,canonical_id,error) VALUES(?,?,?,?)',['2026-10-18',row.membership_card,row.canonical_id,'fitp_profile_missing']);
- const calls=[],events=[];
- await syncFitpMetadata({...ctx,retryFailures:true,log:line=>events.push(JSON.parse(line)),fetchProfile:async card=>{calls.push(card);if(card==='123456')throw Error('fitp_profile_missing');return{...source[1],club:'Recovered Club'};}});
- assert.deepEqual(calls,['123456','222222']);assert.equal(d.execute('SELECT COUNT(*) AS n FROM fitp_metadata_failures')[0].n,1);
- assert.equal(d.execute("SELECT club FROM fitp_player_metadata WHERE membership_card='123456'")[0].club,'Club One');
- assert.equal(d.execute("SELECT club FROM fitp_player_metadata WHERE membership_card='222222'")[0].club,'Recovered Club');
- assert.equal(events.find(e=>e.status==='source_batch_diagnostics').sourceUnavailable,false);
+ for(const [index,row] of source.entries())d.execute('INSERT INTO fitp_metadata_failures(cycle,membership_card,canonical_id,error) VALUES(?,?,?,?)',['2026-10-18',row.membership_card,row.canonical_id,index===0?'fitp_profile_missing':'fitp_profile_invalid_response']);
+ const unavailable=d.execute("SELECT * FROM fitp_metadata_failures WHERE membership_card='123456'"),calls=[],events=[];
+ await syncFitpMetadata({...ctx,retryFailures:true,log:line=>events.push(JSON.parse(line)),fetchProfile:async card=>{calls.push(card);if(card==='123456')throw Error('Unavailable cards must never be fetched');return{...source[1],club:'Recovered Club'};}});
+ assert.deepEqual(calls,['222222']);assert.deepEqual(d.execute("SELECT * FROM fitp_metadata_failures WHERE membership_card='123456'"),unavailable);assert.equal(d.execute('SELECT COUNT(*) AS n FROM fitp_metadata_failures')[0].n,1);
+ assert.equal(d.execute("SELECT club FROM fitp_player_metadata WHERE membership_card='123456'")[0].club,'Club One');assert.equal(d.execute("SELECT club FROM fitp_player_metadata WHERE membership_card='222222'")[0].club,'Recovered Club');
+ const scope=events.find(e=>e.status==='retry_scope');assert.equal(scope.technicalFailures,1);assert.equal(scope.skippedUnavailableProfiles,1);assert.equal(events.at(-1).status,'complete_with_unavailable_profiles');
  assert.deepEqual(events.at(-1).remainingFailureReasons,[{error:'fitp_profile_missing',count:1}]);
+}));
+test('failed-only recovery with exclusively unavailable profiles makes zero source requests and zero writes',()=>setup(async(d,ctx,calls,writes)=>{
+ await syncFitpMetadata(ctx);for(const row of source)d.execute('INSERT INTO fitp_metadata_failures(cycle,membership_card,canonical_id,error) VALUES(?,?,?,?)',['2026-10-18',row.membership_card,row.canonical_id,'fitp_profile_missing']);
+ const before=d.execute('SELECT * FROM fitp_metadata_failures ORDER BY membership_card'),checkpoint=d.execute('SELECT * FROM fitp_metadata_progress');calls.length=0;writes.length=0;
+ await syncFitpMetadata({...ctx,retryFailures:true});assert.deepEqual(calls,[]);assert.deepEqual(writes,[]);assert.deepEqual(d.execute('SELECT * FROM fitp_metadata_failures ORDER BY membership_card'),before);assert.deepEqual(d.execute('SELECT * FROM fitp_metadata_progress'),checkpoint);
+}));
+test('unresolved technical source errors remain red without touching unavailable cards or existing metadata',()=>setup(async(d,ctx)=>{
+ await syncFitpMetadata(ctx);for(const [index,row] of source.entries())d.execute('INSERT INTO fitp_metadata_failures(cycle,membership_card,canonical_id,error) VALUES(?,?,?,?)',['2026-10-18',row.membership_card,row.canonical_id,index===0?'fitp_profile_missing':'fitp_profile_invalid_response']);
+ const before=d.execute('SELECT * FROM fitp_player_metadata ORDER BY membership_card'),missing=d.execute("SELECT * FROM fitp_metadata_failures WHERE membership_card='123456'"),calls=[];
+ await assert.rejects(syncFitpMetadata({...ctx,retryFailures:true,fetchProfile:async card=>{calls.push(card);throw Error('fitp_profile_invalid_response');}}),/fitp_source_unavailable_resume_manually/);
+ assert.deepEqual(calls,['222222']);assert.deepEqual(d.execute('SELECT * FROM fitp_player_metadata ORDER BY membership_card'),before);assert.deepEqual(d.execute("SELECT * FROM fitp_metadata_failures WHERE membership_card='123456'"),missing);assert.equal(d.execute("SELECT error FROM fitp_metadata_failures WHERE membership_card='222222'")[0].error,'fitp_profile_invalid_response');
 }));
 test('failed-only recovery still stops on access blocking and genuine service failures',async()=>{
  const {fitpSourceFailureDecision:check}=await import('../scripts/sync-fitp-player-metadata.mjs');

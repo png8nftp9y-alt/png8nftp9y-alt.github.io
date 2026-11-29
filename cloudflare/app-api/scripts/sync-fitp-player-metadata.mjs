@@ -52,6 +52,7 @@ export async function syncFitpMetadata({query,write,writeBatch,fetchProfile=fetc
  const failureSummary=async()=>{const remainingFailureReasons=await query('SELECT error,COUNT(*) AS count FROM fitp_metadata_failures WHERE cycle=? GROUP BY error',[cycle]);return {...fitpFailureSummary(remainingFailureReasons),remainingFailureReasons};};
  if(state.complete&&!retryFailures){const summary=await failureSummary();log(JSON.stringify({status:summary.technicalFailures?'already_complete_with_source_errors':summary.unavailableProfiles?'already_complete_with_unavailable_profiles':'already_complete',cycle,...state,...summary,failed:summary.technicalFailures}));if(summary.technicalFailures)throw Error('fitp_profiles_failed_'+summary.technicalFailures+'_retry_failures_manually');return state;}
  if(retryFailures&&!state.complete)throw Error('fitp_finish_initial_acquisition_before_retry');
+ if(retryFailures){const summary=await failureSummary();log(JSON.stringify({status:'retry_scope',cycle,technicalFailures:summary.technicalFailures,skippedUnavailableProfiles:summary.unavailableProfiles}));}
  const failedCards=new Set((await query('SELECT membership_card FROM fitp_metadata_failures WHERE cycle=?',[cycle])).map(r=>r.membership_card));
  let retryCursor='';
  const coverage=(await query(`SELECT COUNT(*) AS eligible,SUM(people>1) AS ambiguous FROM (SELECT l.official_id,COUNT(DISTINCT COALESCE(a.canonical_id,l.canonical_id)) AS people ${identities} WHERE l.circuit='fitp' AND ${validCard} GROUP BY l.official_id)`))[0]||{};
@@ -73,7 +74,7 @@ export async function syncFitpMetadata({query,write,writeBatch,fetchProfile=fetc
   if(now()-started>maxDurationMs)throw Error('fitp_run_time_budget_reached_resume_manually');
   const cards=retryFailures?await query(`SELECT f.membership_card,MIN(COALESCE(a.canonical_id,l.canonical_id)) AS canonical_id
  FROM fitp_metadata_failures f JOIN player_circuit_identities l ON l.circuit='fitp' AND l.official_id=f.membership_card LEFT JOIN player_identity_aliases a ON a.alias_id=l.canonical_id
- WHERE f.cycle=? AND f.membership_card>? GROUP BY f.membership_card HAVING COUNT(DISTINCT COALESCE(a.canonical_id,l.canonical_id))=1 ORDER BY f.membership_card LIMIT ?`,[cycle,retryCursor,batchSize]):await query(inventorySql,[state.last_card,batchSize]);
+ WHERE f.cycle=? AND f.error<>'fitp_profile_missing' AND f.membership_card>? GROUP BY f.membership_card HAVING COUNT(DISTINCT COALESCE(a.canonical_id,l.canonical_id))=1 ORDER BY f.membership_card LIMIT ?`,[cycle,retryCursor,batchSize]):await query(inventorySql,[state.last_card,batchSize]);
   if(!cards.length){
    if(!retryFailures){await checkpoint(1);state.complete=1;}
    const summary=await failureSummary(),failed=summary.technicalFailures;

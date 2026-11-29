@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
     inputs:
       retry_failures:
-        description: Retry only failed profiles from the current completed cycle
+        description: Retry technical failures only; skip profiles already unavailable on FITP
         type: boolean
         default: false
   schedule:
