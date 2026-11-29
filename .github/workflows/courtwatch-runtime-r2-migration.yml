@@ -57,7 +57,7 @@ jobs:
   archive:
     needs: activate
     runs-on: ubuntu-24.04
-    timeout-minutes: 180
+    timeout-minutes: 360
     # D1 SELECT only: long object copying never holds the shared writer lease.
     steps:
       - uses: actions/checkout@v4
