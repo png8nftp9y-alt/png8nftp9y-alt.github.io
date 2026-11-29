@@ -1,0 +1,28 @@
+name: Court Watch R2 billing class evidence
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/courtwatch-r2-billing-class-evidence.yml'
+      - '.github/scripts/r2-billing-class-evidence.mjs'
+permissions:
+  contents: read
+concurrency:
+  group: courtwatch-r2-billing-class-evidence
+  cancel-in-progress: false
+jobs:
+  inspect:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+      CLOUDFLARE_BILLING_READ_TOKEN: ${{ secrets.CLOUDFLARE_BILLING_READ_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - run: node --check .github/scripts/r2-billing-class-evidence.mjs
+      - name: Read official analytics and R2 billing meters without writes
+        run: node .github/scripts/r2-billing-class-evidence.mjs
