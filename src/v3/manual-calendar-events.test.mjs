@@ -88,14 +88,16 @@ test('pencil editor loads checked players and replaces participants in all local
  await x.node('calendarParticipantsForm').onsubmit({preventDefault(){}});const request=x.requests.find(r=>r.options.method==='PATCH');assert.deepEqual(JSON.parse(request.options.body).expectedPlayerIds,['p1']);assert.deepEqual(JSON.parse(request.options.body).playerIds,['p2']);
  assert.equal(x.ctx.state.data.tournaments.filter(t=>t.manualEvent).length,1);assert.equal(x.ctx.state.data.tournaments.find(t=>t.manualEvent).playerId,'p2');assert.ok(x.ctx.state.data.tournaments.some(t=>t.id==='official'));assert.equal(x.node('calendarParticipantsDialog').open,false);
 });
-test('event controls share player-removal toolbar and agenda uses both standard grid columns',()=>{
+test('event controls share player-removal toolbar; camp agenda is compact and other events keep their date column',()=>{
  const toolbar=html.slice(html.indexOf('<div class="profileNav">'),html.indexOf('<div id="profileContent"'));
  assert.match(toolbar,/class="profileNavActions"/);assert.ok(toolbar.indexOf('id="removeProfilePlayer"')<toolbar.indexOf('id="editCalendarEventParticipants"'));
  assert.doesNotMatch(source,/calendarEventDeleteSection/);
  const t={...event,circuit:'manual',eventColor:'purple',manualEvent:true,people:[{playerId:'p1',playerName:'Anna'},{playerId:'p2',playerName:'Luca'}]},x=harness();
  Object.assign(x.ctx,{circuit:t=>t.circuit,tournamentKey:()=>event.id,overlap:()=>true});x.ctx.state.selected=new Set(['p1','p2']);vm.runInContext(source.slice(source.indexOf('function calendarEventAnalysisButton('),source.indexOf('function wireCalendarEventLocation(')),x.ctx);
- const rendered=x.ctx.manualCalendarAgendaHtml(event.startDate,[t]);assert.equal((rendered.match(/class="agendaWhen"/g)||[]).length,1);assert.equal((rendered.match(/class="agendaMatchBody"/g)||[]).length,1);assert.equal((rendered.match(/class="agendaMatchRow matches-1"/g)||[]).length,1);
- const css=readFileSync(new URL('../../v3.css',import.meta.url),'utf8');assert.doesNotMatch(css,/\.agendaTournamentBlock\[data-event-color\].*\.agendaTournamentHead/);assert.doesNotMatch(css,/\.profileTournament\[data-event-color\]:not\([^)]*\) \.profileTournamentHead/);
+ const rendered=x.ctx.manualCalendarAgendaHtml(event.startDate,[t]);assert.doesNotMatch(rendered,/class="agendaWhen"|<time>/);assert.match(rendered,/calendarEventParticipants federalCampParticipants/);assert.match(rendered,/data-open-player="p1"/);assert.match(rendered,/data-open-player="p2"/);assert.equal((rendered.match(/class="agendaMatchBody"/g)||[]).length,1);assert.equal((rendered.match(/class="agendaMatchRow matches-1"/g)||[]).length,1);
+ for(const eventColor of ['red','gray','fitp','tennis-europe','itf']){const other=x.ctx.manualCalendarAgendaHtml(event.startDate,[{...t,eventColor}]);assert.equal((other.match(/class="agendaWhen"/g)||[]).length,1);assert.match(other,/<time>/);assert.doesNotMatch(other,/federalCampParticipants/);}
+ x.ctx.state.selected=new Set(['p1']);const selected=x.ctx.manualCalendarAgendaHtml(event.startDate,[t]);assert.match(selected,/data-open-player="p1"/);assert.doesNotMatch(selected,/data-open-player="p2"/);
+ const css=readFileSync(new URL('../../v3.css',import.meta.url),'utf8');assert.match(css,/\.agendaMatchRow \.agendaItem\.federalCampParticipants\{[^}]*grid-template-columns:minmax\(0,1fr\)[^}]*min-height:0/);assert.match(css,/\.federalCampParticipants \.agendaMatchBody\{padding:0\}/);assert.doesNotMatch(css,/\.agendaTournamentBlock\[data-event-color\].*\.agendaTournamentHead/);assert.doesNotMatch(css,/\.profileTournament\[data-event-color\]:not\([^)]*\) \.profileTournamentHead/);
 });
 
 test('event deletion uses the same confirmation style as player removal and No never deletes',async()=>{

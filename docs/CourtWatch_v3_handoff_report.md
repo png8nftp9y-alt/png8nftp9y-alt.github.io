@@ -11892,3 +11892,10 @@ Production diagnostics identified card 8313056632: HTTP 200 application/json, JS
 ## 2026-11-29 — Complete post-import Agenda ranking verification with R2
 
 Run 46281189665 acquired and imported week 48 Tennis Europe rankings, verified D1 counts and deployed the Worker, then failed only in inspect-agenda-ranking-link.mjs because the local Worker invocation supplied DB without ARCHIVE. Supply the existing private R2 client behind a frozen GET-only adapter. Preserve all ranking completeness assertions. Add script/test paths to the ranking push trigger. Five CLI tests cover successful main/Others reads, missing objects, invalid JSON, denied access and actual missing Agenda ranking. Other workflow stages already passed in the cited run; no ranking recalculation or migration changes. Live final verification remains pending the next normal push run.
+
+
+## Compact participant-only federal camp rows in Agenda — 2026-11-29
+
+For manual federal camps (purple), Agenda no longer renders the left date column. The existing linked participant names occupy a single full-width column. A camp-only article modifier removes the match-card minimum height and body top padding, using 8px vertical padding and the existing one-line participant strip. Tournament header, location, federal badge, player navigation, selected-player filtering and day inclusion remain intact. Other manual event colors and ordinary matches retain their existing date/grid/spacing behavior. No stored events, dates, memberships, APIs or workflows are changed; this is presentation only.
+
+Validation: existing manual-calendar-events regression updated to check no camp date column, both participant links and selection filtering, plus retained dates on all other manual colors. Camp-only compact CSS is checked. Manual event and actual Agenda render suites run before publication, along with release/cache/refresh checks and release guard. Normal browser CI verifies live rollout after push; no workflow dispatch, state changes or polling.
