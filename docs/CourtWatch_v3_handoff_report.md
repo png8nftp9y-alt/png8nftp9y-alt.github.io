@@ -11814,3 +11814,5 @@ ITF Meta ordinary 2026-11-28T23:17:34.312Z: attempted 2, acquired 2, ordinary 0,
 ### 2026-11-29 — Retry temporanei delle richieste private R2
 
 GET e PUT ritentano soltanto HTTP 408/429/500/502/503/504, timeout e fetch failed: massimo sette tentativi con pause 1, 2, 4, 8, 16, 30 secondi. Ogni richiesta viene firmata nuovamente e mantiene chiave e contenuto. Errori permanenti e controlli di integrità restano bloccanti. Nessun cambiamento ai criteri di cancellazione o ai checkpoint. Nessun run o migrazione avviati da questo installer.
+
+ITF discovery 2026-11-29T08:05:32.276Z: 0 newly discovered future tournaments; Meta ordinary only for new IDs; incomplete queue preserved.
