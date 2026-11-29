@@ -11816,3 +11816,9 @@ ITF Meta ordinary 2026-11-28T23:17:34.312Z: attempted 2, acquired 2, ordinary 0,
 GET e PUT ritentano soltanto HTTP 408/429/500/502/503/504, timeout e fetch failed: massimo sette tentativi con pause 1, 2, 4, 8, 16, 30 secondi. Ogni richiesta viene firmata nuovamente e mantiene chiave e contenuto. Errori permanenti e controlli di integrità restano bloccanti. Nessun cambiamento ai criteri di cancellazione o ai checkpoint. Nessun run o migrazione avviati da questo installer.
 
 ITF discovery 2026-11-29T08:05:32.276Z: 0 newly discovered future tournaments; Meta ordinary only for new IDs; incomplete queue preserved.
+
+### 2026-11-29 — Required real snapshot replay reads private R2
+
+The shared safety replay now supplies a read-only ARCHIVE binding alongside its existing read-only D1 adapter. It uses the existing signed private R2 client and the production runtime document reader, preserving manifest selection, gzip/SHA-256/size validation, and failure on missing or corrupt objects without D1 fallback. No R2 write/delete method is exposed. All six reusable-workflow callers explicitly forward existing R2 secrets; initial live verification and queue-time code rechecks receive the same configuration. No publication check, cache approval, writer dependency, migration cursor or pruning criterion is relaxed. The installer does not dispatch workflows or migrate/delete data.
+
+Validation: 24 focused replay/reader/client tests pass, including real R2-backed main/others subprocess snapshots, missing/denied/corrupt object rejection and stale-output removal. YAML and secret wiring checked for every caller. Live CI/API validation remains required after publication.
