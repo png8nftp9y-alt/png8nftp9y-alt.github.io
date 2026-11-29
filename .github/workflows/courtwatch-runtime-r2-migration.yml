@@ -30,7 +30,7 @@ jobs:
         with: {ref: main, fetch-depth: 1}
       - uses: actions/setup-node@v4
         with: {node-version: '22'}
-      - run: node --test cloudflare/app-api/test/runtime-r2-migration.test.mjs cloudflare/app-api/test/runtime-r2-reader.test.mjs cloudflare/app-api/test/private-r2-client.test.mjs cloudflare/app-api/test/sync-runtime-documents-d1.test.mjs
+      - run: node --test cloudflare/app-api/test/runtime-archive-d1-query.test.mjs cloudflare/app-api/test/runtime-r2-migration.test.mjs cloudflare/app-api/test/runtime-r2-reader.test.mjs cloudflare/app-api/test/private-r2-client.test.mjs cloudflare/app-api/test/sync-runtime-documents-d1.test.mjs
   activate:
     needs: check
     runs-on: ubuntu-24.04

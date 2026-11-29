@@ -2,13 +2,14 @@
 // exact content-addressed archive batches are immutable and replay-safe.
 import {buildIncrementalSyncPlan} from '../lib/d1-incremental-sync.mjs';
 import {createReadOnlyD1Client} from '../lib/read-only-d1-client.mjs';
+import {runtimeArchiveD1Query} from '../lib/runtime-archive-d1-query.mjs';
 import {privateR2Client} from '../lib/private-r2-client.mjs';
 import {activateRuntimeR2,archiveRuntimeBatch,removeArchivedRuntimeBatch,assertArchivedRuntimeCandidates} from '../lib/runtime-r2-migration.mjs';
 import fs from 'node:fs/promises';
 const account=process.env.CLOUDFLARE_ACCOUNT_ID,token=process.env.CLOUDFLARE_API_TOKEN,id='cc3b23ac-7f90-4a4d-9ec3-44f0f22e6fda';
 if(!account||!token)throw Error('runtime_archive_d1_credentials_missing');
 const metrics={rowsRead:0,rowsWritten:0};
-async function query(sql,params=[]){const response=await fetch(`https://api.cloudflare.com/client/v4/accounts/${account}/d1/database/${id}/query`,{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({sql,params}),signal:AbortSignal.timeout(60000)});const v=await response.json();if(!response.ok||!v.success||!v.result?.every(x=>x.success))throw Error('runtime_archive_d1_failed:http_'+response.status);for(const x of v.result){metrics.rowsRead+=Number(x.meta?.rows_read||0);metrics.rowsWritten+=Number(x.meta?.rows_written||0);}return v.result.flatMap(x=>x.results||[]);}
+const query=runtimeArchiveD1Query({account,token,id,metrics});
 async function databaseSize(){try{const response=await fetch(`https://api.cloudflare.com/client/v4/accounts/${account}/d1/database/${id}`,{headers:{Authorization:'Bearer '+token},signal:AbortSignal.timeout(30000)});const value=await response.json();return response.ok&&value.success&&Number.isFinite(value.result?.file_size)?value.result.file_size:null;}catch{return null;}}
 const report={status:'running',scope:'runtime_documents_only',startedAt:new Date().toISOString(),copied:0,removedVersions:0,removedContentBytes:0,metrics};
 const action=process.env.RUNTIME_ARCHIVE_ACTION||'archive';if(!['activate','archive','prune','remove'].includes(action))throw Error('runtime_archive_action_invalid');
