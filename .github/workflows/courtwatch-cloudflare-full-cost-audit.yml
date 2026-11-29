@@ -7,6 +7,8 @@ on:
       - '.github/workflows/courtwatch-cloudflare-full-cost-audit.yml'
       - '.github/scripts/cloudflare-full-cost-audit.mjs'
       - 'cloudflare/app-api/lib/cloudflare-storage-usage.mjs'
+      - 'cloudflare/app-api/lib/r2-billing-usage.mjs'
+      - 'cloudflare/app-api/test/r2-billing-usage.test.mjs'
       - 'cloudflare/app-api/test/cloudflare-storage-usage.test.mjs'
       - 'cloudflare/app-api/lib/cloudflare-observability-usage.mjs'
       - 'cloudflare/app-api/test/cloudflare-observability-usage.test.mjs'
@@ -31,6 +33,6 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Verify storage and counter metrics
-        run: node --test cloudflare/app-api/test/cloudflare-storage-usage.test.mjs cloudflare/app-api/test/cloudflare-observability-usage.test.mjs
+        run: node --test cloudflare/app-api/test/r2-billing-usage.test.mjs cloudflare/app-api/test/cloudflare-storage-usage.test.mjs cloudflare/app-api/test/cloudflare-observability-usage.test.mjs
       - name: Read Cloudflare account usage
         run: node .github/scripts/cloudflare-full-cost-audit.mjs
