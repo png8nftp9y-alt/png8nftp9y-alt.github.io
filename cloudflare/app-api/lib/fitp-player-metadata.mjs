@@ -20,16 +20,29 @@ export function parseFitpSheet(data,card){
  const ranking=typeof raw==='string'?raw.replace(/\s+/g,'').replace(/^([1-4])NC$/i,'$1.NC').toUpperCase():'';
  return{membership_card:String(card),club,ranking:/^(?:1\.(?:[1-9][0-9]*|NC)|[2-4]\.(?:[1-9]|NC)|NC)$/.test(ranking)?ranking:''};
 }
+function fitpResponseDetails(response,stage,data){
+ const kind=value=>value===undefined?'unread':value===null?'null':Array.isArray(value)?'array':typeof value;
+ const mime=String(response?.headers?.get?.('content-type')||'').split(';')[0].trim().toLowerCase();
+ const contentType=/^(?:application|text)\/(?:json|html|plain|problem\+json)$/.test(mime)?mime:mime?'other':'unknown';
+ return {stage,httpStatus:Number.isInteger(response?.status)?response.status:null,contentType,bodyKind:kind(data),playerKind:kind(data&&typeof data==='object'&&!Array.isArray(data)?data.player:undefined),...(Array.isArray(data)?{arrayLength:data.length}:{})};
+}
 export async function fetchFitpSheet(card,fetcher=fetch){
- const response=await fetcher('https://dp-fit-prod-function.azurewebsites.net/api/v6/player/sheet/simple',{
+ let response;
+ try{response=await fetcher('https://dp-fit-prod-function.azurewebsites.net/api/v6/player/sheet/simple',{
   method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json',Origin:'https://www.fitp.it',Referer:'https://www.fitp.it/Pagina-Giocatore/'},
   body:JSON.stringify({cardNumber:btoa(String(card))}),signal:AbortSignal.timeout(10000)
- });
+ });}catch(error){error.fitpResponse=fitpResponseDetails(null,'request');throw error;}
  if(response.status===404)return{membership_card:String(card),club:'',ranking:'',availability:'not_found'};
- if(!response.ok)throw Error('fitp_profile_http_'+response.status);
- const data=await response.json();
- if(!data||typeof data!=='object'||Array.isArray(data))throw Error('fitp_profile_invalid_response');
- return parseFitpSheet(data,card);
+ if(!response.ok)throw Object.assign(Error('fitp_profile_http_'+response.status),{fitpResponse:fitpResponseDetails(response,'http')});
+ let data;
+ try{data=await response.json();}catch(error){
+  const aborted=error?.name==='TimeoutError'||error?.name==='AbortError';
+  throw Object.assign(aborted?error:Error('fitp_profile_invalid_response'),{fitpResponse:fitpResponseDetails(response,aborted?'body_timeout':'json_parse')});
+ }
+ try{
+  if(!data||typeof data!=='object'||Array.isArray(data))throw Error('fitp_profile_invalid_response');
+  return parseFitpSheet(data,card);
+ }catch(error){error.fitpResponse=fitpResponseDetails(response,'profile_parse',data);throw error;}
 }
 export async function fitpMetadataRows(db,players){
  const ids=new Map(players.map(p=>[p,playerCircuitIdentities(p).find(i=>i.circuit==='fitp')?.profileId]));

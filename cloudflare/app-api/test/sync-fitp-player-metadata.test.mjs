@@ -273,3 +273,15 @@ test('summary never hides transport, identity mismatch or malformed response err
  const {fitpFailureSummary}=await import('../scripts/sync-fitp-player-metadata.mjs');
  assert.deepEqual(fitpFailureSummary([{error:'fitp_profile_missing',count:494},{error:'fitp_profile_invalid_response',count:1},{error:'fitp_profile_identity_mismatch',count:2}]),{unavailableProfiles:494,technicalFailures:3});
 });
+
+test('targeted retry reports the exact technical card and safe upstream response, preserving metadata and missing records',()=>setup(async(d,ctx)=>{
+ await syncFitpMetadata(ctx);for(const [index,row] of source.entries())d.execute('INSERT INTO fitp_metadata_failures(cycle,membership_card,canonical_id,error) VALUES(?,?,?,?)',['2026-10-18',row.membership_card,row.canonical_id,index===0?'fitp_profile_missing':'fitp_profile_invalid_response']);
+ const before=d.execute('SELECT * FROM fitp_player_metadata ORDER BY membership_card'),missing=d.execute("SELECT * FROM fitp_metadata_failures WHERE membership_card='123456'"),calls=[],events=[];
+ await assert.rejects(syncFitpMetadata({...ctx,retryFailures:true,log:line=>events.push(JSON.parse(line)),fetchProfile:async card=>{calls.push(card);throw Object.assign(Error('fitp_profile_invalid_response'),{fitpResponse:{stage:'profile_parse',httpStatus:200,contentType:'application/json',bodyKind:'null',playerKind:'unread',rawBody:'SECRET RESPONSE',headers:{Authorization:'SECRET TOKEN'}}});}}),/fitp_source_unavailable_resume_manually/);
+ assert.deepEqual(calls,['222222']);const detail=events.find(e=>e.status==='source_batch_diagnostics').failureDetails[0];assert.equal(detail.membership_card,'222222');assert.equal(detail.error,'fitp_profile_invalid_response');assert.equal(detail.response.httpStatus,200);assert.equal(detail.response.bodyKind,'null');assert.equal(JSON.stringify(events).includes('SECRET'),false);
+ assert.deepEqual(d.execute('SELECT * FROM fitp_player_metadata ORDER BY membership_card'),before);assert.deepEqual(d.execute("SELECT * FROM fitp_metadata_failures WHERE membership_card='123456'"),missing);
+}));
+test('source failure detail whitelist bounds reports and rejects arbitrary values and raw errors',async()=>{
+ const {fitpTechnicalFailureDetails}=await import('../scripts/sync-fitp-player-metadata.mjs');const rows=Array.from({length:30},(_,i)=>({membership_card:String(100000+i),error:'SECRET PROVIDER TEXT',response:{httpStatus:200,bodyKind:'SECRET',stage:'SECRET',contentType:'SECRET',rawBody:'SECRET'}}));
+ const details=fitpTechnicalFailureDetails([{membership_card:'123456',error:'fitp_profile_missing'},...rows]);assert.equal(details.length,20);assert.equal(JSON.stringify(details).includes('SECRET'),false);assert.equal(details[0].error,'fitp_source_other');
+});

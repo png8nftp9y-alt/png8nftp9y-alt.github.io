@@ -40,3 +40,22 @@ test('indexed join reads registration even when no sheet metadata exists',async(
  const p={membershipCard:'9879449037',ranking:'2.6'};await enrichFitpMetadata(d.db,[p]);assert.equal(p.ranking,'2.5');
  }finally{d.close()}
 });
+
+test('malformed FITP JSON shapes retain real reasons and report only structural diagnostics',async()=>{
+ for(const [value,kind] of [[null,'null'],[[],'array'],['SECRET BODY','string'],[42,'number'],[false,'boolean']]){
+  let calls=0;await assert.rejects(fetchFitpSheet('123456',async()=>{calls++;return new Response(JSON.stringify(value),{headers:{'Content-Type':'application/json','X-Secret':'SECRET HEADER'}})}),error=>{
+   assert.equal(error.message,'fitp_profile_invalid_response');assert.equal(error.fitpResponse.httpStatus,200);assert.equal(error.fitpResponse.bodyKind,kind);assert.equal(error.fitpResponse.stage,'profile_parse');assert.equal(error.fitpResponse.contentType,'application/json');assert.equal(JSON.stringify(error.fitpResponse).includes('SECRET'),false);return true;
+  });assert.equal(calls,1);
+ }
+});
+test('invalid JSON body diagnostics never copy provider body text or JSON parser excerpts',async()=>{
+ await assert.rejects(fetchFitpSheet('123456',async()=>new Response('<html>SECRET RESPONSE</html>',{headers:{'Content-Type':'text/html'}})),error=>{
+  assert.equal(error.message,'fitp_profile_invalid_response');assert.deepEqual(error.fitpResponse,{stage:'json_parse',httpStatus:200,contentType:'text/html',bodyKind:'unread',playerKind:'unread'});assert.equal(String(error).includes('SECRET'),false);return true;
+ });
+});
+test('HTTP, request, body timeout and identity errors retain their category and safe stage',async()=>{
+ await assert.rejects(fetchFitpSheet('123456',async()=>new Response('',{status:429})),error=>error.message==='fitp_profile_http_429'&&error.fitpResponse.httpStatus===429&&error.fitpResponse.stage==='http');
+ await assert.rejects(fetchFitpSheet('123456',async()=>{throw Error('fetch failed')}),error=>error.message==='fetch failed'&&error.fitpResponse.stage==='request');
+ await assert.rejects(fetchFitpSheet('123456',async()=>({ok:true,status:200,json:async()=>{throw new DOMException('deadline','TimeoutError')}})),error=>error.name==='TimeoutError'&&error.fitpResponse.stage==='body_timeout');
+ await assert.rejects(fetchFitpSheet('123456',async()=>Response.json({player:{MembershipCard:'999999',name:'SECRET PERSON',Ranking:'2.7'}})),error=>error.message==='fitp_profile_identity_mismatch'&&error.fitpResponse.playerKind==='object'&&!JSON.stringify(error.fitpResponse).includes('SECRET'));
+});

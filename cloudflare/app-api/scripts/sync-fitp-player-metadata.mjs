@@ -4,6 +4,18 @@ import {readFile,writeFile} from 'node:fs/promises';
 import {pathToFileURL} from 'node:url';
 import {buildIncrementalSyncPlan} from '../lib/d1-incremental-sync.mjs';
 import {fetchFitpSheet,fitpCycle} from '../lib/fitp-player-metadata.mjs';
+// Diagnostics intentionally exclude response bodies, names, headers and arbitrary provider text.
+export function fitpTechnicalFailureDetails(errors){
+ const allowed={stage:['request','http','json_parse','body_timeout','profile_parse'],bodyKind:['unread','null','array','object','string','number','boolean'],playerKind:['unread','null','array','object','string','number','boolean'],contentType:['application/json','text/json','application/problem+json','text/html','text/plain','other','unknown']};
+ return errors.filter(row=>row.error!=='fitp_profile_missing').slice(0,20).map(row=>{
+  const reason=String(row.error||''),safeReason=/^fitp_(?:profile_[a-z0-9_]+|invalid_card)$/.test(reason)?reason:/timeout|aborted/i.test(reason)?'fitp_source_timeout':/fetch failed|network|socket/i.test(reason)?'fitp_source_network':'fitp_source_other';
+  const detail={membership_card:row.membership_card,error:safeReason},source=row.response;if(!source)return detail;
+  const response={};for(const[key,values]of Object.entries(allowed))if(values.includes(source[key]))response[key]=source[key];
+  if(source.httpStatus===null||Number.isInteger(source.httpStatus)&&source.httpStatus>=100&&source.httpStatus<=599)response.httpStatus=source.httpStatus;
+  if(source.bodyKind==='array'&&Number.isSafeInteger(source.arrayLength)&&source.arrayLength>=0)response.arrayLength=source.arrayLength;
+  return {...detail,response};
+ });
+}
 export function fitpSourceFailureDecision(errors,total,{retryFailures=false}={}){
  const individual=new Set(['fitp_profile_missing','fitp_profile_identity_mismatch','fitp_invalid_card']),reasons={};
  for(const row of errors){const e=String(row.error||'');const reason=individual.has(e)?e:/^fitp_profile_http_\d+$/.test(e)?e:/timeout|aborted/i.test(e)?'fitp_source_timeout':/fetch failed|network|socket/i.test(e)?'fitp_source_network':'fitp_source_other';reasons[reason]=(reasons[reason]||0)+1;}
@@ -90,7 +102,7 @@ export async function syncFitpMetadata({query,write,writeBatch,fetchProfile=fetc
     const profile=await fetchProfile(row.membership_card);
     if(profile.membership_card!==row.membership_card)throw Error('fitp_profile_identity_mismatch');
     incoming.push({...profile,canonical_id:row.canonical_id});
-   }catch(error){errors.push({...row,error:String(error.message).slice(0,240)});}}
+   }catch(error){const reason=String(error.message).slice(0,240),detail=fitpTechnicalFailureDetails([{membership_card:row.membership_card,error:reason,response:error.fitpResponse}])[0];errors.push({...row,error:reason,...(detail?.response?{response:detail.response}:{})});}}
   }));
   const plan=metadataPlan(current,incoming),changed=[...plan.inserts,...plan.updates.map(r=>r.after)];
   const statements=[];
@@ -101,7 +113,7 @@ export async function syncFitpMetadata({query,write,writeBatch,fetchProfile=fetc
   if(clearedFailures.length)statements.push({sql:failureDeleteSql,params:[cycle,JSON.stringify(clearedFailures.map(r=>r.membership_card))]});
   const sourceDecision=fitpSourceFailureDecision(errors,cards.length,{retryFailures});
   const sourceUnavailable=sourceDecision.sourceUnavailable;
-  if(errors.length)log(JSON.stringify({status:'source_batch_diagnostics',cycle,retryFailures,attempted:cards.length,succeeded:incoming.length,failed:errors.length,...sourceDecision}));
+  if(errors.length)log(JSON.stringify({status:'source_batch_diagnostics',cycle,retryFailures,attempted:cards.length,succeeded:incoming.length,failed:errors.length,...sourceDecision,...(retryFailures?{failureDetails:fitpTechnicalFailureDetails(errors)}:{})}));
   if(sourceUnavailable){await persist(statements,cards.at(-1).membership_card);throw Error('fitp_source_unavailable_resume_manually');}
   if(retryFailures){await persist(statements,cards.at(-1).membership_card);for(const r of errors)failedCards.add(r.membership_card);for(const r of clearedFailures)failedCards.delete(r.membership_card);retryCursor=cards.at(-1).membership_card;log(JSON.stringify({status:'retry_progress',cycle,attempted:cards.length,failed:errors.length,dataWrites:plan.writes}));continue;}
   const next={...state,last_card:cards.at(-1).membership_card,checked:state.checked+cards.length,
