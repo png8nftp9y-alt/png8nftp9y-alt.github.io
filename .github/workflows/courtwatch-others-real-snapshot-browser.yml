@@ -14,10 +14,18 @@ jobs:
     env:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+      R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+      R2_BUCKET: ${{ secrets.R2_BUCKET }}
+      R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+      R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: {node-version: '22'}
+      - run: node --test tools/tests/others-replay-r2-workflow.test.mjs
+      - name: Validate private R2 configuration
+        run: |
+          node --input-type=module -e 'const keys=["R2_ACCOUNT_ID","R2_BUCKET","R2_ACCESS_KEY_ID","R2_SECRET_ACCESS_KEY"]; const missing=keys.filter(k=>!process.env[k]?.trim()); if(missing.length)throw Error("Missing R2 configuration: "+missing.join(", "));'
       - run: npm install
       - run: npx playwright install --with-deps chromium
       - run: node --test src/v3/opponent-navigation-storage.test.mjs cloudflare/app-api/test/personal-player-read-retry.test.mjs cloudflare/app-api/test/replay-others-real-snapshot.test.mjs src/v3/others-independent-loader.test.mjs src/v3/player-addition-ui.test.mjs src/v3/calendar-startup.test.mjs src/v3/agenda-resolved-doubles.test.mjs src/v3/doubles-partner-groups.test.mjs cloudflare/app-api/test/app-snapshot-membership.test.mjs
