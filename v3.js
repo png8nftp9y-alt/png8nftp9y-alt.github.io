@@ -4459,7 +4459,7 @@ async function loadInternationalTournamentDrawLinks(t) {
 }
 function tournamentAcceptanceUrl(t) {
   if (t?.manualEvent) return '';
-  if (circuit(t) === 'itf') { const id=String(t.competitionId||'').trim().toUpperCase();return /^J-[A-Z0-9]+-[A-Z]{3}-\d{4}-\d{3}$/.test(id)?'/app/api/tournament-acceptance-list?competitionId='+encodeURIComponent(id):''; }
+  if (circuit(t) === 'itf') { if(t.itfAcceptanceAvailable!==true)return '';const id=String(t.competitionId||'').trim().toUpperCase();return /^J-[A-Z0-9]+-[A-Z]{3}-\d{4}-\d{3}$/.test(id)?'/app/api/tournament-acceptance-list?competitionId='+encodeURIComponent(id):''; }
   if (circuit(t) !== 'tennis-europe') return '';
   const id=String(t.competitionId||'').trim();
   for(const value of [t.acceptanceListUrl,t.sourceUrl]){

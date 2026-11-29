@@ -4,6 +4,7 @@ on:
     branches: [main]
     paths:
       - 'src/v3/itf-acceptance-archive.mjs'
+      - 'src/v3/itf-acceptance-ranking.mjs'
       - 'src/v3/publish-itf-acceptance-archive.mjs'
       - '.github/workflows/courtwatch-itf-acceptance-archive.yml'
   workflow_dispatch:
@@ -15,7 +16,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: {node-version: '22'}
-      - run: node --test src/v3/itf-acceptance-archive.test.mjs cloudflare/app-api/test/itf-acceptance-list.test.mjs
+      - run: node --test src/v3/itf-acceptance-ranking.test.mjs src/v3/itf-acceptance-archive.test.mjs cloudflare/app-api/test/itf-acceptance-list.test.mjs
   archive:
     needs: check
     concurrency: {group: courtwatch-v3-itf-publish,cancel-in-progress: false,queue: max}
@@ -34,7 +35,7 @@ jobs:
         with: {node-version: '22'}
       - run: python -m pip install --quiet awscli
       - name: Verify current archive code inside the publisher queue
-        run: node --test src/v3/itf-acceptance-archive.test.mjs cloudflare/app-api/test/itf-acceptance-list.test.mjs
+        run: node --test src/v3/itf-acceptance-ranking.test.mjs src/v3/itf-acceptance-archive.test.mjs cloudflare/app-api/test/itf-acceptance-list.test.mjs
       - name: Archive last acquired lists from the existing R2 cache
         run: |
           set -euo pipefail

@@ -1,3 +1,4 @@
+import {itfAcceptanceRanking} from './itf-acceptance-ranking.mjs';
 import {createHash} from 'node:crypto';
 export const ACCEPTANCE_PREFIX='itf/acceptance-lists';
 export const validItfTournament=id=>/^J-[A-Z0-9]+-[A-Z]{3}-\d{4}-\d{3}$/.test(id);
@@ -15,7 +16,7 @@ export function buildItfAcceptanceArchives(cache){
   const dates=[...new Set(rows.map(p=>timestamp(p.observedAt)).filter(Boolean))].sort();
   const entries=rows.map(p=>{
    const withdrawn=p.withdrawn===true||/withdrawn/i.test(String(p.entryStatus||''));
-   const id=clean(p.worldTennisId||p.id||p.playerId),position=Number(p.acceptancePosition),rank=Number(p.singlesRank);
+   const id=clean(p.worldTennisId||p.id||p.playerId),position=Number(p.acceptancePosition),rank=itfAcceptanceRanking(p);
    return {id:/^800\d{6}$/.test(id)?id:'',name:clean(p.name||p.playerName),nationality:clean(p.nationalityCode||p.country),
     gender:clean(p.gender||p.playerTypeCode),section:withdrawn?'W':clean(p.acceptanceCode).toUpperCase()||'OTHER',
     position:Number.isInteger(position)&&position>0?position:null,ranking:Number.isInteger(rank)&&rank>0?rank:null};
