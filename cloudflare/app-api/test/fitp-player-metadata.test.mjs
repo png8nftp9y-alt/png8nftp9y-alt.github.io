@@ -23,7 +23,7 @@ test('metadata reads exact FITP cards in batches, never names; deployment compat
 });
 
 test('malformed successful responses remain technical errors, null player remains explicitly unavailable',async()=>{
- for(const value of ['',null,[],'not a profile'])await assert.rejects(fetchFitpSheet('123456',async()=>new Response(JSON.stringify(value))),/invalid_response/);
+ for(const value of [null,[],'not a profile'])await assert.rejects(fetchFitpSheet('123456',async()=>new Response(JSON.stringify(value))),/invalid_response/);
  await assert.rejects(fetchFitpSheet('123456',async()=>new Response(JSON.stringify({player:null}))),/profile_missing/);
 });
 
@@ -58,4 +58,15 @@ test('HTTP, request, body timeout and identity errors retain their category and 
  await assert.rejects(fetchFitpSheet('123456',async()=>{throw Error('fetch failed')}),error=>error.message==='fetch failed'&&error.fitpResponse.stage==='request');
  await assert.rejects(fetchFitpSheet('123456',async()=>({ok:true,status:200,json:async()=>{throw new DOMException('deadline','TimeoutError')}})),error=>error.name==='TimeoutError'&&error.fitpResponse.stage==='body_timeout');
  await assert.rejects(fetchFitpSheet('123456',async()=>Response.json({player:{MembershipCard:'999999',name:'SECRET PERSON',Ranking:'2.7'}})),error=>error.message==='fitp_profile_identity_mismatch'&&error.fitpResponse.playerKind==='object'&&!JSON.stringify(error.fitpResponse).includes('SECRET'));
+});
+
+
+test('FITP HTTP 200 JSON empty string is unavailable without manufacturing an empty metadata record',async()=>{
+ let calls=0;
+ await assert.rejects(fetchFitpSheet('8313056632',async()=>{calls++;return new Response('""',{headers:{'Content-Type':'application/json'}})}),error=>{
+  assert.equal(error.message,'fitp_profile_missing');assert.equal(error.fitpResponse.httpStatus,200);assert.equal(error.fitpResponse.bodyKind,'string');assert.equal(error.fitpResponse.stage,'profile_parse');return true;
+ });assert.equal(calls,1);
+});
+test('raw empty body, whitespace and other malformed successful payloads remain technical errors',async()=>{
+ for(const body of ['',JSON.stringify(' '),JSON.stringify(null),JSON.stringify([]),JSON.stringify('not a profile')])await assert.rejects(fetchFitpSheet('8313056632',async()=>new Response(body,{headers:{'Content-Type':'application/json'}})),/fitp_profile_invalid_response/);
 });

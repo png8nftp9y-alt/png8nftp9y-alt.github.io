@@ -285,3 +285,15 @@ test('source failure detail whitelist bounds reports and rejects arbitrary value
  const {fitpTechnicalFailureDetails}=await import('../scripts/sync-fitp-player-metadata.mjs');const rows=Array.from({length:30},(_,i)=>({membership_card:String(100000+i),error:'SECRET PROVIDER TEXT',response:{httpStatus:200,bodyKind:'SECRET',stage:'SECRET',contentType:'SECRET',rawBody:'SECRET'}}));
  const details=fitpTechnicalFailureDetails([{membership_card:'123456',error:'fitp_profile_missing'},...rows]);assert.equal(details.length,20);assert.equal(JSON.stringify(details).includes('SECRET'),false);assert.equal(details[0].error,'fitp_source_other');
 });
+
+
+test('targeted recovery of a JSON-empty profile preserves all stored metadata and completes without rechecking unavailable cards',()=>setup(async(d,ctx)=>{
+ const {fetchFitpSheet}=await import('../lib/fitp-player-metadata.mjs');await syncFitpMetadata(ctx);
+ for(const [index,row] of source.entries())d.execute('INSERT INTO fitp_metadata_failures(cycle,membership_card,canonical_id,error) VALUES(?,?,?,?)',['2026-10-18',row.membership_card,row.canonical_id,index===0?'fitp_profile_missing':'fitp_profile_invalid_response']);
+ const stored=d.execute('SELECT * FROM fitp_player_metadata ORDER BY membership_card'),progress=d.execute('SELECT * FROM fitp_metadata_progress'),previousMissing=d.execute("SELECT * FROM fitp_metadata_failures WHERE membership_card='123456'"),calls=[],events=[];
+ const fetchProfile=card=>fetchFitpSheet(card,async()=>{calls.push(card);return Response.json('');});
+ await syncFitpMetadata({...ctx,retryFailures:true,fetchProfile,log:line=>events.push(JSON.parse(line))});
+ assert.deepEqual(calls,['222222']);assert.deepEqual(d.execute('SELECT * FROM fitp_player_metadata ORDER BY membership_card'),stored);assert.deepEqual(d.execute('SELECT * FROM fitp_metadata_progress'),progress);assert.deepEqual(d.execute("SELECT * FROM fitp_metadata_failures WHERE membership_card='123456'"),previousMissing);
+ assert.equal(d.execute("SELECT error FROM fitp_metadata_failures WHERE membership_card='222222'")[0].error,'fitp_profile_missing');const last=events.at(-1);assert.equal(last.status,'complete_with_unavailable_profiles');assert.equal(last.technicalFailures,0);assert.equal(last.unavailableProfiles,2);
+ calls.length=0;await syncFitpMetadata({...ctx,retryFailures:true,fetchProfile});assert.deepEqual(calls,[]);
+}));

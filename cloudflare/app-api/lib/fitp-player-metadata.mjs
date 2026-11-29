@@ -40,6 +40,9 @@ export async function fetchFitpSheet(card,fetcher=fetch){
   throw Object.assign(aborted?error:Error('fitp_profile_invalid_response'),{fitpResponse:fitpResponseDetails(response,aborted?'body_timeout':'json_parse')});
  }
  try{
+  // FITP also returns the valid JSON value "" when no profile is available.
+  // Keep this distinct from malformed bodies, null, arrays and nonempty strings.
+  if(data==='')throw Error('fitp_profile_missing');
   if(!data||typeof data!=='object'||Array.isArray(data))throw Error('fitp_profile_invalid_response');
   return parseFitpSheet(data,card);
  }catch(error){error.fitpResponse=fitpResponseDetails(response,'profile_parse',data);throw error;}
