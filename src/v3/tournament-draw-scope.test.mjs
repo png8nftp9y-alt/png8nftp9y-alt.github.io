@@ -21,8 +21,9 @@ test('catalog-only tournament shows every available draw; adding an observed par
  const {ctx}=context();seed(ctx,draws);
  let html=ctx.tournamentDrawLinks(t,[]);assert.match(html,/>SM14</);assert.match(html,/>DF14</);
  ctx.state.data.players=[{id:'x'}];ctx.state.data.tournaments=[{...t,playerId:'x',draws:['BS14']}];
- html=ctx.tournamentDrawLinks(t,[]);assert.match(html,/>SM14</);assert.doesNotMatch(html,/>DF14</);
- assert.equal(ctx.state.data.tournaments.length,1);assert.equal(ctx.state.data.matches.length,0);
+ html=ctx.tournamentDrawLinks(t,[]);assert.doesNotMatch(html,/<a /);
+ ctx.state.data.matches=[{...t,playerId:'x',event:'BS14',drawUrl:draws[0].drawUrl}];html=ctx.tournamentDrawLinks(t,[]);assert.match(html,/>SM14</);assert.doesNotMatch(html,/>DF14</);
+ assert.equal(ctx.state.data.tournaments.length,1);assert.equal(ctx.state.data.matches.length,1);
 });
 test('calendar selection cannot broaden the draw catalog, and matches alone prove observed participation',()=>{
  const {ctx}=context();seed(ctx,draws);ctx.state.data.players=[{id:'x'}];ctx.state.data.matches=[{...t,playerId:'x',event:'GD14',drawUrl:draws[1].drawUrl}];ctx.state.selected=new Set();
@@ -35,7 +36,7 @@ test('nonparticipating observed players and same-name tournaments in another cir
 test('late all-draw response cannot restore hidden categories after player addition',async()=>{
  const {ctx,slot}=context();let finish;ctx.fetch=async()=>new Promise(resolve=>finish=()=>resolve(Response.json({circuit:t.circuit,competitionId:id,complete:true,draws})));
  const pending=ctx.loadInternationalTournamentDrawLinks(t);
- ctx.state.data.players=[{id:'x'}];ctx.state.data.tournaments=[{...t,playerId:'x',draws:['BS14']}];finish();await pending;
+ ctx.state.data.players=[{id:'x'}];ctx.state.data.tournaments=[{...t,playerId:'x',draws:['BS14']}];ctx.state.data.matches=[{...t,playerId:'x',event:'BS14',drawUrl:draws[0].drawUrl}];finish();await pending;
  assert.match(slot.outerHTML,/>SM14</);assert.doesNotMatch(slot.outerHTML,/>DF14</);
 });
 test('removing the last observed participant restores the full public list with no stale personal filter',()=>{
@@ -132,16 +133,52 @@ test('catalogue RR consolidation reverses immediately when an observed player jo
  html=ctx.tournamentDrawLinks(t,[]);assert.equal((html.match(/<a /g)||[]).length,1);assert.match(html,/>SM14 RR Group B</);assert.doesNotMatch(html,/sport\/draws\.aspx/);
 });
 
-test('unobserved Europe exposes the official draw index synchronously while inventory is pending and after failure',async()=>{
+test('unpublished Europe stays link-free while pending, empty and after a failed initial read',async()=>{
  const {ctx,slot}=context();let reject;
- const first=ctx.tournamentDrawLinks(t,[]);assert.match(first,/>Tabelloni<\/a>/);assert.match(first,new RegExp('sport/draws\\.aspx\\?id='+id));assert.match(first,/target="_blank"/);
+ assert.doesNotMatch(ctx.tournamentDrawLinks(t,[]),/<a /);
  ctx.fetch=()=>new Promise((_,r)=>reject=r);const pending=ctx.loadInternationalTournamentDrawLinks(t);
- assert.equal(ctx.tournamentDrawLinks(t,[]),first);reject(Error('offline'));await pending;
- assert.match(slot.outerHTML,/>Tabelloni<\/a>/);assert.equal(ctx.tournamentDrawLinks(t,[]),first);
- seed(ctx,[]);assert.match(ctx.tournamentDrawLinks(t,[]),/>Tabelloni<\/a>/);
- ctx.state.data.players=[{id:'p'}];ctx.state.data.tournaments=[{...t,playerId:'p'}];
- assert.doesNotMatch(ctx.tournamentDrawLinks(t,[]),/europeAllDrawsLink/);
+ assert.doesNotMatch(ctx.tournamentDrawLinks(t,[]),/<a /);reject(Error('offline'));await pending;
+ assert.doesNotMatch(slot.outerHTML,/<a /);seed(ctx,[]);assert.doesNotMatch(ctx.tournamentDrawLinks(t,[]),/<a /);
 });
 test('the immediate public draw link rejects invalid native IDs',()=>{
  const {ctx}=context();assert.doesNotMatch(ctx.tournamentDrawLinks({...t,competitionId:'not-a-native-id'},[]),/<a /);
+});
+
+test('Girona acceptance event and draw names never imply SM14, main draw or qualification',()=>{
+ const {ctx}=context();ctx.state.data.players=[{id:'p',name:'Observed Boy'}];
+ for(const fields of [{event:'Boys Singles 14'},{draw:'BS14'},{draws:['BS14']},{categoryCode:'SM14'},{event:'BS14',acceptanceCode:'MD',entryStatus:'confirmed_on_acceptance_list'}]){
+  ctx.state.data.tournaments=[{...t,playerId:'p',...fields}];
+  assert.doesNotMatch(ctx.tournamentDrawLinks(t,[]),/<a /);
+  seed(ctx,draws);assert.doesNotMatch(ctx.tournamentDrawLinks(t,[]),/<a /);
+ }
+});
+test('acceptance MD cannot override an actual qualifying roster; a published unrelated draw remains hidden',()=>{
+ const {ctx}=context();ctx.state.data.players=[{id:'p',name:'Observed Boy'}];ctx.state.data.tournaments=[{...t,playerId:'p',event:'BS14',acceptanceCode:'MD',draws:['BS14']}];
+ seed(ctx,[{...draws[0],participants:[{name:'Someone Else'}]},{event:'BS14 - Boys Singles 14 Qualifying',drawUrl:`https://te.tournamentsoftware.com/tournament/${id}/draw/3`,participants:[{name:'Observed Boy'}]}]);
+ const html=ctx.tournamentDrawLinks(t,[]);assert.match(html,/>SQ14</);assert.doesNotMatch(html,/>SM14</);assert.match(html,/draw\/3/);
+});
+test('expired verified catalogue stays visible on a technical failure or incomplete response',async()=>{
+ for(const response of [null,{circuit:t.circuit,competitionId:id,complete:false,draws:[]}]){
+  const {ctx,slot}=context();seed(ctx,draws);vm.runInContext(`internationalDrawCatalogueCache.get('tennis-europe|${id}').savedAt=0`,ctx);
+  assert.match(ctx.tournamentDrawLinks(t,[]),/>SM14</);
+  ctx.fetch=async()=>{if(!response)throw Error('offline');return Response.json(response)};await ctx.loadInternationalTournamentDrawLinks(t);
+  assert.match(slot.outerHTML,/>SM14</);assert.match(slot.outerHTML,/>DF14</);
+ }
+});
+test('failed participant refresh retains previously proven membership; a successful empty index clears public links',async()=>{
+ const {ctx,slot}=context();ctx.state.data.players=[{id:'p',name:'Observed Boy'}];ctx.state.data.tournaments=[{...t,playerId:'p'}];
+ seed(ctx,[{...draws[0],participants:[{name:'Observed Boy'}],participantsVerified:true}]);vm.runInContext(`internationalDrawCatalogueCache.get('tennis-europe|${id}').savedAt=0`,ctx);
+ ctx.fetch=async()=>Response.json({circuit:t.circuit,competitionId:id,complete:true,draws:[{...draws[0],participants:[],participantsVerified:false}]});await ctx.loadInternationalTournamentDrawLinks(t);assert.match(slot.outerHTML,/>SM14</);
+ ctx.state.data.players=[];vm.runInContext(`internationalDrawCatalogueCache.get('tennis-europe|${id}').savedAt=0`,ctx);ctx.fetch=async()=>Response.json({circuit:t.circuit,competitionId:id,complete:true,draws:[]});await ctx.loadInternationalTournamentDrawLinks(t);assert.doesNotMatch(slot.outerHTML,/<a /);
+});
+test('a confirmed precise stored draw stays visible without any catalogue; wrong tournament URLs never do',()=>{
+ const {ctx}=context();ctx.state.data.players=[{id:'p'}];ctx.state.data.tournaments=[{...t,playerId:'p',drawConfirmed:true,draws:[{event:'BS14',drawUrl:draws[0].drawUrl}]}];
+ assert.match(ctx.tournamentDrawLinks(t,[]),/>SM14</);
+ ctx.state.data.tournaments[0].draws=[{event:'BS14',drawUrl:draws[0].drawUrl.replace(id,'11111111-1111-1111-1111-111111111111')}];assert.doesNotMatch(ctx.tournamentDrawLinks(t,[]),/<a /);
+});
+
+test('partial participant failures do not create an immediate retry loop on repeated rendering',async()=>{
+ const {ctx}=context();ctx.state.data.players=[{id:'p',name:'Observed Boy'}];ctx.state.data.tournaments=[{...t,playerId:'p',draws:['BS14']}];let calls=0;
+ ctx.fetch=async()=>{calls++;return Response.json({circuit:t.circuit,competitionId:id,complete:true,draws:[{...draws[0],participants:[],participantsVerified:false}]})};
+ await ctx.loadInternationalTournamentDrawLinks(t);await ctx.loadInternationalTournamentDrawLinks(t);assert.equal(calls,1);assert.doesNotMatch(ctx.tournamentDrawLinks(t,[]),/<a /);
 });

@@ -19,6 +19,20 @@ export function europeCatalogueDraws(html,id,pageUrl=`https://te.tournamentsoftw
  }
  return [...found.values()].sort((a,b)=>Number(a.drawId)-Number(b.drawId));
 }
+// The native empty draw table is a valid zero publication, not an outage.
+export function europeEmptyDrawListing(html,id,pageUrl){
+ const body=String(html||'');
+ if(!/<h[1-6]\b[^>]*>\s*Draws\s*<\/h[1-6]>/i.test(body))return false;
+ const form=(body.match(/<form\b[^>]*action=["']([^"']*)["']/i)||[])[1];
+ try{
+  const u=new URL(decode(form),pageUrl||`https://te.tournamentsoftware.com/sport/draws.aspx?id=${id}`),native=u.pathname.match(/^\/tournament\/([^/]+)\/draws\/?$/i),legacy=/^\/sport\/draws\.aspx$/i.test(u.pathname);
+  if(form===undefined||u.origin!=='https://te.tournamentsoftware.com'||String(native?.[1]||(legacy?u.searchParams.get('id'):'' )).toUpperCase()!==id.toUpperCase())return false;
+ }catch{return false;}
+ return [...body.matchAll(/<table\b[^>]*>([\s\S]*?)<\/table>/gi)].some(m=>{
+  const table=m[1],headings=[...table.matchAll(/<th\b[^>]*>([\s\S]*?)<\/th>/gi)].map(h=>decode(h[1].replace(/<[^>]+>/g,' ')).trim());
+  return headings.includes('Draw')&&headings.includes('Size')&&headings.includes('Type')&&!/<td\b|(?:href=["'][^"']*(?:draw\.aspx|\/draw\/))/i.test(table);
+ });
+}
 export function itfCatalogueDraws(audit,tournament){
  const id=tournament.competitionId.toUpperCase(),row=audit?.tournaments?.find(t=>String(t.competitionId||'').toUpperCase()===id);
  if(!row)return {draws:[],complete:false};
@@ -101,7 +115,7 @@ export function createTournamentDrawCatalogue(){
    }
    let html='',draws=[],verifiedEmpty=false,inventoryComplete=false;
    for(const path of [`/sport/draws.aspx?id=${id}`,`/tournament/${id}/draws`]){
-    try{html=await page(origin+path);draws=europeCatalogueDraws(html,id,origin+path);verifiedEmpty=/no draws(?: available)?|draws have not|geen schema/i.test(html);inventoryComplete=draws.length>0&&/class=["'][^"']*\bdrawname\b|<th\b[^>]*>\s*Draw(?:\s|<)|<h[1-6]\b[^>]*>\s*Draws\s*<\/h[1-6]>/i.test(html);if(inventoryComplete||verifiedEmpty)break;}catch{}
+    try{html=await page(origin+path);draws=europeCatalogueDraws(html,id,origin+path);verifiedEmpty=/no draws(?: available)?|draws have not|geen schema/i.test(html)||europeEmptyDrawListing(html,id,origin+path);inventoryComplete=draws.length>0&&/class=["'][^"']*\bdrawname\b|<th\b[^>]*>\s*Draw(?:\s|<)|<h[1-6]\b[^>]*>\s*Draws\s*<\/h[1-6]>/i.test(html);if(inventoryComplete||verifiedEmpty)break;}catch{}
    }
    if(!inventoryComplete&&!verifiedEmpty)throw Error('europe_draw_catalogue_unverified');
    if(withParticipants){
@@ -110,8 +124,8 @@ export function createTournamentDrawCatalogue(){
      let body=await page(draw.drawUrl);
      const action=(body.match(/<form\b[^>]*action=["']([^"']*\/Get(?:Draw|Matches)Content[^"']*)/i)||[])[1];
      if(action){const url=new URL(decode(action),origin),expected=`/tournament/${id}/draw/${draw.drawId}/get`;if(url.origin!==origin||!url.pathname.toLowerCase().startsWith(expected.toLowerCase()))throw Error('europe_draw_endpoint');body=await page(url.href);}
-     draw.participants=europeDrawParticipants(body);
-    }catch{draw.participants=[];}}));
+     draw.participants=europeDrawParticipants(body);draw.participantsVerified=draw.participants.length>0;
+    }catch{draw.participants=[];draw.participantsVerified=false;}}));
    }
    const value={circuit,competitionId:id,draws,complete:true};cache.set(key,{at:Date.now(),value});if(cache.size>40)cache.delete(cache.keys().next().value);return value;
   })();pending.set(key,request);try{return await request;}finally{if(pending.get(key)===request)pending.delete(key);}
