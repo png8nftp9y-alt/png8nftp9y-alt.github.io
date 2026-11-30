@@ -11931,3 +11931,5 @@ ITF discovery 2026-11-29T21:06:01.164Z: 0 newly discovered future tournaments; M
 ### 2026-11-29 — Runtime R2 archive timeout: six hours
 
 Only jobs.archive.timeout-minutes changes from 180 to 360. Copying, concurrency, read retries, integrity verification, checkpoints, activation and removal jobs are unchanged. No workflow is dispatched and no remote data is changed by this installer. The new timeout applies to a new workflow invocation; an existing invocation retains its original workflow configuration.
+
+ITF discovery 2026-11-30T09:07:45.621Z: 0 newly discovered future tournaments; Meta ordinary only for new IDs; incomplete queue preserved.
