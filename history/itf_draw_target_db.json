@@ -1,7 +1,7 @@
 {
-  "version": 7,
-  "generatedAt": "2026-11-30T10:17:14.361Z",
-  "status": "itf_draw_target_database_complete",
+  "version": 6,
+  "generatedAt": "2026-11-30T10:21:36.644Z",
+  "status": "itf_live_state_database_complete",
   "rule": "Retain official acceptance; inspect draws only for monitored players found in acceptance; withdrawn removes immediately.",
   "targetCount": 10,
   "targets": {
@@ -1060189,7 +1060189,7 @@
       "startDate": "2026-12-01",
       "endDate": "2026-12-06",
       "decision": "pending",
-      "checkedAt": "2026-11-30T09:46:18.827Z",
+      "checkedAt": "2026-11-30T10:21:35.510Z",
       "playersFound": 0,
       "declaredSections": 6,
       "acquiredSections": 2,
@@ -1060314,8 +1060314,8 @@
             {
               "event": "B-S-M-KO",
               "players": 0,
-              "error": "GetDrawsheet_incapsula_challenge",
-              "failureType": "technical_error",
+              "error": "draw_not_published_or_incomplete",
+              "failureType": "not_published_or_incomplete",
               "resolved": false
             }
           ]
@@ -1060340,8 +1060340,8 @@
             {
               "event": "B-D-M-KO",
               "players": 0,
-              "error": "GetDrawsheet_incapsula_challenge",
-              "failureType": "technical_error",
+              "error": "draw_not_published_or_incomplete",
+              "failureType": "not_published_or_incomplete",
               "resolved": false
             }
           ]
@@ -1060353,8 +1060353,8 @@
             {
               "event": "G-S-M-KO",
               "players": 0,
-              "error": "GetDrawsheet_incapsula_challenge",
-              "failureType": "technical_error",
+              "error": "draw_not_published_or_incomplete",
+              "failureType": "not_published_or_incomplete",
               "resolved": false
             }
           ]
@@ -1060379,14 +1060379,14 @@
             {
               "event": "G-D-M-KO",
               "players": 0,
-              "error": "GetDrawsheet_incapsula_challenge",
-              "failureType": "technical_error",
+              "error": "draw_not_published_or_incomplete",
+              "failureType": "not_published_or_incomplete",
               "resolved": false
             }
           ]
         }
       ],
-      "eventFailure": "GetDrawsheet_incapsula_challenge | GetDrawsheet_incapsula_challenge | GetDrawsheet_incapsula_challenge | GetDrawsheet_incapsula_challenge",
+      "eventFailure": null,
       "eventCache": {
         "B-S-Q-KO": {
           "family": "B-S-Q",
@@ -1060974,7 +1060974,7 @@
       "startDate": "2026-12-01",
       "endDate": "2026-12-06",
       "decision": "pending",
-      "checkedAt": "2026-11-30T09:46:19.654Z",
+      "checkedAt": "2026-11-30T10:21:36.099Z",
       "playersFound": 0,
       "declaredSections": 6,
       "acquiredSections": 2,
@@ -1061849,13 +1061849,13 @@
       "startDate": "2026-12-01",
       "endDate": "2026-12-06",
       "decision": "pending",
-      "checkedAt": "2026-11-30T09:46:20.187Z",
+      "checkedAt": "2026-11-30T10:21:36.644Z",
       "playersFound": 0,
       "declaredSections": 6,
-      "acquiredSections": 3,
+      "acquiredSections": 4,
       "unusedAlternativeSections": 0,
-      "resolvedSections": 3,
-      "missingSections": 3,
+      "resolvedSections": 4,
+      "missingSections": 2,
       "eventInventory": [
         {
           "event": "B-S-M-KO",
@@ -1062008,14 +1062008,14 @@
         },
         {
           "family": "G-S-M",
-          "populated": false,
+          "populated": true,
           "events": [
             {
               "event": "G-S-M-KO",
-              "players": 0,
-              "error": "draw_not_published_or_incomplete",
-              "failureType": "not_published_or_incomplete",
-              "resolved": false
+              "players": 32,
+              "error": null,
+              "failureType": null,
+              "resolved": true
             }
           ]
         },
@@ -1062948,6 +1062948,340 @@
             "complete": true,
             "taskId": "J-J60-TPE-2026-002__B-S-M-KO",
             "storedAt": "2026-11-30T07:54:32.876Z"
+          }
+        },
+        "G-S-M-KO": {
+          "family": "G-S-M",
+          "populated": true,
+          "terminalAlternative": false,
+          "players": [
+            {
+              "id": "800732157",
+              "name": "Yen-Ni Chiang",
+              "givenName": "Yen-Ni",
+              "familyName": "Chiang",
+              "nationalityCode": "TPE",
+              "profileLink": "/en/players/yen-ni-chiang/800732157/tpe/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800803022",
+              "name": "Jia-Xin Phoebe Chang",
+              "givenName": "Jia-Xin Phoebe",
+              "familyName": "Chang",
+              "nationalityCode": "TPE",
+              "profileLink": "/en/players/jia-xin-phoebe-chang/800803022/tpe/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800853290",
+              "name": "Lin Pei Ni",
+              "givenName": "Lin",
+              "familyName": "Pei Ni",
+              "nationalityCode": "TPE",
+              "profileLink": "/en/players/lin-pei-ni/800853290/tpe/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800667635",
+              "name": "Seunghyun Cho",
+              "givenName": "Seunghyun",
+              "familyName": "Cho",
+              "nationalityCode": "KOR",
+              "profileLink": "/en/players/seunghyun-cho/800667635/kor/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800730074",
+              "name": "Lin-Ling Huang",
+              "givenName": "Lin-Ling",
+              "familyName": "Huang",
+              "nationalityCode": "TPE",
+              "profileLink": "/en/players/lin-ling-huang/800730074/tpe/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800805988",
+              "name": "Ai Shin Huang",
+              "givenName": "Ai Shin",
+              "familyName": "Huang",
+              "nationalityCode": "TPE",
+              "profileLink": "/en/players/ai-shin-huang/800805988/tpe/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800685247",
+              "name": "eyu yoshida",
+              "givenName": "eyu",
+              "familyName": "yoshida",
+              "nationalityCode": "JPN",
+              "profileLink": "/en/players/eyu-yoshida/800685247/jpn/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800790364",
+              "name": "Pin-Tsen Chou",
+              "givenName": "Pin-Tsen",
+              "familyName": "Chou",
+              "nationalityCode": "TPE",
+              "profileLink": "/en/players/pin-tsen-chou/800790364/tpe/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800779644",
+              "name": "Ke-Chieh Hsu",
+              "givenName": "Ke-Chieh",
+              "familyName": "Hsu",
+              "nationalityCode": "TPE",
+              "profileLink": "/en/players/ke-chieh-hsu/800779644/tpe/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800848000",
+              "name": "Varunavi Mahaveer",
+              "givenName": "Varunavi",
+              "familyName": "Mahaveer",
+              "nationalityCode": "AUS",
+              "profileLink": "/en/players/varunavi-mahaveer/800848000/aus/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800739709",
+              "name": "Ling Sum Kana Leung",
+              "givenName": "Ling Sum Kana",
+              "familyName": "Leung",
+              "nationalityCode": "HKG",
+              "profileLink": "/en/players/ling-sum-kana-leung/800739709/hkg/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800755632",
+              "name": "TZU-YI HSUEH",
+              "givenName": "TZU-YI",
+              "familyName": "HSUEH",
+              "nationalityCode": "TPE",
+              "profileLink": "/en/players/tzu-yi-hsueh/800755632/tpe/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800762811",
+              "name": "Kimika Fukui",
+              "givenName": "Kimika",
+              "familyName": "Fukui",
+              "nationalityCode": "JPN",
+              "profileLink": "/en/players/kimika-fukui/800762811/jpn/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800808925",
+              "name": "Yi Xun Chen",
+              "givenName": "Yi Xun",
+              "familyName": "Chen",
+              "nationalityCode": "TPE",
+              "profileLink": "/en/players/yi-xun-chen/800808925/tpe/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800805265",
+              "name": "Meng Tung Chi",
+              "givenName": "Meng Tung",
+              "familyName": "Chi",
+              "nationalityCode": "TPE",
+              "profileLink": "/en/players/meng-tung-chi/800805265/tpe/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800807287",
+              "name": "Chen Yun Tsai",
+              "givenName": "Chen Yun",
+              "familyName": "Tsai",
+              "nationalityCode": "TPE",
+              "profileLink": "/en/players/chen-yun-tsai/800807287/tpe/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800667887",
+              "name": "Nanayo Wada",
+              "givenName": "Nanayo",
+              "familyName": "Wada",
+              "nationalityCode": "JPN",
+              "profileLink": "/en/players/nanayo-wada/800667887/jpn/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800810919",
+              "name": "Wang Ying Tseng",
+              "givenName": "Wang Ying",
+              "familyName": "Tseng",
+              "nationalityCode": "TPE",
+              "profileLink": "/en/players/wang-ying-tseng/800810919/tpe/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800755522",
+              "name": "Yen-Fei Lai",
+              "givenName": "Yen-Fei",
+              "familyName": "Lai",
+              "nationalityCode": "TPE",
+              "profileLink": "/en/players/yen-fei-lai/800755522/tpe/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800745070",
+              "name": "Pei-hsuan Chi",
+              "givenName": "Pei-hsuan",
+              "familyName": "Chi",
+              "nationalityCode": "TPE",
+              "profileLink": "/en/players/pei-hsuan-chi/800745070/tpe/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800803050",
+              "name": "Pin Zhu Su",
+              "givenName": "Pin Zhu",
+              "familyName": "Su",
+              "nationalityCode": "TPE",
+              "profileLink": "/en/players/pin-zhu-su/800803050/tpe/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800708182",
+              "name": "Ching Ying Chen",
+              "givenName": "Ching Ying",
+              "familyName": "Chen",
+              "nationalityCode": "TPE",
+              "profileLink": "/en/players/ching-ying-chen/800708182/tpe/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800747725",
+              "name": "Justina Ma",
+              "givenName": "Justina",
+              "familyName": "Ma",
+              "nationalityCode": "HKG",
+              "profileLink": "/en/players/justina-ma/800747725/hkg/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800738190",
+              "name": "Yi-En Hua",
+              "givenName": "Yi-En",
+              "familyName": "Hua",
+              "nationalityCode": "TPE",
+              "profileLink": "/en/players/yi-en-hua/800738190/tpe/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800754679",
+              "name": "YU TSEN KO",
+              "givenName": "YU TSEN",
+              "familyName": "KO",
+              "nationalityCode": "TPE",
+              "profileLink": "/en/players/yu-tsen-ko/800754679/tpe/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800621782",
+              "name": "Yan Rong Tzeng",
+              "givenName": "Yan Rong",
+              "familyName": "Tzeng",
+              "nationalityCode": "TPE",
+              "profileLink": "/en/players/yan-rong-tzeng/800621782/tpe/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800791014",
+              "name": "Esther Kim",
+              "givenName": "Esther",
+              "familyName": "Kim",
+              "nationalityCode": "KOR",
+              "profileLink": "/en/players/esther-kim/800791014/kor/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800758244",
+              "name": "yu-an lu",
+              "givenName": "yu-an",
+              "familyName": "lu",
+              "nationalityCode": "TPE",
+              "profileLink": "/en/players/yu-an-lu/800758244/tpe/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800869092",
+              "name": "Audrey Chen",
+              "givenName": "Audrey",
+              "familyName": "Chen",
+              "nationalityCode": "AUS",
+              "profileLink": "/en/players/audrey-chen/800869092/aus/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800826929",
+              "name": "Yun-Ti Chu",
+              "givenName": "Yun-Ti",
+              "familyName": "Chu",
+              "nationalityCode": "TPE",
+              "profileLink": "/en/players/yun-ti-chu/800826929/tpe/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800760373",
+              "name": "PIN-YU WANG",
+              "givenName": "PIN-YU",
+              "familyName": "WANG",
+              "nationalityCode": "TPE",
+              "profileLink": "/en/players/pin-yu-wang/800760373/tpe/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800712922",
+              "name": "Audrey Kao",
+              "givenName": "Audrey",
+              "familyName": "Kao",
+              "nationalityCode": "TPE",
+              "profileLink": "/en/players/audrey-kao/800712922/tpe/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            }
+          ],
+          "storedAt": "2026-11-30T10:21:36.644Z",
+          "acquisitionProof": {
+            "criterion": "Artefatto acquisito e non vuoto, senza controllo righe/BYE; tutti i gironi RR dichiarati acquisiti; singolare main draw KO escluso nella stessa famiglia RR.",
+            "complete": true,
+            "taskId": "J-J60-TPE-2026-002__G-S-M-KO",
+            "storedAt": "2026-11-30T10:21:36.644Z"
           }
         }
       }
