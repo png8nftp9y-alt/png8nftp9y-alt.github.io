@@ -1,7 +1,7 @@
 {
-  "version": 7,
-  "generatedAt": "2026-11-30T18:09:10.822Z",
-  "status": "itf_draw_target_database_complete",
+  "version": 6,
+  "generatedAt": "2026-11-30T18:13:33.587Z",
+  "status": "itf_live_state_database_complete",
   "rule": "Retain official acceptance; inspect draws only for monitored players found in acceptance; withdrawn removes immediately.",
   "targetCount": 10,
   "targets": {
@@ -1060099,7 +1060099,7 @@
       "startDate": "2026-11-30",
       "endDate": "2026-12-05",
       "decision": "pending",
-      "checkedAt": "2026-11-30T17:56:51.140Z",
+      "checkedAt": "2026-11-30T18:13:31.214Z",
       "playersFound": 0,
       "declaredSections": 6,
       "acquiredSections": 2,
@@ -1062023,7 +1062023,7 @@
       "startDate": "2026-11-30",
       "endDate": "2026-12-05",
       "decision": "pending",
-      "checkedAt": "2026-11-30T17:56:52.748Z",
+      "checkedAt": "2026-11-30T18:13:32.952Z",
       "playersFound": 0,
       "declaredSections": 4,
       "acquiredSections": 2,
@@ -1062724,7 +1062724,7 @@
       "startDate": "2026-12-01",
       "endDate": "2026-12-06",
       "decision": "pending",
-      "checkedAt": "2026-11-30T17:56:50.403Z",
+      "checkedAt": "2026-11-30T18:13:30.460Z",
       "playersFound": 0,
       "declaredSections": 6,
       "acquiredSections": 2,
@@ -1063509,7 +1063509,7 @@
       "startDate": "2026-12-01",
       "endDate": "2026-12-06",
       "decision": "pending",
-      "checkedAt": "2026-11-30T17:56:51.691Z",
+      "checkedAt": "2026-11-30T18:13:31.796Z",
       "playersFound": 0,
       "declaredSections": 6,
       "acquiredSections": 2,
@@ -1063634,8 +1063634,8 @@
             {
               "event": "B-S-M-KO",
               "players": 0,
-              "error": "draw_not_published_or_incomplete",
-              "failureType": "not_published_or_incomplete",
+              "error": "GetDrawsheet_incapsula_challenge",
+              "failureType": "technical_error",
               "resolved": false
             }
           ]
@@ -1063660,8 +1063660,8 @@
             {
               "event": "B-D-M-KO",
               "players": 0,
-              "error": "draw_not_published_or_incomplete",
-              "failureType": "not_published_or_incomplete",
+              "error": "GetDrawsheet_incapsula_challenge",
+              "failureType": "technical_error",
               "resolved": false
             }
           ]
@@ -1063673,8 +1063673,8 @@
             {
               "event": "G-S-M-KO",
               "players": 0,
-              "error": "draw_not_published_or_incomplete",
-              "failureType": "not_published_or_incomplete",
+              "error": "GetDrawsheet_incapsula_challenge",
+              "failureType": "technical_error",
               "resolved": false
             }
           ]
@@ -1063699,14 +1063699,14 @@
             {
               "event": "G-D-M-KO",
               "players": 0,
-              "error": "draw_not_published_or_incomplete",
-              "failureType": "not_published_or_incomplete",
+              "error": "GetDrawsheet_incapsula_challenge",
+              "failureType": "technical_error",
               "resolved": false
             }
           ]
         }
       ],
-      "eventFailure": null,
+      "eventFailure": "GetDrawsheet_incapsula_challenge | GetDrawsheet_incapsula_challenge | GetDrawsheet_incapsula_challenge | GetDrawsheet_incapsula_challenge",
       "eventCache": {
         "B-S-Q-KO": {
           "family": "B-S-Q",
@@ -1064294,13 +1064294,13 @@
       "startDate": "2026-12-01",
       "endDate": "2026-12-06",
       "decision": "pending",
-      "checkedAt": "2026-11-30T17:56:52.218Z",
+      "checkedAt": "2026-11-30T18:13:32.364Z",
       "playersFound": 0,
       "declaredSections": 6,
-      "acquiredSections": 3,
+      "acquiredSections": 4,
       "unusedAlternativeSections": 0,
-      "resolvedSections": 3,
-      "missingSections": 3,
+      "resolvedSections": 4,
+      "missingSections": 2,
       "eventInventory": [
         {
           "event": "B-S-M-KO",
@@ -1064453,14 +1064453,14 @@
         },
         {
           "family": "G-S-M",
-          "populated": false,
+          "populated": true,
           "events": [
             {
               "event": "G-S-M-KO",
-              "players": 0,
-              "error": "draw_not_published_or_incomplete",
-              "failureType": "not_published_or_incomplete",
-              "resolved": false
+              "players": 32,
+              "error": null,
+              "failureType": null,
+              "resolved": true
             }
           ]
         },
@@ -1065494,6 +1065494,340 @@
             "taskId": "J-J60-ROU-2026-003__B-S-M-KO",
             "storedAt": "2026-11-30T17:29:12.720Z"
           }
+        },
+        "G-S-M-KO": {
+          "family": "G-S-M",
+          "populated": true,
+          "terminalAlternative": false,
+          "players": [
+            {
+              "id": "800673016",
+              "name": "AYANNA MARIA MITU",
+              "givenName": "AYANNA MARIA",
+              "familyName": "MITU",
+              "nationalityCode": "ROU",
+              "profileLink": "/en/players/ayanna-maria-mitu/800673016/rou/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800765166",
+              "name": "Sonia Oltean",
+              "givenName": "Sonia",
+              "familyName": "Oltean",
+              "nationalityCode": "ROU",
+              "profileLink": "/en/players/sonia-oltean/800765166/rou/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800662671",
+              "name": "Irina Cretan",
+              "givenName": "Irina",
+              "familyName": "Cretan",
+              "nationalityCode": "ROU",
+              "profileLink": "/en/players/irina-cretan/800662671/rou/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800732316",
+              "name": "Milana Iureva",
+              "givenName": "Milana",
+              "familyName": "Iureva",
+              "nationalityCode": "RUS",
+              "profileLink": "/en/players/milana-iureva/800732316/rus/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800662631",
+              "name": "Eva Ioana Cercel",
+              "givenName": "Eva Ioana",
+              "familyName": "Cercel",
+              "nationalityCode": "ROU",
+              "profileLink": "/en/players/eva-ioana-cercel/800662631/rou/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800733549",
+              "name": "Violetta Skryp",
+              "givenName": "Violetta",
+              "familyName": "Skryp",
+              "nationalityCode": "UKR",
+              "profileLink": "/en/players/violetta-skryp/800733549/ukr/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800727455",
+              "name": "Sofia Ioana Stoica",
+              "givenName": "Sofia Ioana",
+              "familyName": "Stoica",
+              "nationalityCode": "ROU",
+              "profileLink": "/en/players/sofia-ioana-stoica/800727455/rou/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800694674",
+              "name": "Aleksandra Zaplawa",
+              "givenName": "Aleksandra",
+              "familyName": "Zaplawa",
+              "nationalityCode": "POL",
+              "profileLink": "/en/players/aleksandra-zaplawa/800694674/pol/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800699953",
+              "name": "Anna-Sophia Andrei",
+              "givenName": "Anna-Sophia",
+              "familyName": "Andrei",
+              "nationalityCode": "ROU",
+              "profileLink": "/en/players/anna-sophia-andrei/800699953/rou/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800792457",
+              "name": "Victoria Borbely Gagu",
+              "givenName": "Victoria",
+              "familyName": "Borbely Gagu",
+              "nationalityCode": "ROU",
+              "profileLink": "/en/players/victoria-borbely-gagu/800792457/rou/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800705780",
+              "name": "Emma Lanzoni",
+              "givenName": "Emma",
+              "familyName": "Lanzoni",
+              "nationalityCode": "ITA",
+              "profileLink": "/en/players/emma-lanzoni/800705780/ita/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800664091",
+              "name": "Andreea Kurta",
+              "givenName": "Andreea",
+              "familyName": "Kurta",
+              "nationalityCode": "ROU",
+              "profileLink": "/en/players/andreea-kurta/800664091/rou/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800664488",
+              "name": "TEODORA GEORGIANA PETRE",
+              "givenName": "TEODORA GEORGIANA",
+              "familyName": "PETRE",
+              "nationalityCode": "ROU",
+              "profileLink": "/en/players/teodora-georgiana-petre/800664488/rou/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800593287",
+              "name": "Rafaela Simeonova",
+              "givenName": "Rafaela",
+              "familyName": "Simeonova",
+              "nationalityCode": "BUL",
+              "profileLink": "/en/players/rafaela-simeonova/800593287/bul/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800661769",
+              "name": "Eva Elena Rosca",
+              "givenName": "Eva Elena",
+              "familyName": "Rosca",
+              "nationalityCode": "ROU",
+              "profileLink": "/en/players/eva-elena-rosca/800661769/rou/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800705349",
+              "name": "Mina Bacanin",
+              "givenName": "Mina",
+              "familyName": "Bacanin",
+              "nationalityCode": "SRB",
+              "profileLink": "/en/players/mina-bacanin/800705349/srb/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800667639",
+              "name": "NIKOL NEHRIA",
+              "givenName": "NIKOL",
+              "familyName": "NEHRIA",
+              "nationalityCode": "UKR",
+              "profileLink": "/en/players/nikol-nehria/800667639/ukr/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800712297",
+              "name": "ILINCA NITA",
+              "givenName": "ILINCA",
+              "familyName": "NITA",
+              "nationalityCode": "ROU",
+              "profileLink": "/en/players/ilinca-nita/800712297/rou/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800672153",
+              "name": "Eliza Maria Negoita",
+              "givenName": "Eliza Maria",
+              "familyName": "Negoita",
+              "nationalityCode": "ROU",
+              "profileLink": "/en/players/eliza-maria-negoita/800672153/rou/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800690172",
+              "name": "Lohann CUXAC",
+              "givenName": "Lohann",
+              "familyName": "CUXAC",
+              "nationalityCode": "FRA",
+              "profileLink": "/en/players/lohann-cuxac/800690172/fra/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800670409",
+              "name": "Gabriela Iordachescu",
+              "givenName": "Gabriela",
+              "familyName": "Iordachescu",
+              "nationalityCode": "ROU",
+              "profileLink": "/en/players/gabriela-iordachescu/800670409/rou/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800707506",
+              "name": "Anisia Ghica",
+              "givenName": "Anisia",
+              "familyName": "Ghica",
+              "nationalityCode": "ROU",
+              "profileLink": "/en/players/anisia-ghica/800707506/rou/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800694076",
+              "name": "Natalia Gabriela Dragomir",
+              "givenName": "Natalia Gabriela",
+              "familyName": "Dragomir",
+              "nationalityCode": "ROU",
+              "profileLink": "/en/players/natalia-gabriela-dragomir/800694076/rou/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800703513",
+              "name": "Julia Debicka",
+              "givenName": "Julia",
+              "familyName": "Debicka",
+              "nationalityCode": "POL",
+              "profileLink": "/en/players/julia-debicka/800703513/pol/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800677428",
+              "name": "Ana Chachkhunashvili",
+              "givenName": "Ana",
+              "familyName": "Chachkhunashvili",
+              "nationalityCode": "GEO",
+              "profileLink": "/en/players/ana-chachkhunashvili/800677428/geo/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800717291",
+              "name": "Patricia Cruciat",
+              "givenName": "Patricia",
+              "familyName": "Cruciat",
+              "nationalityCode": "ROU",
+              "profileLink": "/en/players/patricia-cruciat/800717291/rou/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800747960",
+              "name": "Elisa Andreea Cucu",
+              "givenName": "Elisa Andreea",
+              "familyName": "Cucu",
+              "nationalityCode": "ROU",
+              "profileLink": "/en/players/elisa-andreea-cucu/800747960/rou/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800736979",
+              "name": "Anna Bashkatova",
+              "givenName": "Anna",
+              "familyName": "Bashkatova",
+              "nationalityCode": "UKR",
+              "profileLink": "/en/players/anna-bashkatova/800736979/ukr/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800759490",
+              "name": "Helena Perrone Bento Alves",
+              "givenName": "Helena",
+              "familyName": "Perrone Bento Alves",
+              "nationalityCode": "BRA",
+              "profileLink": "/en/players/helena-perrone-bento-alves/800759490/bra/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800661745",
+              "name": "Maria Malina Rosca",
+              "givenName": "Maria Malina",
+              "familyName": "Rosca",
+              "nationalityCode": "ROU",
+              "profileLink": "/en/players/maria-malina-rosca/800661745/rou/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800716977",
+              "name": "Natalia Maria Dicu",
+              "givenName": "Natalia Maria",
+              "familyName": "Dicu",
+              "nationalityCode": "ROU",
+              "profileLink": "/en/players/natalia-maria-dicu/800716977/rou/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800665681",
+              "name": "Veronica Cervac",
+              "givenName": "Veronica",
+              "familyName": "Cervac",
+              "nationalityCode": "ROU",
+              "profileLink": "/en/players/veronica-cervac/800665681/rou/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            }
+          ],
+          "storedAt": "2026-11-30T18:13:32.364Z",
+          "acquisitionProof": {
+            "criterion": "Artefatto acquisito e non vuoto, senza controllo righe/BYE; tutti i gironi RR dichiarati acquisiti; singolare main draw KO escluso nella stessa famiglia RR.",
+            "complete": true,
+            "taskId": "J-J60-ROU-2026-003__G-S-M-KO",
+            "storedAt": "2026-11-30T18:13:32.364Z"
+          }
         }
       }
     },
@@ -1065503,7 +1065837,7 @@
       "startDate": "2026-12-01",
       "endDate": "2026-12-06",
       "decision": "pending",
-      "checkedAt": "2026-11-30T17:56:53.378Z",
+      "checkedAt": "2026-11-30T18:13:33.587Z",
       "playersFound": 0,
       "declaredSections": 6,
       "acquiredSections": 4,
