@@ -1,6 +1,6 @@
 {
   "version": 16,
-  "generatedAt": "2026-11-30T14:00:45.324Z",
+  "generatedAt": "2026-11-30T14:20:56.206Z",
   "status": "itf_t_minus_one_technical_pending",
   "summary": {
     "mode": "live_t_minus_1_historical_acquisition",
@@ -9,26 +9,26 @@
     "cancelledNoDrawsTournaments": 0,
     "pendingTournaments": 1,
     "declaredSections": 6,
-    "requestedSections": 2,
-    "acquiredSections": 4,
+    "requestedSections": 4,
+    "acquiredSections": 2,
     "unusedAlternativeSections": 0,
     "declaredButUnusedSections": 0,
-    "resolvedSections": 4,
-    "missingSections": 2,
+    "resolvedSections": 2,
+    "missingSections": 4,
     "newSectionsCached": 0,
     "newTerminalAlternatives": 0,
     "newDeclaredButUnused": 0,
     "newPolicyResolutions": 0,
-    "retrySections": 2,
+    "retrySections": 4,
     "technicalErrorSections": 0,
     "missingArtifactSections": 0,
-    "notPublishedOrIncompleteSections": 2,
+    "notPublishedOrIncompleteSections": 4,
     "confirmedInDraw": 0,
     "removedByReliableDrawAbsence": 0,
-    "globalCompleteTournaments": 636,
+    "globalCompleteTournaments": 637,
     "globalCancelledNoDraws": 13,
-    "globalPendingTotal": 62,
-    "globalPendingTechnical": 36,
+    "globalPendingTotal": 61,
+    "globalPendingTechnical": 35,
     "globalPendingPublication": 26,
     "technicalPendingCompetitionIds": [
       "J-J100-AUT-2026-002",
@@ -64,7 +64,6 @@
       "J-J100-TUR-2026-006",
       "J-J100-USA-2026-002",
       "J-J100-USA-2026-004",
-      "J-J30-ZIM-2026-004",
       "J-J30-JPN-2026-004",
       "J-J60-COL-2026-004"
     ],
@@ -82,13 +81,13 @@
       "J-J100-RSA-2026-001",
       "J-J100-SWE-2026-002",
       "J-J30-BRN-2026-004",
-      "J-J100-IND-2026-002",
       "J-J30-CRC-2026-003",
       "J-J30-MEX-2026-012",
       "J-J30-NEP-2026-003",
       "J-J30-PAR-2026-003",
       "J-J30-PHI-2026-002",
       "J-J30-REU-2026-002",
+      "J-J30-ZIM-2026-004",
       "J-J300-USA-2026-005",
       "J-J60-CHN-2026-015",
       "J-J60-SEN-2026-001",
@@ -99,23 +98,23 @@
   },
   "audit": [
     {
-      "competitionId": "J-J60-TPE-2026-002",
-      "tournamentName": "J60 Kaohsiung",
+      "competitionId": "J-J30-ZIM-2026-004",
+      "tournamentName": "J30 Bulawayo",
       "decision": "pending",
       "playersFound": [],
       "declaredSections": 6,
-      "acquiredSections": 4,
+      "acquiredSections": 2,
       "unusedAlternativeSections": 0,
       "declaredButUnusedSections": 0,
-      "resolvedSections": 4,
-      "missingSections": 2,
+      "resolvedSections": 2,
+      "missingSections": 4,
       "sections": [
         {
           "event": "B-S-M-KO",
           "family": "B-S-M",
-          "acquired": true,
-          "resolved": true,
-          "status": "acquired"
+          "acquired": false,
+          "resolved": false,
+          "status": "pending"
         },
         {
           "event": "B-S-Q-KO",
@@ -134,9 +133,9 @@
         {
           "event": "G-S-M-KO",
           "family": "G-S-M",
-          "acquired": true,
-          "resolved": true,
-          "status": "acquired"
+          "acquired": false,
+          "resolved": false,
+          "status": "pending"
         },
         {
           "event": "G-S-Q-KO",
@@ -156,14 +155,14 @@
       "families": [
         {
           "family": "B-S-M",
-          "populated": true,
+          "populated": false,
           "events": [
             {
               "event": "B-S-M-KO",
-              "players": 32,
-              "error": null,
-              "failureType": null,
-              "resolved": true
+              "players": 0,
+              "error": "draw_not_published_or_incomplete",
+              "failureType": "not_published_or_incomplete",
+              "resolved": false
             }
           ]
         },
@@ -173,7 +172,7 @@
           "events": [
             {
               "event": "B-S-Q-KO",
-              "players": 32,
+              "players": 15,
               "error": null,
               "failureType": null,
               "resolved": true
@@ -195,14 +194,14 @@
         },
         {
           "family": "G-S-M",
-          "populated": true,
+          "populated": false,
           "events": [
             {
               "event": "G-S-M-KO",
-              "players": 32,
-              "error": null,
-              "failureType": null,
-              "resolved": true
+              "players": 0,
+              "error": "draw_not_published_or_incomplete",
+              "failureType": "not_published_or_incomplete",
+              "resolved": false
             }
           ]
         },
@@ -212,7 +211,7 @@
           "events": [
             {
               "event": "G-S-Q-KO",
-              "players": 22,
+              "players": 16,
               "error": null,
               "failureType": null,
               "resolved": true
