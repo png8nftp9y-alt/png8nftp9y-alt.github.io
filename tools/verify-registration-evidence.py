@@ -35,7 +35,7 @@ def candidates(cache, circuit, day):
         row = dict(circuit=circuit, nativeId=str(native), player=p.get('full1') or p.get('playerName') or p.get('name'), competitionId=s.get('competitionId'), tournament=s.get('tournamentName'), startDate=s.get('startDate'), endDate=s.get('endDate'), location=s.get('location'), sourceUrl=s.get('sourceUrl') or s.get('acceptanceListUrl') or s.get('tournamentUrl'), officialRegistrationDate=p.get('subscriptionDate') if circuit == 'fitp' else None, acquiredAt=s.get('fetchedAt') or s.get('capturedAt') or p.get('observedAt'), category=p.get('draw') or p.get('event'), acceptanceCode=p.get('code') or p.get('acceptanceCode'), acceptancePosition=p.get('position', p.get('acceptancePosition')))
         country=str(p.get('countryCode') or p.get('nationalityCode') or p.get('country') or '').upper()
         rows.append((0 if country in ('ITA','ITALY') else 1, str(s.get('startDate','')), row))
-    rows.sort(key=lambda x:(x[0],x[1],str(x[2]['player'])))
+    rows.sort(key=lambda x:(0 if str(x[2].get('startDate') or '')[:10] >= day else 1,x[0],x[1],str(x[2]['player'])))
     return [r[2] for r in rows[:3]]
 
 

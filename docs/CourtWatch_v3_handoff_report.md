@@ -11950,3 +11950,8 @@ Rotate only the outer D1 workflow concurrency group to courtwatch-app-refresh-re
 ## 2026-12-01 — User-authorized registration evidence, read-only
 
 User explicitly authorized selected player/tournament/date/D1 presence evidence in GitHub Actions logs and a seven-day artifact. Diagnostic reads three current R2 participant caches and at most ten indexed D1 profiles through the guarded read-only client. No D1/R2 writes, bucket scans, source acquisition, or workflow polling. FITP requires official subscriptionDate=2026-11-30; Europe/ITF acceptance presence is not claimed to be a new registration on that date. Check Gregorio Puccio's current profile against the November 30 Timing Brescia removal (last present source 073df95c, first absent source d64690e5). Selected evidence excludes full profiles and native player IDs. Three offline regression tests pass. Verify diagnostic output before claiming specific registrations or removal propagation.
+
+
+## 2026-12-01 — Prefer future tournament registration evidence
+
+The first successful authorized diagnostic verified three FITP official subscription dates of November 30, but its chronological sort chose a tournament already concluded on November 29. Prefer future tournaments when selecting bounded examples, so post-event administrative entries do not displace a clearer future registration. Preserve the exact-date filter, guarded indexed D1 reads and read-only operation. Add a regression for this preference. First diagnostic run 46549797085 also verified Allegra Fantechi Q22 Platja d'Aro and Alessio Cardillo Q10 Aizkraukle in D1 and confirmed Gregorio Puccio's Timing Brescia removal reached D1.

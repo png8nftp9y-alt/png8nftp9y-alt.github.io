@@ -19,6 +19,12 @@ class EvidenceTests(unittest.TestCase):
         self.assertEqual([x['player'] for x in rows],['Active'])
         self.assertIsNone(rows[0]['officialRegistrationDate'])
 
+    def test_future_fitp_is_preferred_over_post_event_administrative_rows(self):
+        def snapshot(start,name):
+            return {'competitionId':name,'startDate':start,'participants':[{'full1':name,'membershipCard':name,'subscriptionDate':'2026-11-30T12:00:00'}]}
+        rows=module.candidates({'tournaments':{'old':snapshot('2026-11-26','Old'),'future':snapshot('2026-12-05','Future')}},'fitp','2026-11-30')
+        self.assertEqual(rows[0]['player'],'Future')
+
     def test_itf_current_native_presence(self):
         rows=module.candidates({'participants':[{'worldTennisId':'800123456','name':'Active','competitionId':'J-1','startDate':'2026-12-05','acceptanceCode':'Q'},{'worldTennisId':'800123457','name':'Withdrawn','startDate':'2026-12-05','withdrawn':True}]},'itf','2026-11-30')
         self.assertEqual([x['nativeId'] for x in rows],['800123456'])
