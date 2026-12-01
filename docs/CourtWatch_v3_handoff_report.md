@@ -11955,3 +11955,5 @@ User explicitly authorized selected player/tournament/date/D1 presence evidence 
 ## 2026-12-01 — Prefer future tournament registration evidence
 
 The first successful authorized diagnostic verified three FITP official subscription dates of November 30, but its chronological sort chose a tournament already concluded on November 29. Prefer future tournaments when selecting bounded examples, so post-event administrative entries do not displace a clearer future registration. Preserve the exact-date filter, guarded indexed D1 reads and read-only operation. Add a regression for this preference. First diagnostic run 46549797085 also verified Allegra Fantechi Q22 Platja d'Aro and Alessio Cardillo Q10 Aizkraukle in D1 and confirmed Gregorio Puccio's Timing Brescia removal reached D1.
+
+ITF discovery 2026-12-01T03:14:53.856Z: 0 newly discovered future tournaments; Meta ordinary only for new IDs; incomplete queue preserved.
