@@ -11933,3 +11933,8 @@ ITF discovery 2026-11-29T21:06:01.164Z: 0 newly discovered future tournaments; M
 Only jobs.archive.timeout-minutes changes from 180 to 360. Copying, concurrency, read retries, integrity verification, checkpoints, activation and removal jobs are unchanged. No workflow is dispatched and no remote data is changed by this installer. The new timeout applies to a new workflow invocation; an existing invocation retains its original workflow configuration.
 
 ITF discovery 2026-11-30T09:07:45.621Z: 0 newly discovered future tournaments; Meta ordinary only for new IDs; incomplete queue preserved.
+
+
+## 2026-12-01 — Avoid monolithic JSON strings in opponent state export and seed input
+
+D1/API run 46541715258, job 142284251783, completed the general import then failed exporting opponent-entry state: JSON.stringify(state,null,2) exceeded the JavaScript string length limit. Add atomic row-wise state-file serialization and matching incremental line reader; preserve complete row payloads/order and scope bucket digests. Retain legacy JSON compatibility. Footer row count detects truncation, invalid rows fail closed and failed writes retain a prior valid file. Generator consumes the new format before producing the same incremental SQL; SQLite integration verifies scope preservation and identical zero-write replay. Seventeen focused tests pass. No extra D1/R2 requests, no row truncation, no query/check bypass, and no workflow queue change. This fixes aggregate string allocation; arrays of row objects are still held in memory. Full live recovery and timing require the next normal D1/API run.

@@ -1,3 +1,4 @@
+import {readOpponentEntryStateFile} from '../lib/opponent-entry-state-file.mjs';
 import {mergeItfDrawPresences} from '../../../src/v3/itf-draw-presence-registry.mjs';
 import {itfAlternateDrawDecision} from '../lib/itf-alternate-draw-decision.mjs';
 import {bucketKey,entryBucket} from '../lib/opponent-entry-buckets.mjs';
@@ -48,7 +49,7 @@ if(process.argv.includes('--prepare')){
  console.log(JSON.stringify({status:'opponent_entry_prepared',profiles:rows.length,hash:desiredHash}));
  process.exit(0);
 }
-const remoteState=JSON.parse(await fs.readFile('tmp/opponent-entry-remote.json','utf8'));
+const remoteState=await readOpponentEntryStateFile('tmp/opponent-entry-remote.json');
 const scope=remoteState.scopeBuckets&&new Set(remoteState.scopeBuckets.map(r=>bucketKey(r.circuit,r.bucket)));
 const remote=remoteState.rows||[],sql=['PRAGMA foreign_keys=ON;'],now=new Date().toISOString();
 const aliases=retainedNativeNameAliases(remote,rows,{sourceComplete:complete});

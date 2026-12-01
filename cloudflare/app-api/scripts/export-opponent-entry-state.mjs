@@ -1,3 +1,4 @@
+import {writeOpponentEntryStateFile} from '../lib/opponent-entry-state-file.mjs';
 import {bucketSql,bucketKey,desiredBucketHashes} from '../lib/opponent-entry-buckets.mjs';
 import {opponentEntryPageQuery} from '../lib/opponent-entry-page.mjs';
 import {openReadOnlyD1} from '../lib/read-only-d1-client.mjs';
@@ -50,7 +51,7 @@ async function main(){
  let desired;try{desired=JSON.parse(await fs.readFile('tmp/opponent-entry-desired.json','utf8'))}catch(e){if(e.code!=='ENOENT')throw e}
  const state=desired?await exportChangedOpponentEntries(query,desired,{force:process.env.D1_FULL_VERIFICATION==='1'}):await exportOpponentEntryState(query);
  const output='tmp/opponent-entry-remote.json';
- await fs.mkdir('tmp',{recursive:true});await fs.writeFile(output,JSON.stringify(state,null,2)+'\n');
+ await fs.mkdir('tmp',{recursive:true});await writeOpponentEntryStateFile(output,state);
  console.log(JSON.stringify({status:'opponent_entry_remote_state_ready',profiles:state.rows.length,output,metrics}));
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href)await main();

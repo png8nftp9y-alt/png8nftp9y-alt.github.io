@@ -1,3 +1,4 @@
+import {writeOpponentEntryStateFile} from '../lib/opponent-entry-state-file.mjs';
 // D1_TEST_INITIAL_IMPORT / D1_TEST_IDENTICAL_ZERO_WRITES
 // D1_TEST_REAL_DELTAS_ONLY / D1_TEST_INCOMPLETE_SOURCE_GUARD
 // Existing real generator/SQLite regression covers source completeness, aliases,
@@ -16,7 +17,7 @@ test('scoped real SQL modifies one changed bucket, preserves other circuits, che
   const desired={rows,complete:true,hash:crypto.createHash('sha256').update(JSON.stringify({version:'native-aliases-v1',rows})).digest('hex')};
   await fs.mkdir(path.join(dir,'tmp'));await fs.writeFile(path.join(dir,'tmp/opponent-entry-desired.json'),JSON.stringify(desired));
   const remote={rows:d.execute("SELECT * FROM opponent_entry_profiles WHERE circuit='fitp'"),scopeBuckets:[{circuit:'fitp',bucket,hash}]};
-  const generate=async()=>{await fs.writeFile(path.join(dir,'tmp/opponent-entry-remote.json'),JSON.stringify(remote));const r=spawnSync(process.execPath,[new URL('../scripts/generate-opponent-entry-seed.mjs',import.meta.url).pathname,'--from-prepared'],{cwd:dir,encoding:'utf8'});assert.equal(r.status,0,r.stderr);return(await Promise.all((await fs.readdir(path.join(dir,'seed-opponent-entries'))).filter(f=>f.endsWith('.sql')).sort().map(f=>fs.readFile(path.join(dir,'seed-opponent-entries',f),'utf8')))).join('\n')};
+  const generate=async()=>{await writeOpponentEntryStateFile(path.join(dir,'tmp/opponent-entry-remote.json'),remote);const r=spawnSync(process.execPath,[new URL('../scripts/generate-opponent-entry-seed.mjs',import.meta.url).pathname,'--from-prepared'],{cwd:dir,encoding:'utf8'});assert.equal(r.status,0,r.stderr);return(await Promise.all((await fs.readdir(path.join(dir,'seed-opponent-entries'))).filter(f=>f.endsWith('.sql')).sort().map(f=>fs.readFile(path.join(dir,'seed-opponent-entries',f),'utf8')))).join('\n')};
   let sql=await generate();assert.doesNotMatch(sql,/DELETE FROM opponent_entry_profiles/);assert.doesNotMatch(sql,/VALUES\('itf'|VALUES\('tennis-europe'/);
   // execscript must execute CREATE TRIGGER bodies in the fixture schema, then
   // ordinary generated statements use the shared guarded SQL executor.
