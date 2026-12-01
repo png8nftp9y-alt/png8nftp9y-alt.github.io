@@ -1,6 +1,6 @@
 {
   "version": 16,
-  "generatedAt": "2026-12-01T06:58:54.918Z",
+  "generatedAt": "2026-12-01T07:21:23.618Z",
   "status": "itf_t_minus_one_technical_pending",
   "summary": {
     "mode": "live_t_minus_1_historical_acquisition",
@@ -8,12 +8,12 @@
     "completeTournaments": 0,
     "cancelledNoDrawsTournaments": 0,
     "pendingTournaments": 1,
-    "declaredSections": 6,
+    "declaredSections": 4,
     "requestedSections": 2,
-    "acquiredSections": 4,
+    "acquiredSections": 2,
     "unusedAlternativeSections": 0,
     "declaredButUnusedSections": 0,
-    "resolvedSections": 4,
+    "resolvedSections": 2,
     "missingSections": 2,
     "newSectionsCached": 0,
     "newTerminalAlternatives": 0,
@@ -94,27 +94,20 @@
   },
   "audit": [
     {
-      "competitionId": "J-J60-ROU-2026-003",
-      "tournamentName": "J60 Bucharest",
+      "competitionId": "J-J60-TOG-2026-003",
+      "tournamentName": "J60 Lome",
       "decision": "pending",
       "playersFound": [],
-      "declaredSections": 6,
-      "acquiredSections": 4,
+      "declaredSections": 4,
+      "acquiredSections": 2,
       "unusedAlternativeSections": 0,
       "declaredButUnusedSections": 0,
-      "resolvedSections": 4,
+      "resolvedSections": 2,
       "missingSections": 2,
       "sections": [
         {
-          "event": "B-S-M-KO",
+          "event": "B-S-M-RR",
           "family": "B-S-M",
-          "acquired": true,
-          "resolved": true,
-          "status": "acquired"
-        },
-        {
-          "event": "B-S-Q-KO",
-          "family": "B-S-Q",
           "acquired": true,
           "resolved": true,
           "status": "acquired"
@@ -134,13 +127,6 @@
           "status": "acquired"
         },
         {
-          "event": "G-S-Q-KO",
-          "family": "G-S-Q",
-          "acquired": true,
-          "resolved": true,
-          "status": "acquired"
-        },
-        {
           "event": "G-D-M-KO",
           "family": "G-D-M",
           "acquired": false,
@@ -154,21 +140,8 @@
           "populated": true,
           "events": [
             {
-              "event": "B-S-M-KO",
-              "players": 32,
-              "error": null,
-              "failureType": null,
-              "resolved": true
-            }
-          ]
-        },
-        {
-          "family": "B-S-Q",
-          "populated": true,
-          "events": [
-            {
-              "event": "B-S-Q-KO",
-              "players": 32,
+              "event": "B-S-M-RR",
+              "players": 27,
               "error": null,
               "failureType": null,
               "resolved": true
@@ -194,20 +167,7 @@
           "events": [
             {
               "event": "G-S-M-KO",
-              "players": 32,
-              "error": null,
-              "failureType": null,
-              "resolved": true
-            }
-          ]
-        },
-        {
-          "family": "G-S-Q",
-          "populated": true,
-          "events": [
-            {
-              "event": "G-S-Q-KO",
-              "players": 32,
+              "players": 23,
               "error": null,
               "failureType": null,
               "resolved": true
