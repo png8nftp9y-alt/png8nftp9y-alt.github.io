@@ -1,6 +1,6 @@
 {
   "version": 16,
-  "generatedAt": "2026-12-01T08:07:48.711Z",
+  "generatedAt": "2026-12-01T08:15:42.259Z",
   "status": "itf_t_minus_one_technical_pending",
   "summary": {
     "mode": "live_t_minus_1_historical_acquisition",
@@ -8,12 +8,12 @@
     "completeTournaments": 0,
     "cancelledNoDrawsTournaments": 0,
     "pendingTournaments": 1,
-    "declaredSections": 4,
+    "declaredSections": 6,
     "requestedSections": 2,
-    "acquiredSections": 2,
+    "acquiredSections": 4,
     "unusedAlternativeSections": 0,
     "declaredButUnusedSections": 0,
-    "resolvedSections": 2,
+    "resolvedSections": 4,
     "missingSections": 2,
     "newSectionsCached": 0,
     "newTerminalAlternatives": 0,
@@ -28,8 +28,8 @@
     "globalCompleteTournaments": 641,
     "globalCancelledNoDraws": 13,
     "globalPendingTotal": 57,
-    "globalPendingTechnical": 33,
-    "globalPendingPublication": 24,
+    "globalPendingTechnical": 34,
+    "globalPendingPublication": 23,
     "technicalPendingCompetitionIds": [
       "J-J100-AUT-2026-002",
       "J-J100-ALG-2026-001",
@@ -63,7 +63,8 @@
       "J-J100-SVK-2026-001",
       "J-J100-TUR-2026-006",
       "J-J100-USA-2026-002",
-      "J-J100-USA-2026-004"
+      "J-J100-USA-2026-004",
+      "J-J60-COL-2026-004"
     ],
     "publicationPendingCompetitionIds": [
       "J-J30-DOM-2026-001",
@@ -88,26 +89,32 @@
       "J-J60-CHN-2026-015",
       "J-J60-TOG-2026-003",
       "J-J30-JPN-2026-004",
-      "J-J60-COL-2026-004",
       "J-J60-ROU-2026-003"
     ]
   },
   "audit": [
     {
-      "competitionId": "J-J60-TOG-2026-003",
-      "tournamentName": "J60 Lome",
+      "competitionId": "J-J60-ROU-2026-003",
+      "tournamentName": "J60 Bucharest",
       "decision": "pending",
       "playersFound": [],
-      "declaredSections": 4,
-      "acquiredSections": 2,
+      "declaredSections": 6,
+      "acquiredSections": 4,
       "unusedAlternativeSections": 0,
       "declaredButUnusedSections": 0,
-      "resolvedSections": 2,
+      "resolvedSections": 4,
       "missingSections": 2,
       "sections": [
         {
-          "event": "B-S-M-RR",
+          "event": "B-S-M-KO",
           "family": "B-S-M",
+          "acquired": true,
+          "resolved": true,
+          "status": "acquired"
+        },
+        {
+          "event": "B-S-Q-KO",
+          "family": "B-S-Q",
           "acquired": true,
           "resolved": true,
           "status": "acquired"
@@ -127,6 +134,13 @@
           "status": "acquired"
         },
         {
+          "event": "G-S-Q-KO",
+          "family": "G-S-Q",
+          "acquired": true,
+          "resolved": true,
+          "status": "acquired"
+        },
+        {
           "event": "G-D-M-KO",
           "family": "G-D-M",
           "acquired": false,
@@ -140,8 +154,21 @@
           "populated": true,
           "events": [
             {
-              "event": "B-S-M-RR",
-              "players": 27,
+              "event": "B-S-M-KO",
+              "players": 32,
+              "error": null,
+              "failureType": null,
+              "resolved": true
+            }
+          ]
+        },
+        {
+          "family": "B-S-Q",
+          "populated": true,
+          "events": [
+            {
+              "event": "B-S-Q-KO",
+              "players": 32,
               "error": null,
               "failureType": null,
               "resolved": true
@@ -167,7 +194,20 @@
           "events": [
             {
               "event": "G-S-M-KO",
-              "players": 23,
+              "players": 32,
+              "error": null,
+              "failureType": null,
+              "resolved": true
+            }
+          ]
+        },
+        {
+          "family": "G-S-Q",
+          "populated": true,
+          "events": [
+            {
+              "event": "G-S-Q-KO",
+              "players": 32,
               "error": null,
               "failureType": null,
               "resolved": true
