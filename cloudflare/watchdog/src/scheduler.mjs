@@ -70,10 +70,24 @@ async function jsonFetch(url, init = {}) {
   return response.json();
 }
 
+// Quarantine only the verified GitHub zero-job queue incident. Real queued writers
+// still block dispatch; an unavailable jobs API fails closed in runWatchdog.
+export async function excludeKnownStuckD1Run(target, runs, readJobs) {
+  const stuck = runs.find((run) => target.id === "d1" && Number(run.id) === 46317860308 && run.status === "queued");
+  if (!stuck) return runs;
+  const data = await readJobs(stuck.id);
+  if (data?.total_count !== 0 || !Array.isArray(data.jobs) || data.jobs.length !== 0) return runs;
+  console.warn("D1_KNOWN_ZERO_JOB_RUN_QUARANTINED runId=" + stuck.id);
+  return runs.filter((run) => run !== stuck);
+}
+
 async function latestRuns(target, env) {
   const url = `${API_BASE}/actions/workflows/${target.workflow}/runs?branch=main&per_page=20`;
   const data = await jsonFetch(url, { headers: githubHeaders(env) });
-  return Array.isArray(data.workflow_runs) ? data.workflow_runs : [];
+  const runs = Array.isArray(data.workflow_runs) ? data.workflow_runs : [];
+  return excludeKnownStuckD1Run(target, runs, (runId) => jsonFetch(
+    `${API_BASE}/actions/runs/${runId}/jobs?per_page=1`, { headers: githubHeaders(env) },
+  ));
 }
 
 function ageMinutes(value, now) {
