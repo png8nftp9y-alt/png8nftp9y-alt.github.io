@@ -1,7 +1,7 @@
 {
-  "version": 7,
-  "generatedAt": "2026-12-02T12:01:28.918Z",
-  "status": "itf_draw_target_database_complete",
+  "version": 6,
+  "generatedAt": "2026-12-02T12:06:31.837Z",
+  "status": "itf_live_state_database_complete",
   "rule": "Retain official acceptance; inspect draws only for monitored players found in acceptance; withdrawn removes immediately.",
   "targetCount": 10,
   "targets": {
@@ -1053006,7 +1053006,7 @@
       "startDate": "2026-11-30",
       "endDate": "2026-12-05",
       "decision": "pending",
-      "checkedAt": "2026-12-02T11:52:51.270Z",
+      "checkedAt": "2026-12-02T12:06:28.471Z",
       "playersFound": 0,
       "declaredSections": 6,
       "acquiredSections": 2,
@@ -1053601,7 +1053601,7 @@
       "startDate": "2026-11-30",
       "endDate": "2026-12-06",
       "decision": "pending",
-      "checkedAt": "2026-12-02T11:52:52.401Z",
+      "checkedAt": "2026-12-02T12:06:29.624Z",
       "playersFound": 0,
       "declaredSections": 5,
       "acquiredSections": 1,
@@ -1053940,14 +1053940,14 @@
       "tournamentName": "J30 Pokhara",
       "startDate": "2026-11-30",
       "endDate": "2026-12-05",
-      "decision": "pending",
-      "checkedAt": "2026-12-02T11:52:52.933Z",
+      "decision": "complete",
+      "checkedAt": "2026-12-02T12:06:30.171Z",
       "playersFound": 0,
       "declaredSections": 6,
-      "acquiredSections": 3,
-      "unusedAlternativeSections": 0,
-      "resolvedSections": 3,
-      "missingSections": 3,
+      "acquiredSections": 5,
+      "unusedAlternativeSections": 1,
+      "resolvedSections": 6,
+      "missingSections": 0,
       "eventInventory": [
         {
           "event": "B-S-M-KO",
@@ -1054100,14 +1054100,14 @@
         },
         {
           "family": "G-S-M",
-          "populated": false,
+          "populated": true,
           "events": [
             {
               "event": "G-S-M-KO",
-              "players": 0,
-              "error": "draw_not_published_or_incomplete",
-              "failureType": "not_published_or_incomplete",
-              "resolved": false
+              "players": 8,
+              "error": null,
+              "failureType": null,
+              "resolved": true
             }
           ]
         },
@@ -1054118,22 +1054118,22 @@
             {
               "event": "G-S-Q-KO",
               "players": 0,
-              "error": "draw_not_published_or_incomplete",
-              "failureType": "not_published_or_incomplete",
-              "resolved": false
+              "error": "empty_singles_qualification",
+              "failureType": "empty_singles_qualification",
+              "resolved": true
             }
           ]
         },
         {
           "family": "G-D-M",
-          "populated": false,
+          "populated": true,
           "events": [
             {
               "event": "G-D-M-KO",
-              "players": 0,
-              "error": "draw_not_published_or_incomplete",
-              "failureType": "not_published_or_incomplete",
-              "resolved": false
+              "players": 26,
+              "error": null,
+              "failureType": null,
+              "resolved": true
             }
           ]
         }
@@ -1054730,6 +1054730,388 @@
             "complete": true,
             "taskId": "J-J30-NEP-2026-003__B-D-M-KO",
             "storedAt": "2026-12-02T10:23:25.221Z"
+          }
+        },
+        "G-S-M-KO": {
+          "family": "G-S-M",
+          "populated": true,
+          "terminalAlternative": false,
+          "players": [
+            {
+              "id": "800683783",
+              "name": "Dia Agarwal",
+              "givenName": "Dia",
+              "familyName": "Agarwal",
+              "nationalityCode": "IND",
+              "profileLink": "/en/players/dia-agarwal/800683783/ind/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800777598",
+              "name": "Sanrachana Das",
+              "givenName": "Sanrachana",
+              "familyName": "Das",
+              "nationalityCode": "IND",
+              "profileLink": "/en/players/sanrachana-das/800777598/ind/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800815999",
+              "name": "Sharanya Sawant",
+              "givenName": "Sharanya",
+              "familyName": "Sawant",
+              "nationalityCode": "IND",
+              "profileLink": "/en/players/sharanya-sawant/800815999/ind/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800819453",
+              "name": "Rabiah Dullet",
+              "givenName": "Rabiah",
+              "familyName": "Dullet",
+              "nationalityCode": "IND",
+              "profileLink": "/en/players/rabiah-dullet/800819453/ind/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800747712",
+              "name": "Winky Leung",
+              "givenName": "Winky",
+              "familyName": "Leung",
+              "nationalityCode": "HKG",
+              "profileLink": "/en/players/winky-leung/800747712/hkg/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800806832",
+              "name": "Zijie Yang",
+              "givenName": "Zijie",
+              "familyName": "Yang",
+              "nationalityCode": "CHN",
+              "profileLink": "/en/players/zijie-yang/800806832/chn/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800885381",
+              "name": "Sarena Gahlot",
+              "givenName": "Sarena",
+              "familyName": "Gahlot",
+              "nationalityCode": "IND",
+              "profileLink": "/en/players/sarena-gahlot/800885381/ind/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800690559",
+              "name": "Swastika Bista",
+              "givenName": "Swastika",
+              "familyName": "Bista",
+              "nationalityCode": "NEP",
+              "profileLink": "/en/players/swastika-bista/800690559/nep/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            }
+          ],
+          "storedAt": "2026-12-02T12:06:30.171Z",
+          "acquisitionProof": {
+            "criterion": "Artefatto acquisito e non vuoto, senza controllo righe/BYE; tutti i gironi RR dichiarati acquisiti; singolare main draw KO escluso nella stessa famiglia RR.",
+            "complete": true,
+            "taskId": "J-J30-NEP-2026-003__G-S-M-KO",
+            "storedAt": "2026-12-02T12:06:30.171Z"
+          }
+        },
+        "G-D-M-KO": {
+          "family": "G-D-M",
+          "populated": true,
+          "terminalAlternative": false,
+          "players": [
+            {
+              "id": "800683783",
+              "name": "Dia Agarwal",
+              "givenName": "Dia",
+              "familyName": "Agarwal",
+              "nationalityCode": "IND",
+              "profileLink": "/en/players/dia-agarwal/800683783/ind/jt/d/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800690559",
+              "name": "Swastika Bista",
+              "givenName": "Swastika",
+              "familyName": "Bista",
+              "nationalityCode": "NEP",
+              "profileLink": "/en/players/swastika-bista/800690559/nep/jt/d/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800854620",
+              "name": "Ritu Mandar Gyan",
+              "givenName": "Ritu Mandar",
+              "familyName": "Gyan",
+              "nationalityCode": "IND",
+              "profileLink": "/en/players/ritu-mandar-gyan/800854620/ind/jt/d/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800749536",
+              "name": "Myra Topno",
+              "givenName": "Myra",
+              "familyName": "Topno",
+              "nationalityCode": "IND",
+              "profileLink": "/en/players/myra-topno/800749536/ind/jt/d/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800885381",
+              "name": "Sarena Gahlot",
+              "givenName": "Sarena",
+              "familyName": "Gahlot",
+              "nationalityCode": "IND",
+              "profileLink": "/en/players/sarena-gahlot/800885381/ind/jt/d/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800747712",
+              "name": "Winky Leung",
+              "givenName": "Winky",
+              "familyName": "Leung",
+              "nationalityCode": "HKG",
+              "profileLink": "/en/players/winky-leung/800747712/hkg/jt/d/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800819453",
+              "name": "Rabiah Dullet",
+              "givenName": "Rabiah",
+              "familyName": "Dullet",
+              "nationalityCode": "IND",
+              "profileLink": "/en/players/rabiah-dullet/800819453/ind/jt/d/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800728865",
+              "name": "Aashi Kashyap",
+              "givenName": "Aashi",
+              "familyName": "Kashyap",
+              "nationalityCode": "IND",
+              "profileLink": "/en/players/aashi-kashyap/800728865/ind/jt/d/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800828970",
+              "name": "Sharvi Gahlaut",
+              "givenName": "Sharvi",
+              "familyName": "Gahlaut",
+              "nationalityCode": "IND",
+              "profileLink": "/en/players/sharvi-gahlaut/800828970/ind/jt/d/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800819678",
+              "name": "Aditri Singh",
+              "givenName": "Aditri",
+              "familyName": "Singh",
+              "nationalityCode": "IND",
+              "profileLink": "/en/players/aditri-singh/800819678/ind/jt/d/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800781044",
+              "name": "Isha Sharma",
+              "givenName": "Isha",
+              "familyName": "Sharma",
+              "nationalityCode": "IND",
+              "profileLink": "/en/players/isha--sharma/800781044/ind/jt/d/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800805100",
+              "name": "Jahnavi Shaw",
+              "givenName": "Jahnavi",
+              "familyName": "Shaw",
+              "nationalityCode": "IND",
+              "profileLink": "/en/players/jahnavi-shaw/800805100/ind/jt/d/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800850823",
+              "name": "Aarzoo Malik",
+              "givenName": "Aarzoo",
+              "familyName": "Malik",
+              "nationalityCode": "IND",
+              "profileLink": "/en/players/aarzoo-malik/800850823/ind/jt/d/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800661784",
+              "name": "PURVA SINGH",
+              "givenName": "PURVA",
+              "familyName": "SINGH",
+              "nationalityCode": "IND",
+              "profileLink": "/en/players/purva-singh/800661784/ind/jt/d/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800785786",
+              "name": "Janaki Reddy Bommareddy",
+              "givenName": "Janaki Reddy",
+              "familyName": "Bommareddy",
+              "nationalityCode": "IND",
+              "profileLink": "/en/players/janaki-reddy-bommareddy/800785786/ind/jt/d/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800843928",
+              "name": "Pinak Vimalesh",
+              "givenName": "Pinak",
+              "familyName": "Vimalesh",
+              "nationalityCode": "IND",
+              "profileLink": "/en/players/pinak-vimalesh/800843928/ind/jt/d/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800777598",
+              "name": "Sanrachana Das",
+              "givenName": "Sanrachana",
+              "familyName": "Das",
+              "nationalityCode": "IND",
+              "profileLink": "/en/players/sanrachana-das/800777598/ind/jt/d/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800854005",
+              "name": "Mihika Roy",
+              "givenName": "Mihika",
+              "familyName": "Roy",
+              "nationalityCode": "IND",
+              "profileLink": "/en/players/mihika-roy/800854005/ind/jt/d/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800874179",
+              "name": "Adithi Brahadeeswaran",
+              "givenName": "Adithi",
+              "familyName": "Brahadeeswaran",
+              "nationalityCode": "IND",
+              "profileLink": "/en/players/adithi-brahadeeswaran/800874179/ind/jt/d/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800815999",
+              "name": "Sharanya Sawant",
+              "givenName": "Sharanya",
+              "familyName": "Sawant",
+              "nationalityCode": "IND",
+              "profileLink": "/en/players/sharanya-sawant/800815999/ind/jt/d/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800807079",
+              "name": "Eshanya Khattar",
+              "givenName": "Eshanya",
+              "familyName": "Khattar",
+              "nationalityCode": "IND",
+              "profileLink": "/en/players/eshanya-khattar/800807079/ind/jt/d/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800806832",
+              "name": "Zijie Yang",
+              "givenName": "Zijie",
+              "familyName": "Yang",
+              "nationalityCode": "CHN",
+              "profileLink": "/en/players/zijie-yang/800806832/chn/jt/d/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800773975",
+              "name": "Ose Ahuja",
+              "givenName": "Ose",
+              "familyName": "Ahuja",
+              "nationalityCode": "IND",
+              "profileLink": "/en/players/ose-ahuja/800773975/ind/jt/d/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800830018",
+              "name": "Nitya Goyal",
+              "givenName": "Nitya",
+              "familyName": "Goyal",
+              "nationalityCode": "IND",
+              "profileLink": "/en/players/nitya-goyal/800830018/ind/jt/d/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800742848",
+              "name": "Hiya Kugasia",
+              "givenName": "Hiya",
+              "familyName": "Kugasia",
+              "nationalityCode": "IND",
+              "profileLink": "/en/players/hiya-kugasia/800742848/ind/jt/d/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800741461",
+              "name": "Jia Pandya",
+              "givenName": "Jia",
+              "familyName": "Pandya",
+              "nationalityCode": "IND",
+              "profileLink": "/en/players/jia-pandya/800741461/ind/jt/d/",
+              "singlesRank": null,
+              "doublesRank": null
+            }
+          ],
+          "storedAt": "2026-12-02T12:06:30.171Z",
+          "acquisitionProof": {
+            "criterion": "Artefatto acquisito e non vuoto, senza controllo righe/BYE; tutti i gironi RR dichiarati acquisiti; singolare main draw KO escluso nella stessa famiglia RR.",
+            "complete": true,
+            "taskId": "J-J30-NEP-2026-003__G-D-M-KO",
+            "storedAt": "2026-12-02T12:06:30.171Z"
+          }
+        },
+        "G-S-Q-KO": {
+          "family": "G-S-Q",
+          "populated": false,
+          "players": [],
+          "resolution": "empty_singles_qualification",
+          "resolutionProof": {
+            "criterion": "Artefatto acquisito e non vuoto, senza controllo righe/BYE; tutti i gironi RR dichiarati acquisiti; singolare main draw KO escluso nella stessa famiglia RR.",
+            "complete": true,
+            "mainEvents": [
+              "G-S-M-KO"
+            ],
+            "storedAt": "2026-12-02T12:06:30.171Z"
           }
         }
       }
@@ -1058142,7 +1058524,7 @@
       "startDate": "2026-11-30",
       "endDate": "2026-12-05",
       "decision": "pending",
-      "checkedAt": "2026-12-02T11:52:53.464Z",
+      "checkedAt": "2026-12-02T12:06:30.723Z",
       "playersFound": 0,
       "declaredSections": 6,
       "acquiredSections": 4,
@@ -1059175,7 +1059557,7 @@
       "startDate": "2026-11-30",
       "endDate": "2026-12-05",
       "decision": "pending",
-      "checkedAt": "2026-12-02T11:52:53.997Z",
+      "checkedAt": "2026-12-02T12:06:31.279Z",
       "playersFound": 0,
       "declaredSections": 6,
       "acquiredSections": 4,
@@ -1068568,7 +1068950,7 @@
       "startDate": "2026-12-01",
       "endDate": "2026-12-06",
       "decision": "pending",
-      "checkedAt": "2026-12-02T11:52:51.868Z",
+      "checkedAt": "2026-12-02T12:06:29.068Z",
       "playersFound": 0,
       "declaredSections": 6,
       "acquiredSections": 2,
@@ -1069353,7 +1069735,7 @@
       "startDate": "2026-12-01",
       "endDate": "2026-12-06",
       "decision": "pending",
-      "checkedAt": "2026-12-02T11:52:54.529Z",
+      "checkedAt": "2026-12-02T12:06:31.837Z",
       "playersFound": 0,
       "declaredSections": 6,
       "acquiredSections": 4,
