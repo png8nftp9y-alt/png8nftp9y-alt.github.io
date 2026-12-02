@@ -1,6 +1,34 @@
 import test from 'node:test';import assert from 'node:assert/strict';
 import {inventoryOopPage,auditOopCompleteness,requireOopCompleteness} from './tennis-europe-oop-completeness.mjs';
 import {readFileSync} from 'node:fs';
+const marsaGroups=JSON.parse(readFileSync(new URL('./fixtures/te-marsa-20261203-group-qualifiers.json',import.meta.url),'utf8'));
+test('Marsa real eight group-qualifier quarterfinals retain references without invented players or results',()=>{
+ const pages=[inventoryOopPage(marsaGroups.cards.map(c=>c.evidenceHtml).join(''),marsaGroups.tournament.competitionId,marsaGroups.date)];
+ const matches=[];
+ const report=requireOopCompleteness({tournament:marsaGroups.tournament,pages,matches,asOf:marsaGroups.asOf});
+ assert.equal(report.status,'complete');assert.equal(report.resolutions.length,8);
+ assert.equal(report.issues.length,0);assert.equal(matches.length,0);
+ for(const r of report.resolutions){assert.equal(r.kind,'future_round_robin_qualifiers_pending');assert.equal(r.participantsPending,true);assert.equal(r.qualifiers.length,2);assert.ok(r.qualifiers.every(q=>q.position===1));assert.ok(r.drawUrl);assert.match(r.sourceHash,/^[a-f0-9]{64}$/);assert.equal(r.players,undefined);}
+ assert.deepEqual(report.resolutions[0].qualifiers.map(q=>q.group),['A','H']);
+ assert.equal(auditOopCompleteness({tournament:marsaGroups.tournament,pages,matches,asOf:'2026-12-04'}).issues.length,8);
+});
+test('group labels never conceal a score, winner, retirement, missing side or unidentified real player',()=>{
+ const html=marsaGroups.cards[0].evidenceHtml;
+ const args=changed=>({tournament:marsaGroups.tournament,pages:[inventoryOopPage(changed,marsaGroups.tournament.competitionId,marsaGroups.date)],matches:[],asOf:marsaGroups.asOf});
+ for(const changed of [
+  html.replace('Group A #1','Unknown Player'),
+  html.replace('Group H #1',''),
+  html.replace('Group H #1','Group A #1'),
+  html.replace('Group A #1','<a data-player-id="123">Alice</a>'),
+  html.replace('match__row ','match__row has-won'),
+  html.replace('Group A #1','Group A #0'),
+  html.replace('Group A #1','Group A #1 RET'),
+  html.replace('<div class="match__result">','<div class="match__result"><ul class="points"><li>6</li><li>0</li></ul>'),
+  html.replace('<div class="match__result">','<div class="match__result">Cancelled'),
+ ])assert.equal(auditOopCompleteness(args(changed)).status,'incomplete');
+ assert.equal(auditOopCompleteness({...args(html),asOf:''}).status,'incomplete');
+ assert.equal(auditOopCompleteness(args(html.replace('Group A #1','Group 2 #2').replace('Group H #1','Group 3 #2'))).status,'complete');
+});
 test('Azores real empty main-draw listing remains unpublished during earlier catalogue days',()=>{
  const listingHtml=readFileSync(new URL('./fixtures/te-azores-empty-future-schedule.html',import.meta.url),'utf8');
  const tournament={competitionId:'D8965BC9-5780-4B4A-80F0-D450C4C3290B',startDate:'2026-11-14',endDate:'2026-11-22'};

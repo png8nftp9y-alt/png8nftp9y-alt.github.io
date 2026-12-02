@@ -32,6 +32,21 @@ function emptyParticipantRows(html){
  const row='<div class="match__row\\s*">\\s*<div class="match__row-title">\\s*</div>\\s*</div>\\s*';
  return !!body&&new RegExp('^\\s*(?:'+row+'){2}</div>\\s*<div class="match__result">\\s*</div>\\s*</div>\\s*$','i').test(body);
 }
+// Native playoff rows can name a group placing instead of an identified player.
+// Recognize only two explicit, distinct group references and an empty result.
+function pendingGroupQualifiers(html){
+ const source=String(html||''),body=source.match(/<div class="match__row-wrapper">([\s\S]*?)<div class="match__result">/i)?.[1];
+ if(!body||/data-player-id|\bhas-won\b/i.test(body)||!/<div class="match__result">\s*<\/div>/i.test(source))return null;
+ const starts=[...body.matchAll(/<div class="match__row\s*">/gi)];
+ if(starts.length!==2)return null;
+ const qualifiers=starts.map((row,i)=>{
+  const fragment=body.slice(row.index,starts[i+1]?.index);
+  if(!/<div class="match__row-title">/i.test(fragment)||/<a\b/i.test(fragment))return null;
+  const label=clean(fragment),match=label.match(/^Group\s+([A-Z]|[1-9]\d?)\s*#\s*([1-9]\d?)$/i);
+  return match?{group:match[1].toUpperCase(),position:Number(match[2]),label}:null;
+ });
+ return qualifiers.every(Boolean)&&qualifiers[0].group!==qualifiers[1].group?qualifiers:null;
+}
 // A published doubles slot can have one complete team and an explicitly empty opponent row.
 function doublesAwaitingOpponent(html, players) {
  const body=String(html||'').match(/<div class="match__row-wrapper">([\s\S]*?)<div class="match__result">/i)?.[1]||'';
@@ -79,6 +94,11 @@ export function auditOopCompleteness({tournament,pages,matches,listingHtml='',as
     if(acquired){covered++;pendingOpponents++;continue;}
    }
 
+   // Preserve the official group references without inventing native players.
+   if([2,4].includes(size)&&card.round&&card.drawUrl&&card.players.length===0&&!card.score&&!card.winnerIds.length&&!card.retired&&iso(asOf)&&iso(card.date)>=iso(asOf)){
+    const qualifiers=pendingGroupQualifiers(card.evidenceHtml);
+    if(qualifiers){resolutions.push({kind:'future_round_robin_qualifiers_pending',participantsPending:true,qualifiers,date:card.date,event:card.event,round:card.round,drawUrl:card.drawUrl,sourceUrl:card.sourceUrl,sourceHash:card.sourceHash});continue;}
+   }
    // Current or future singles/doubles slots may await both players/teams.
    // Accept only two explicitly empty native rows, without result or winner.
    if([2,4].includes(size)&&card.round&&card.drawUrl&&card.players.length===0&&!card.score&&!card.winnerIds.length&&!card.retired&&iso(asOf)&&iso(card.date)>=iso(asOf)&&emptyParticipantRows(card.evidenceHtml)){
