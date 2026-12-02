@@ -11981,3 +11981,10 @@ Modifiche: avvio ordinario alle 02:15 UTC dal Watchdog Cloudflare; rimosso solta
 Verifica: 35 test watchdog/admin superati, inclusi timer unico, freschezza, pausa, coda e cooldown; bundle Wrangler dry-run riuscito. L’installer esegue test senza accessi reali, aggiorna questo report e verifica release guard prima del push ordinario.
 
 Limiti: attivazione effettiva dopo deploy del Watchdog; GitHub deve comunque rendere disponibili i runner. Le cause interne della mancata emissione del cron GitHub non sono esposte dall’API. 02:15 UTC equivale alle 03:15 italiane in inverno e alle 04:15 in estate.
+
+
+## 2026-12-02 — Conferma rimozione eventi anche dal calendario
+
+Il pulsante Rimuovi nell'elenco eventi del calendario eseguiva DELETE subito, mentre la pagina evento aveva già la conferma. Riutilizzare la stessa finestra playerRemovalDialog, con nome evento e pulsanti No/Sì, in entrambi i percorsi. Solo Sì esegue la cancellazione; No/Esc non inviano richieste. Durante la richiesta evitare duplicati; in caso di errore tenere aperta la conferma. Verificare nuovamente il gruppo giocatori prima del DELETE. Gli eventi ufficiali non sono ammessi alla rimozione.
+
+Validazione: sintassi v3.js e cinque test mirati per annullamento, conferma singola, errore di rete, cambio gruppo e percorso pagina evento. Aggiornare le versioni degli asset per rendere disponibile il nuovo JavaScript. Nessuna modifica backend o dati. La pubblicazione è eseguita dall'utente tramite questo installer; controllare poi il workflow di deploy app.

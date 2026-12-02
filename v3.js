@@ -5458,9 +5458,9 @@ function eventDateLabel(t) {
   const start=displayDate(t.startDate)||'data da pubblicare';
   return !t.endDate || t.endDate===t.startDate ? start : start+' – '+displayDate(t.endDate);
 }
-function requestCalendarEventRemoval(t) {
+function requestCalendarEventRemoval(t, removeEvent = () => removeCalendarEventFromPage(t)) {
   if(!t?.manualEvent||document.getElementById('calendarEventRemovalDialog'))return;
-  const trigger=document.activeElement,dialog=document.createElement('dialog');
+  const trigger=document.activeElement,dialog=document.createElement('dialog'),group=PLAYER_GROUP;
   dialog.id='calendarEventRemovalDialog';dialog.className='playerRemovalDialog';dialog.setAttribute('aria-labelledby','calendarEventRemovalQuestion');
   dialog.innerHTML=`<div class="playerRemovalIcon" aria-hidden="true">⚠️</div><h2 id="calendarEventRemovalQuestion">Sei davvero sicuro di voler rimuovere ${esc(t.name)} da Courtwatch?</h2><p class="playerRemovalError" role="alert" hidden></p><div class="playerRemovalActions"><button type="button" class="btn" data-removal-no autofocus>No</button><button type="button" class="btn" data-removal-yes>Sì</button></div>`;
   document.body.append(dialog);
@@ -5469,9 +5469,13 @@ function requestCalendarEventRemoval(t) {
   no.onclick=close;dialog.oncancel=e=>{e.preventDefault();close();};
   yes.onclick=async()=>{
     if(pending)return;pending=true;yes.disabled=no.disabled=true;error.hidden=true;yes.textContent='Rimozione…';
-    const removed=await removeCalendarEventFromPage(t);pending=false;
-    if(removed){close();return;}
-    error.textContent=$('removeCurrentCalendarEventError').textContent||'Rimozione non riuscita. Riprova.';error.hidden=false;yes.disabled=no.disabled=false;yes.textContent='Sì';
+    try {
+      if(group!==PLAYER_GROUP)throw Error('La sezione è cambiata. Riapri il comando.');
+      const removed=await removeEvent();pending=false;
+      if(removed){close();return;}
+      error.textContent=$('removeCurrentCalendarEventError')?.textContent||'Rimozione non riuscita. Riprova.';
+    } catch(failure){pending=false;error.textContent=failure.message||'Rimozione non riuscita. Riprova.';}
+    error.hidden=false;yes.disabled=no.disabled=false;yes.textContent='Sì';
   };
   dialog.showModal();no.focus();
 }
@@ -5631,11 +5635,16 @@ function wireCalendarEvents() {
     try{
       const {events}=await api('GET');
       target.innerHTML=events.length?events.map(t=>`<div class="calendarEventRemoveRow"><div><strong>${esc(t.name)}</strong><small>${esc(eventDateLabel(t))} · ${esc(t.location)}</small></div><button type="button" class="btn" data-delete-event="${esc(t.id)}">Rimuovi</button></div>`).join(''):'Nessun torneo manuale da rimuovere.';
-      target.querySelectorAll('[data-delete-event]').forEach(button=>button.onclick=async()=>{
+      target.querySelectorAll('[data-delete-event]').forEach(button=>button.onclick=()=>{
         if(busy)return;if(dialogGroup!==PLAYER_GROUP){fail('La sezione è cambiata. Riapri il comando.');return;}
-        busy=true;button.disabled=true;fail('');
-        try{await api('DELETE',null,button.dataset.deleteEvent);button.closest('.calendarEventRemoveRow').remove();await refreshManualEvents();if(!target.querySelector('[data-delete-event]'))target.textContent='Nessun torneo manuale da rimuovere.';}
-        catch(e){fail(e.message);}finally{busy=false;button.disabled=false;}
+        const event=events.find(row=>String(row.id)===button.dataset.deleteEvent);if(!event)return;
+        requestCalendarEventRemoval({...event,manualEvent:true},async()=>{
+          if(busy)return false;
+          if(dialogGroup!==PLAYER_GROUP)throw Error('La sezione è cambiata. Riapri il comando.');
+          busy=true;button.disabled=true;fail('');
+          try{await api('DELETE',null,event.id);button.closest('.calendarEventRemoveRow').remove();await refreshManualEvents();if(!target.querySelector('[data-delete-event]'))target.textContent='Nessun torneo manuale da rimuovere.';return true;}
+          finally{busy=false;button.disabled=false;}
+        });
       });
     }catch(e){fail(e.message);target.textContent='';}
   };
