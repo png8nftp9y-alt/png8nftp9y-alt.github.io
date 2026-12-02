@@ -1,7 +1,7 @@
 {
-  "version": 7,
-  "generatedAt": "2026-12-02T09:01:49.942Z",
-  "status": "itf_draw_target_database_complete",
+  "version": 6,
+  "generatedAt": "2026-12-02T09:06:00.026Z",
+  "status": "itf_live_state_database_complete",
   "rule": "Retain official acceptance; inspect draws only for monitored players found in acceptance; withdrawn removes immediately.",
   "targetCount": 10,
   "targets": {
@@ -1053006,7 +1053006,7 @@
       "startDate": "2026-11-30",
       "endDate": "2026-12-05",
       "decision": "pending",
-      "checkedAt": "2026-12-02T08:52:17.578Z",
+      "checkedAt": "2026-12-02T09:05:55.761Z",
       "playersFound": 0,
       "declaredSections": 6,
       "acquiredSections": 2,
@@ -1053131,8 +1053131,8 @@
             {
               "event": "B-S-M-KO",
               "players": 0,
-              "error": "draw_not_published_or_incomplete",
-              "failureType": "not_published_or_incomplete",
+              "error": "draw_artifact_missing",
+              "failureType": "technical_error",
               "resolved": false
             }
           ]
@@ -1053157,8 +1053157,8 @@
             {
               "event": "B-D-M-KO",
               "players": 0,
-              "error": "draw_not_published_or_incomplete",
-              "failureType": "not_published_or_incomplete",
+              "error": "draw_artifact_missing",
+              "failureType": "technical_error",
               "resolved": false
             }
           ]
@@ -1053170,8 +1053170,8 @@
             {
               "event": "G-S-M-KO",
               "players": 0,
-              "error": "draw_not_published_or_incomplete",
-              "failureType": "not_published_or_incomplete",
+              "error": "draw_artifact_missing",
+              "failureType": "technical_error",
               "resolved": false
             }
           ]
@@ -1053196,14 +1053196,14 @@
             {
               "event": "G-D-M-KO",
               "players": 0,
-              "error": "draw_not_published_or_incomplete",
-              "failureType": "not_published_or_incomplete",
+              "error": "draw_artifact_missing",
+              "failureType": "technical_error",
               "resolved": false
             }
           ]
         }
       ],
-      "eventFailure": null,
+      "eventFailure": "B-S-M-KO:draw_artifact_missing | B-D-M-KO:draw_artifact_missing | G-S-M-KO:draw_artifact_missing | G-D-M-KO:draw_artifact_missing",
       "eventCache": {
         "B-S-Q-KO": {
           "family": "B-S-Q",
@@ -1053601,7 +1053601,7 @@
       "startDate": "2026-11-30",
       "endDate": "2026-12-06",
       "decision": "pending",
-      "checkedAt": "2026-12-02T08:52:18.703Z",
+      "checkedAt": "2026-12-02T09:05:57.147Z",
       "playersFound": 0,
       "declaredSections": 5,
       "acquiredSections": 1,
@@ -1053941,7 +1053941,7 @@
       "startDate": "2026-11-30",
       "endDate": "2026-12-05",
       "decision": "pending",
-      "checkedAt": "2026-12-02T08:52:19.243Z",
+      "checkedAt": "2026-12-02T09:05:57.722Z",
       "playersFound": 0,
       "declaredSections": 6,
       "acquiredSections": 1,
@@ -1056433,7 +1056433,7 @@
       "startDate": "2026-11-30",
       "endDate": "2026-12-05",
       "decision": "pending",
-      "checkedAt": "2026-12-02T08:52:19.772Z",
+      "checkedAt": "2026-12-02T09:05:58.301Z",
       "playersFound": 0,
       "declaredSections": 6,
       "acquiredSections": 4,
@@ -1057636,13 +1057636,13 @@
       "startDate": "2026-11-30",
       "endDate": "2026-12-05",
       "decision": "pending",
-      "checkedAt": "2026-12-02T08:52:20.306Z",
+      "checkedAt": "2026-12-02T09:05:58.875Z",
       "playersFound": 0,
       "declaredSections": 6,
-      "acquiredSections": 1,
+      "acquiredSections": 3,
       "unusedAlternativeSections": 0,
-      "resolvedSections": 1,
-      "missingSections": 5,
+      "resolvedSections": 3,
+      "missingSections": 3,
       "eventInventory": [
         {
           "event": "B-S-M-KO",
@@ -1057782,14 +1057782,14 @@
         },
         {
           "family": "B-D-M",
-          "populated": false,
+          "populated": true,
           "events": [
             {
               "event": "B-D-M-KO",
-              "players": 0,
-              "error": "draw_not_published_or_incomplete",
-              "failureType": "not_published_or_incomplete",
-              "resolved": false
+              "players": 32,
+              "error": null,
+              "failureType": null,
+              "resolved": true
             }
           ]
         },
@@ -1057821,14 +1057821,14 @@
         },
         {
           "family": "G-D-M",
-          "populated": false,
+          "populated": true,
           "events": [
             {
               "event": "G-D-M-KO",
-              "players": 0,
-              "error": "draw_not_published_or_incomplete",
-              "failureType": "not_published_or_incomplete",
-              "resolved": false
+              "players": 22,
+              "error": null,
+              "failureType": null,
+              "resolved": true
             }
           ]
         }
@@ -1057998,6 +1057998,574 @@
             "taskId": "J-J30-REU-2026-002__B-S-Q-KO",
             "storedAt": "2026-11-28T14:42:28.324Z"
           }
+        },
+        "B-D-M-KO": {
+          "family": "B-D-M",
+          "populated": true,
+          "terminalAlternative": false,
+          "players": [
+            {
+              "id": "800806428",
+              "name": "Borys Debrito",
+              "givenName": "Borys",
+              "familyName": "Debrito",
+              "nationalityCode": "FRA",
+              "profileLink": "/en/players/borys-debrito/800806428/fra/jt/d/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800681948",
+              "name": "Igor Debrito",
+              "givenName": "Igor",
+              "familyName": "Debrito",
+              "nationalityCode": "FRA",
+              "profileLink": "/en/players/igor-debrito/800681948/fra/jt/d/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800770610",
+              "name": "Raphael Braun",
+              "givenName": "Raphael",
+              "familyName": "Braun",
+              "nationalityCode": "FRA",
+              "profileLink": "/en/players/raphael-braun/800770610/fra/jt/d/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800851914",
+              "name": "Nathan Rubio",
+              "givenName": "Nathan",
+              "familyName": "Rubio",
+              "nationalityCode": "REU",
+              "profileLink": "/en/players/nathan-rubio/800851914/reu/jt/d/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800806189",
+              "name": "Jules Graff",
+              "givenName": "Jules",
+              "familyName": "Graff",
+              "nationalityCode": "FRA",
+              "profileLink": "/en/players/jules-graff/800806189/fra/jt/d/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800853199",
+              "name": "Thibaud Saillon",
+              "givenName": "Thibaud",
+              "familyName": "Saillon",
+              "nationalityCode": "FRA",
+              "profileLink": "/en/players/thibaud-saillon/800853199/fra/jt/d/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800703007",
+              "name": "Iker Fernandez Rincon",
+              "givenName": "Iker",
+              "familyName": "Fernandez Rincon",
+              "nationalityCode": "MEX",
+              "profileLink": "/en/players/iker-fernandez-rincon/800703007/mex/jt/d/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800650576",
+              "name": "Michael Gooshchin",
+              "givenName": "Michael",
+              "familyName": "Gooshchin",
+              "nationalityCode": "ISR",
+              "profileLink": "/en/players/michael-gooshchin/800650576/isr/jt/d/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800734042",
+              "name": "Tyler Guinness",
+              "givenName": "Tyler",
+              "familyName": "Guinness",
+              "nationalityCode": "SUI",
+              "profileLink": "/en/players/tyler-guinness/800734042/sui/jt/d/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800654667",
+              "name": "Olivier Krupa",
+              "givenName": "Olivier",
+              "familyName": "Krupa",
+              "nationalityCode": "POL",
+              "profileLink": "/en/players/olivier-krupa/800654667/pol/jt/d/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800717371",
+              "name": "Arthur Poussin",
+              "givenName": "Arthur",
+              "familyName": "Poussin",
+              "nationalityCode": "FRA",
+              "profileLink": "/en/players/arthur-poussin/800717371/fra/jt/d/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800719121",
+              "name": "MATTEO SANSON",
+              "givenName": "MATTEO",
+              "familyName": "SANSON",
+              "nationalityCode": "FRA",
+              "profileLink": "/en/players/matteo-sanson/800719121/fra/jt/d/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800706048",
+              "name": "Leonard Nipca",
+              "givenName": "Leonard",
+              "familyName": "Nipca",
+              "nationalityCode": "SVK",
+              "profileLink": "/en/players/leonard-nipca/800706048/svk/jt/d/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800749244",
+              "name": "Andrej Sobona",
+              "givenName": "Andrej",
+              "familyName": "Sobona",
+              "nationalityCode": "SVK",
+              "profileLink": "/en/players/andrej-sobona/800749244/svk/jt/d/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800816149",
+              "name": "Alexandre Nowak",
+              "givenName": "Alexandre",
+              "familyName": "Nowak",
+              "nationalityCode": "FRA",
+              "profileLink": "/en/players/alexandre-nowak/800816149/fra/jt/d/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800751824",
+              "name": "Paul Verronneau",
+              "givenName": "Paul",
+              "familyName": "Verronneau",
+              "nationalityCode": "FRA",
+              "profileLink": "/en/players/paul-verronneau/800751824/fra/jt/d/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800884363",
+              "name": "Alban Geldof",
+              "givenName": "Alban",
+              "familyName": "Geldof",
+              "nationalityCode": "FRA",
+              "profileLink": "/en/players/alban-geldof/800884363/fra/jt/d/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800795990",
+              "name": "Tom-Lou Normandin",
+              "givenName": "Tom-Lou",
+              "familyName": "Normandin",
+              "nationalityCode": "FRA",
+              "profileLink": "/en/players/tom-lou-normandin/800795990/fra/jt/d/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800797545",
+              "name": "Barron Hsu",
+              "givenName": "Barron",
+              "familyName": "Hsu",
+              "nationalityCode": "USA",
+              "profileLink": "/en/players/barron-hsu/800797545/usa/jt/d/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800855202",
+              "name": "Noe Vigny",
+              "givenName": "Noe",
+              "familyName": "Vigny",
+              "nationalityCode": "FRA",
+              "profileLink": "/en/players/noe-vigny/800855202/fra/jt/d/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800676728",
+              "name": "Albert Luca Dieac",
+              "givenName": "Albert Luca",
+              "familyName": "Dieac",
+              "nationalityCode": "ROU",
+              "profileLink": "/en/players/albert-luca-dieac/800676728/rou/jt/d/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800768132",
+              "name": "Levi Nikolai Lauterbach",
+              "givenName": "Levi Nikolai",
+              "familyName": "Lauterbach",
+              "nationalityCode": "GER",
+              "profileLink": "/en/players/levi-nikolai-lauterbach/800768132/ger/jt/d/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800745517",
+              "name": "Imanol Gosset",
+              "givenName": "Imanol",
+              "familyName": "Gosset",
+              "nationalityCode": "FRA",
+              "profileLink": "/en/players/imanol-gosset/800745517/fra/jt/d/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800725975",
+              "name": "manoa vildeuil",
+              "givenName": "manoa",
+              "familyName": "vildeuil",
+              "nationalityCode": "FRA",
+              "profileLink": "/en/players/manoa-vildeuil/800725975/fra/jt/d/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800723317",
+              "name": "Leon Wei Xi Ho",
+              "givenName": "Leon Wei Xi",
+              "familyName": "Ho",
+              "nationalityCode": "SGP",
+              "profileLink": "/en/players/leon-wei-xi-ho/800723317/sgp/jt/d/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800751127",
+              "name": "Heng Kai KOH",
+              "givenName": "Heng Kai",
+              "familyName": "KOH",
+              "nationalityCode": "SGP",
+              "profileLink": "/en/players/heng-kai-koh/800751127/sgp/jt/d/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800883315",
+              "name": "Malo Garet",
+              "givenName": "Malo",
+              "familyName": "Garet",
+              "nationalityCode": "FRA",
+              "profileLink": "/en/players/malo-garet/800883315/fra/jt/d/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800845110",
+              "name": "Lenny Anthony Picard -Turpin",
+              "givenName": "Lenny Anthony",
+              "familyName": "Picard -Turpin",
+              "nationalityCode": "FRA",
+              "profileLink": "/en/players/lenny-anthony-picard-turpin/800845110/fra/jt/d/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800857745",
+              "name": "Timeo Malandain",
+              "givenName": "Timeo",
+              "familyName": "Malandain",
+              "nationalityCode": "FRA",
+              "profileLink": "/en/players/timeo-malandain/800857745/fra/jt/d/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800721379",
+              "name": "TRISTAN THOLOZAN",
+              "givenName": "TRISTAN",
+              "familyName": "THOLOZAN",
+              "nationalityCode": "FRA",
+              "profileLink": "/en/players/tristan-tholozan/800721379/fra/jt/d/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800729113",
+              "name": "Hector De Coulon",
+              "givenName": "Hector",
+              "familyName": "De Coulon",
+              "nationalityCode": "SUI",
+              "profileLink": "/en/players/hector-de-coulon/800729113/sui/jt/d/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800631721",
+              "name": "Leo Schneider",
+              "givenName": "Leo",
+              "familyName": "Schneider",
+              "nationalityCode": "SUI",
+              "profileLink": "/en/players/leo-schneider/800631721/sui/jt/d/",
+              "singlesRank": null,
+              "doublesRank": null
+            }
+          ],
+          "storedAt": "2026-12-02T09:05:58.875Z",
+          "acquisitionProof": {
+            "criterion": "Artefatto acquisito e non vuoto, senza controllo righe/BYE; tutti i gironi RR dichiarati acquisiti; singolare main draw KO escluso nella stessa famiglia RR.",
+            "complete": true,
+            "taskId": "J-J30-REU-2026-002__B-D-M-KO",
+            "storedAt": "2026-12-02T09:05:58.875Z"
+          }
+        },
+        "G-D-M-KO": {
+          "family": "G-D-M",
+          "populated": true,
+          "terminalAlternative": false,
+          "players": [
+            {
+              "id": "800801638",
+              "name": "Stella Figasso",
+              "givenName": "Stella",
+              "familyName": "Figasso",
+              "nationalityCode": "FRA",
+              "profileLink": "/en/players/stella-figasso/800801638/fra/jt/d/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800748016",
+              "name": "kano imai",
+              "givenName": "kano",
+              "familyName": "imai",
+              "nationalityCode": "JPN",
+              "profileLink": "/en/players/kano-imai/800748016/jpn/jt/d/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800769209",
+              "name": "Tahira Bagate",
+              "givenName": "Tahira",
+              "familyName": "Bagate",
+              "nationalityCode": "FRA",
+              "profileLink": "/en/players/tahira-bagate/800769209/fra/jt/d/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800884828",
+              "name": "Rania Msahel",
+              "givenName": "Rania",
+              "familyName": "Msahel",
+              "nationalityCode": "FRA",
+              "profileLink": "/en/players/rania-msahel/800884828/fra/jt/d/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800822368",
+              "name": "Ayse Ada Muftuoglu",
+              "givenName": "Ayse Ada",
+              "familyName": "Muftuoglu",
+              "nationalityCode": "POL",
+              "profileLink": "/en/players/ayse-ada-muftuoglu/800822368/pol/jt/d/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800771466",
+              "name": "Lena Rickermann",
+              "givenName": "Lena",
+              "familyName": "Rickermann",
+              "nationalityCode": "GER",
+              "profileLink": "/en/players/lena-rickermann/800771466/ger/jt/d/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800807239",
+              "name": "Varvara Karmalito",
+              "givenName": "Varvara",
+              "familyName": "Karmalito",
+              "nationalityCode": "GBR",
+              "profileLink": "/en/players/varvara-karmalito/800807239/gbr/jt/d/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800663012",
+              "name": "Alexandra Volobueva",
+              "givenName": "Alexandra",
+              "familyName": "Volobueva",
+              "nationalityCode": "RUS",
+              "profileLink": "/en/players/alexandra-volobueva/800663012/rus/jt/d/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800852239",
+              "name": "Lola Bourdenet",
+              "givenName": "Lola",
+              "familyName": "Bourdenet",
+              "nationalityCode": "FRA",
+              "profileLink": "/en/players/lola-bourdenet/800852239/fra/jt/d/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800887172",
+              "name": "Kimea Darmalingom",
+              "givenName": "Kimea",
+              "familyName": "Darmalingom",
+              "nationalityCode": "FRA",
+              "profileLink": "/en/players/kimea-darmalingom/800887172/fra/jt/d/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800733918",
+              "name": "Shannen Fagot",
+              "givenName": "Shannen",
+              "familyName": "Fagot",
+              "nationalityCode": "FRA",
+              "profileLink": "/en/players/shannen-fagot/800733918/fra/jt/d/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800879882",
+              "name": "Charlie Mace",
+              "givenName": "Charlie",
+              "familyName": "Mace",
+              "nationalityCode": "FRA",
+              "profileLink": "/en/players/charlie-mace/800879882/fra/jt/d/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800887271",
+              "name": "Anna Gourmelon",
+              "givenName": "Anna",
+              "familyName": "Gourmelon",
+              "nationalityCode": "REU",
+              "profileLink": "/en/players/anna-gourmelon/800887271/reu/jt/d/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800887433",
+              "name": "Anouk Voisin",
+              "givenName": "Anouk",
+              "familyName": "Voisin",
+              "nationalityCode": "FRA",
+              "profileLink": "/en/players/anouk-voisin/800887433/fra/jt/d/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800693889",
+              "name": "Aileen Standaert",
+              "givenName": "Aileen",
+              "familyName": "Standaert",
+              "nationalityCode": "BEL",
+              "profileLink": "/en/players/aileen-standaert/800693889/bel/jt/d/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800693886",
+              "name": "Leila Standaert",
+              "givenName": "Leila",
+              "familyName": "Standaert",
+              "nationalityCode": "BEL",
+              "profileLink": "/en/players/leila-standaert/800693886/bel/jt/d/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800884711",
+              "name": "Itziar Itziar Palafox",
+              "givenName": "Itziar",
+              "familyName": "Itziar Palafox",
+              "nationalityCode": "MEX",
+              "profileLink": "/en/players/itziar-itziar-palafox/800884711/mex/jt/d/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800871124",
+              "name": "Helena Strainovic",
+              "givenName": "Helena",
+              "familyName": "Strainovic",
+              "nationalityCode": "SRB",
+              "profileLink": "/en/players/helena-strainovic/800871124/srb/jt/d/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800841384",
+              "name": "Marleni Exner",
+              "givenName": "Marleni",
+              "familyName": "Exner",
+              "nationalityCode": "GER",
+              "profileLink": "/en/players/marleni-exner/800841384/ger/jt/d/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800887287",
+              "name": "Marie Gourmelon",
+              "givenName": "Marie",
+              "familyName": "Gourmelon",
+              "nationalityCode": "REU",
+              "profileLink": "/en/players/marie-gourmelon/800887287/reu/jt/d/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800738114",
+              "name": "Juliette Lafont",
+              "givenName": "Juliette",
+              "familyName": "Lafont",
+              "nationalityCode": "FRA",
+              "profileLink": "/en/players/juliette-lafont/800738114/fra/jt/d/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800689820",
+              "name": "Lou SCIACALUGA",
+              "givenName": "Lou",
+              "familyName": "SCIACALUGA",
+              "nationalityCode": "FRA",
+              "profileLink": "/en/players/lou-sciacaluga/800689820/fra/jt/d/",
+              "singlesRank": null,
+              "doublesRank": null
+            }
+          ],
+          "storedAt": "2026-12-02T09:05:58.875Z",
+          "acquisitionProof": {
+            "criterion": "Artefatto acquisito e non vuoto, senza controllo righe/BYE; tutti i gironi RR dichiarati acquisiti; singolare main draw KO escluso nella stessa famiglia RR.",
+            "complete": true,
+            "taskId": "J-J30-REU-2026-002__G-D-M-KO",
+            "storedAt": "2026-12-02T09:05:58.875Z"
+          }
         }
       }
     },
@@ -1058007,7 +1058575,7 @@
       "startDate": "2026-11-30",
       "endDate": "2026-12-05",
       "decision": "pending",
-      "checkedAt": "2026-12-02T08:52:20.835Z",
+      "checkedAt": "2026-12-02T09:05:59.448Z",
       "playersFound": 0,
       "declaredSections": 6,
       "acquiredSections": 2,
@@ -1062682,14 +1063250,14 @@
       "tournamentName": "J60 Shenzhen",
       "startDate": "2026-11-30",
       "endDate": "2026-12-05",
-      "decision": "pending",
-      "checkedAt": "2026-12-02T08:52:21.369Z",
+      "decision": "complete",
+      "checkedAt": "2026-12-02T09:06:00.026Z",
       "playersFound": 0,
       "declaredSections": 6,
-      "acquiredSections": 4,
+      "acquiredSections": 6,
       "unusedAlternativeSections": 0,
-      "resolvedSections": 4,
-      "missingSections": 2,
+      "resolvedSections": 6,
+      "missingSections": 0,
       "eventInventory": [
         {
           "event": "B-S-M-KO",
@@ -1062803,14 +1063371,14 @@
       "families": [
         {
           "family": "B-S-M",
-          "populated": false,
+          "populated": true,
           "events": [
             {
               "event": "B-S-M-KO",
-              "players": 0,
-              "error": "draw_not_published_or_incomplete",
-              "failureType": "not_published_or_incomplete",
-              "resolved": false
+              "players": 8,
+              "error": null,
+              "failureType": null,
+              "resolved": true
             }
           ]
         },
@@ -1062842,14 +1063410,14 @@
         },
         {
           "family": "G-S-M",
-          "populated": false,
+          "populated": true,
           "events": [
             {
               "event": "G-S-M-KO",
-              "players": 0,
-              "error": "draw_not_published_or_incomplete",
-              "failureType": "not_published_or_incomplete",
-              "resolved": false
+              "players": 8,
+              "error": null,
+              "failureType": null,
+              "resolved": true
             }
           ]
         },
@@ -1064216,6 +1064784,194 @@
             "complete": true,
             "taskId": "J-J60-CHN-2026-015__G-D-M-KO",
             "storedAt": "2026-12-02T04:39:01.519Z"
+          }
+        },
+        "B-S-M-KO": {
+          "family": "B-S-M",
+          "populated": true,
+          "terminalAlternative": false,
+          "players": [
+            {
+              "id": "800675182",
+              "name": "Ansar Niyetkaliyev",
+              "givenName": "Ansar",
+              "familyName": "Niyetkaliyev",
+              "nationalityCode": "KAZ",
+              "profileLink": "/en/players/ansar-niyetkaliyev/800675182/kaz/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800773075",
+              "name": "ZIAO QIAN",
+              "givenName": "ZIAO",
+              "familyName": "QIAN",
+              "nationalityCode": "CHN",
+              "profileLink": "/en/players/ziao-qian/800773075/chn/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800762077",
+              "name": "Max Flanagan",
+              "givenName": "Max",
+              "familyName": "Flanagan",
+              "nationalityCode": "NZL",
+              "profileLink": "/en/players/max-flanagan/800762077/nzl/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800829325",
+              "name": "Dingxiong Zhou",
+              "givenName": "Dingxiong",
+              "familyName": "Zhou",
+              "nationalityCode": "CHN",
+              "profileLink": "/en/players/dingxiong-zhou/800829325/chn/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800767912",
+              "name": "Yanshuo Pan",
+              "givenName": "Yanshuo",
+              "familyName": "Pan",
+              "nationalityCode": "CHN",
+              "profileLink": "/en/players/yanshuo-pan/800767912/chn/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800780744",
+              "name": "Boshi Wang",
+              "givenName": "Boshi",
+              "familyName": "Wang",
+              "nationalityCode": "CHN",
+              "profileLink": "/en/players/boshi-wang/800780744/chn/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800765674",
+              "name": "LIANGXUAN LIU",
+              "givenName": "LIANGXUAN",
+              "familyName": "LIU",
+              "nationalityCode": "CHN",
+              "profileLink": "/en/players/liangxuan-liu/800765674/chn/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800742090",
+              "name": "Mingwei Qiu",
+              "givenName": "Mingwei",
+              "familyName": "Qiu",
+              "nationalityCode": "CHN",
+              "profileLink": "/en/players/mingwei-qiu/800742090/chn/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            }
+          ],
+          "storedAt": "2026-12-02T09:06:00.026Z",
+          "acquisitionProof": {
+            "criterion": "Artefatto acquisito e non vuoto, senza controllo righe/BYE; tutti i gironi RR dichiarati acquisiti; singolare main draw KO escluso nella stessa famiglia RR.",
+            "complete": true,
+            "taskId": "J-J60-CHN-2026-015__B-S-M-KO",
+            "storedAt": "2026-12-02T09:06:00.026Z"
+          }
+        },
+        "G-S-M-KO": {
+          "family": "G-S-M",
+          "populated": true,
+          "terminalAlternative": false,
+          "players": [
+            {
+              "id": "800795881",
+              "name": "Ziduan Zhao",
+              "givenName": "Ziduan",
+              "familyName": "Zhao",
+              "nationalityCode": "CHN",
+              "profileLink": "/en/players/ziduan-zhao/800795881/chn/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800639339",
+              "name": "Sofia Nasonova",
+              "givenName": "Sofia",
+              "familyName": "Nasonova",
+              "nationalityCode": "RUS",
+              "profileLink": "/en/players/sofia-nasonova/800639339/rus/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800711333",
+              "name": "Karolina Ligai",
+              "givenName": "Karolina",
+              "familyName": "Ligai",
+              "nationalityCode": "KAZ",
+              "profileLink": "/en/players/karolina-ligai/800711333/kaz/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800814180",
+              "name": "Tiantian Sun",
+              "givenName": "Tiantian",
+              "familyName": "Sun",
+              "nationalityCode": "CHN",
+              "profileLink": "/en/players/tiantian-sun/800814180/chn/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800755233",
+              "name": "Wang Manqiao",
+              "givenName": "Wang",
+              "familyName": "Manqiao",
+              "nationalityCode": "CHN",
+              "profileLink": "/en/players/wang-manqiao/800755233/chn/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800823823",
+              "name": "Fangqiao Zou",
+              "givenName": "Fangqiao",
+              "familyName": "Zou",
+              "nationalityCode": "CHN",
+              "profileLink": "/en/players/fangqiao-zou/800823823/chn/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800791723",
+              "name": "Jinyu Zhou",
+              "givenName": "Jinyu",
+              "familyName": "Zhou",
+              "nationalityCode": "CHN",
+              "profileLink": "/en/players/jinyu-zhou/800791723/chn/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800828367",
+              "name": "Xitong Li",
+              "givenName": "Xitong",
+              "familyName": "Li",
+              "nationalityCode": "CHN",
+              "profileLink": "/en/players/xitong-li/800828367/chn/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            }
+          ],
+          "storedAt": "2026-12-02T09:06:00.026Z",
+          "acquisitionProof": {
+            "criterion": "Artefatto acquisito e non vuoto, senza controllo righe/BYE; tutti i gironi RR dichiarati acquisiti; singolare main draw KO escluso nella stessa famiglia RR.",
+            "complete": true,
+            "taskId": "J-J60-CHN-2026-015__G-S-M-KO",
+            "storedAt": "2026-12-02T09:06:00.026Z"
           }
         }
       }
@@ -1066444,7 +1067200,7 @@
       "startDate": "2026-12-01",
       "endDate": "2026-12-06",
       "decision": "pending",
-      "checkedAt": "2026-12-02T08:52:18.170Z",
+      "checkedAt": "2026-12-02T09:05:56.567Z",
       "playersFound": 0,
       "declaredSections": 6,
       "acquiredSections": 2,
