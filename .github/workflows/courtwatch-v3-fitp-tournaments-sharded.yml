@@ -2,8 +2,7 @@ name: Court Watch v3 FITP provincial primary
 
 on:
   workflow_dispatch:
-  schedule:
-    - cron: '15 2 * * *'
+  # Daily 02:15 UTC dispatch and stale-catalog recovery are owned by Cloudflare watchdog.
   push:
     branches: [main]
     paths:

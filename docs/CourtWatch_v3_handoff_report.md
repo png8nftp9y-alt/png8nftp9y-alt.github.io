@@ -11970,3 +11970,14 @@ ITF Meta ordinary 2026-12-02T22:15:23.621Z: attempted 8, acquired 8, ordinary 10
 ITF Meta ordinary 2026-12-02T22:16:30.314Z: attempted 8, acquired 8, ordinary 2, extraordinary 1. Partial metadata preserved; official D1 sync follows.
 
 ITF Meta ordinary 2026-12-02T22:17:52.520Z: attempted 2, acquired 2, ordinary 0, extraordinary 1. Partial metadata preserved; official D1 sync follows.
+
+
+## 2026-12-02 — FITP catalogo: schedulazione Cloudflare e recupero
+
+Motivo: il cron GitHub giornaliero del catalogo provinciale ha prodotto avvii ritardati e nessun nuovo run il 2 dicembre, lasciando gialli FITP tornei e FITP pubblicazione catalogo nonostante l’ultimo run riuscito. Sono due controlli dello stesso flusso.
+
+Modifiche: avvio ordinario alle 02:15 UTC dal Watchdog Cloudflare; rimosso soltanto il cron GitHub duplicato, preservati workflow_dispatch, push e blocco di concorrenza. Il controllo di manutenzione ogni 10 minuti recupera il catalogo quando source_fitp_tournaments.json supera 24 ore. Rispetta pausa, run attivi anche vecchi e attende almeno un’ora fra tentativi. La riga amministrativa esistente chiarisce che comprende tornei e pubblicazione, senza duplicati.
+
+Verifica: 35 test watchdog/admin superati, inclusi timer unico, freschezza, pausa, coda e cooldown; bundle Wrangler dry-run riuscito. L’installer esegue test senza accessi reali, aggiorna questo report e verifica release guard prima del push ordinario.
+
+Limiti: attivazione effettiva dopo deploy del Watchdog; GitHub deve comunque rendere disponibili i runner. Le cause interne della mancata emissione del cron GitHub non sono esposte dall’API. 02:15 UTC equivale alle 03:15 italiane in inverno e alle 04:15 in estate.

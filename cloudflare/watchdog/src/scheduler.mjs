@@ -4,6 +4,7 @@ const API_BASE = `https://api.github.com/repos/${REPOSITORY}`;
 
 const MAINTENANCE_CRON = "3,13,23,33,43,53 * * * *";
 const LIVE_GROUPS = new Map([
+  ["15 2 * * *", new Set(["fitp-catalog"])],
   ["17 4 * * *", new Set(["d1-daily-verification"])],
   ["12,27,42,57 * * * *", new Set(["d1"])],
   ["17 * * * *", new Set(["acquired-search", "itf-junior-recovery"])],
@@ -15,6 +16,14 @@ const LIVE_GROUPS = new Map([
 const LIVE_IDS = new Set([...LIVE_GROUPS.values()].flatMap((ids) => [...ids]));
 
 const TARGETS = [
+  {
+    id: "fitp-catalog",
+    workflow: "courtwatch-v3-fitp-tournaments-sharded.yml",
+    intervalMinutes: 24 * 60,
+    freshnessUrl: `${RAW_BASE}/dist/v3/source_fitp_tournaments.json`,
+    maxAgeMinutes: 24 * 60,
+    cooldownMinutes: 60,
+  },
   { id: "d1-daily-verification", workflow: "courtwatch-d1-daily-verification.yml", intervalMinutes: 24 * 60 },
   { id: "itf-junior-recovery", workflow: "courtwatch-itf-junior-rankings.yml", intervalMinutes: 60 },
   { id: "acquired-search", workflow: "courtwatch-acquired-player-search.yml", intervalMinutes: 60 },
@@ -160,7 +169,7 @@ async function checkLiveSchedule(target, env, scheduledTime) {
   const active = runs.find(
     (run) =>
       run.status !== "completed" &&
-      (target.id === "itf-junior-recovery" || target.id === "acquired-search" || target.id === "d1" || target.id === "d1-daily-verification" || ageMinutes(run.created_at, scheduledTime) <= 120),
+      (target.id === "itf-junior-recovery" || target.id === "acquired-search" || target.id === "d1" || target.id === "d1-daily-verification" || target.id === "fitp-catalog" || ageMinutes(run.created_at, scheduledTime) <= 120),
   );
   if (active) return { id: target.id, action: "active", runId: active.id };
   const inSlot = runs.find((run) => Date.parse(run.created_at) >= slotStart);
@@ -177,7 +186,7 @@ async function runWatchdog(env, controller) {
   if (!liveTick && controller.cron !== MAINTENANCE_CRON) return [];
   const targets = liveTick
     ? TARGETS.filter((target) => liveIds.has(target.id))
-    : TARGETS.filter((target) => !LIVE_IDS.has(target.id));
+    : TARGETS.filter((target) => (!LIVE_IDS.has(target.id) || target.id === "fitp-catalog"));
   const settled = await Promise.allSettled(targets.map((target) =>
     liveTick ? checkLiveSchedule(target, env, controller.scheduledTime) : checkTarget(target, env, now),
   ));
