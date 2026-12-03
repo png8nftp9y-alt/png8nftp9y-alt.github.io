@@ -5661,15 +5661,17 @@ function wireCalendarEvents() {
     open(true);const target=$('calendarEventRemoval');target.textContent='Caricamento…';
     try{
       const {events}=await api('GET');
-      target.innerHTML=events.length?events.map(t=>`<div class="calendarEventRemoveRow"><div><strong>${esc(t.name)}</strong><small>${esc(eventDateLabel(t))} · ${esc(t.location)}</small></div><button type="button" class="btn" data-delete-event="${esc(t.id)}">Rimuovi</button></div>`).join(''):'Nessun torneo manuale da rimuovere.';
+      const removableEvents=events.filter(t=>String(t.endDate||t.startDate||'').slice(0,10)>=iso(new Date()));
+      target.innerHTML=removableEvents.length?removableEvents.map(t=>`<div class="calendarEventRemoveRow"><div><strong>${esc(t.name)}</strong><small>${esc(eventDateLabel(t))} · ${esc(t.location)}</small></div><button type="button" class="btn" data-delete-event="${esc(t.id)}">Rimuovi</button></div>`).join(''):'Nessun evento di oggi o futuro da rimuovere.';
       target.querySelectorAll('[data-delete-event]').forEach(button=>button.onclick=()=>{
         if(busy)return;if(dialogGroup!==PLAYER_GROUP){fail('La sezione è cambiata. Riapri il comando.');return;}
-        const event=events.find(row=>String(row.id)===button.dataset.deleteEvent);if(!event)return;
+        const event=removableEvents.find(row=>String(row.id)===button.dataset.deleteEvent);if(!event)return;
         requestCalendarEventRemoval({...event,manualEvent:true},async()=>{
           if(busy)return false;
           if(dialogGroup!==PLAYER_GROUP)throw Error('La sezione è cambiata. Riapri il comando.');
+          if(String(event.endDate||event.startDate||'').slice(0,10)<iso(new Date()))throw Error('Evento concluso. Puoi rimuoverlo dalla pagina del torneo.');
           busy=true;button.disabled=true;fail('');
-          try{await api('DELETE',null,event.id);button.closest('.calendarEventRemoveRow').remove();await refreshManualEvents();if(!target.querySelector('[data-delete-event]'))target.textContent='Nessun torneo manuale da rimuovere.';return true;}
+          try{await api('DELETE',null,event.id);button.closest('.calendarEventRemoveRow').remove();await refreshManualEvents();if(!target.querySelector('[data-delete-event]'))target.textContent='Nessun evento di oggi o futuro da rimuovere.';return true;}
           finally{busy=false;button.disabled=false;}
         });
       });
