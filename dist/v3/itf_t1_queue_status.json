@@ -1,6 +1,6 @@
 {
   "version": 5,
-  "generatedAt": "2026-12-03T22:37:06.172Z",
+  "generatedAt": "2026-12-03T22:55:39.566Z",
   "today": "2026-12-03",
   "windowEnd": "2026-12-06",
   "criterion": "Artefatto acquisito e non vuoto, senza controllo righe/BYE; tutti i gironi RR dichiarati acquisiti; singolare main draw KO escluso nella stessa famiglia RR.",
@@ -65,14 +65,14 @@
             "reasonCode": "draw_without_players",
             "detail": "tabellone restituito senza giocatori; acquisizione non completata",
             "lastError": "draw_not_published_or_incomplete",
-            "lastAttemptAt": "2026-12-03T22:31:32.883Z",
+            "lastAttemptAt": "2026-12-03T22:47:36.061Z",
             "rowParity": null,
             "sources": []
           }
         ],
         "resolvedEvents": [],
         "needsInventory": false,
-        "checkedAt": "2026-12-03T22:31:32.883Z",
+        "checkedAt": "2026-12-03T22:47:36.061Z",
         "eligibleFrom": "2026-11-30"
       },
       {
@@ -91,17 +91,17 @@
             "family": "G-S-M",
             "structure": "KO",
             "acquired": false,
-            "reasonCode": "draw_without_players",
-            "detail": "tabellone restituito senza giocatori; acquisizione non completata",
-            "lastError": "draw_not_published_or_incomplete",
-            "lastAttemptAt": "2026-12-03T22:31:19.982Z",
+            "reasonCode": "incapsula_blocked",
+            "detail": "richiesta bloccata da Incapsula",
+            "lastError": "GetDrawsheet_incapsula_challenge",
+            "lastAttemptAt": "2026-12-03T22:47:46.560Z",
             "rowParity": null,
             "sources": []
           }
         ],
         "resolvedEvents": [],
         "needsInventory": false,
-        "checkedAt": "2026-12-03T22:31:19.982Z",
+        "checkedAt": "2026-12-03T22:47:46.560Z",
         "eligibleFrom": "2026-11-30"
       }
     ],
@@ -109,7 +109,8 @@
     "missingDraws": 2,
     "acquiredDraws": 10,
     "missingByReason": {
-      "draw_without_players": 2
+      "draw_without_players": 1,
+      "incapsula_blocked": 1
     },
     "byStatus": {
       "missing": 2
