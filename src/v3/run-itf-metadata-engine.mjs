@@ -2,6 +2,7 @@ import fs from 'node:fs/promises';
 import {createRequire} from 'node:module';
 import {readJson,writeJson,TODAY} from './itf-common.mjs';
 import {recoverMetadata,storedMetadata,enrichTournamentMetadata} from './recover-all-itf-metadata.mjs';
+import {validateMetadataCheckpoint,mergeMetadataCheckpoint} from './itf-metadata-checkpoint.mjs';
 import {browserFactsheet} from './itf-metadata-browser.mjs';
 import {reconcileMetadataQueue,selectMetadataBatch,applyMetadataBatch,metadataQueueStatus} from './itf-metadata-queue.mjs';
 const statePath='history/itf_metadata_queue.json',statusPath='dist/v3/itf_metadata_queue_status.json',requestedMode=process.env.ITF_META_MODE||'extraordinary',now=()=>new Date().toISOString();
@@ -17,8 +18,10 @@ if(process.argv.includes('--discovery')){
  await fs.appendFile(process.env.GITHUB_OUTPUT,`new_count=${state.newIds.length}\n`);
  await fs.appendFile('docs/CourtWatch_v3_handoff_report.md',`\nITF discovery ${now()}: ${state.newIds.length} newly discovered future tournaments; Meta ordinary only for new IDs; incomplete queue preserved.\n`);
 }else if(process.argv.includes('--select')){
- const targets=selectMetadataBatch(state,mode);await writeJson('/tmp/itf-meta-targets.json',targets);
- await fs.appendFile(process.env.GITHUB_OUTPUT,`count=${targets.length}\nordinary_count=${metadataQueueStatus(state).ordinary.total}\nextraordinary_count=${selectMetadataBatch(state,'extraordinary',Infinity).length}\ncleanup=${JSON.stringify(Object.values(original?.tournaments||{}).map(t=>[t.competitionId,t.status,t.nextCheckAt,t.retryCadence,t.alert,t.alertAt]))!==JSON.stringify(Object.values(state.tournaments||{}).map(t=>[t.competitionId,t.status,t.nextCheckAt,t.retryCadence,t.alert,t.alertAt]))}\n`);
+ let pending=null;try{pending=JSON.parse(await fs.readFile('history/itf_metadata_publish_pending.json','utf8'));}catch(error){if(error.code!=='ENOENT')throw error;}
+ if(pending){validateMetadataCheckpoint(pending);await writeJson('/tmp/itf-meta-result.json',pending);}
+ const targets=pending?pending.attempts:selectMetadataBatch(state,mode);await writeJson('/tmp/itf-meta-targets.json',targets);
+ await fs.appendFile(process.env.GITHUB_OUTPUT,`resumed=${Boolean(pending)}\ncount=${targets.length}\nordinary_count=${metadataQueueStatus(state).ordinary.total}\nextraordinary_count=${selectMetadataBatch(state,'extraordinary',Infinity).length}\ncleanup=${JSON.stringify(Object.values(original?.tournaments||{}).map(t=>[t.competitionId,t.status,t.nextCheckAt,t.retryCadence,t.alert,t.alertAt]))!==JSON.stringify(Object.values(state.tournaments||{}).map(t=>[t.competitionId,t.status,t.nextCheckAt,t.retryCadence,t.alert,t.alertAt]))}\n`);
 }else if(process.argv.includes('--acquire')){
  const targets=await readJson('/tmp/itf-meta-targets.json',[]),attempts=[];
  const require=createRequire(new URL('../../infra/itf-acquirer/package.json',import.meta.url)),{chromium}=require('playwright');
@@ -27,7 +30,7 @@ if(process.argv.includes('--discovery')){
 }else if(process.argv.includes('--publish')){
  const result=await readJson('/tmp/itf-meta-result.json',null);if(!result)throw Error('Metadata result missing');
  // Only attempted IDs may be merged; concurrent discovery and unrelated archive records survive.
- for(const attempt of result.attempts){const id=attempt.competitionId;official.tournaments[id]={...official.tournaments[id],...result.metadata[id]};}
+ official.tournaments=mergeMetadataCheckpoint(official.tournaments,result);
  official.updatedAt=now();await writeJson('history/itf_official_metadata.json',official);
  await writeJson('dist/v3/source_itf_tournaments.json',enrichTournamentMetadata(catalogue,official.tournaments));
  state=applyMetadataBatch(state,result,now());state=reconcileMetadataQueue(state,catalogue,{...saved,...official.tournaments},TODAY,now());await persist();

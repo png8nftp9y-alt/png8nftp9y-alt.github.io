@@ -42,6 +42,7 @@ jobs:
           fetch-depth: 1
           sparse-checkout-cone-mode: false
           sparse-checkout: |
+            /.github/workflows/courtwatch-itf-meta-engine.yml
             /src/v3/
             /infra/itf-acquirer/
             /cloudflare/app-api/
@@ -49,6 +50,8 @@ jobs:
             /v3.js
             /v3.css
             /flags/
+            /places/
+            /history/itf_metadata_publish_pending.json
             /history/itf_metadata_queue.json
             /history/itf_official_metadata.json
             /dist/v3/source_itf_tournaments.json
@@ -58,7 +61,7 @@ jobs:
       - uses: actions/setup-node@v4
         with: {node-version: '22'}
       - name: Test metadata retry policy
-        run: node --test src/v3/itf-metadata-queue.test.mjs
+        run: node --test src/v3/itf-metadata-queue.test.mjs src/v3/itf-metadata-checkpoint.test.mjs
       - id: select
         run: node src/v3/run-itf-metadata-engine.mjs --select
       - if: steps.select.outputs.count == '0' && steps.select.outputs.ordinary_count != '0'
@@ -67,12 +70,12 @@ jobs:
       - if: steps.select.outputs.count == '0' && inputs.mode == 'ordinary' && steps.select.outputs.extraordinary_count != '0'
         name: Start existing extraordinary queue
         run: gh workflow run courtwatch-itf-meta-engine.yml --ref main -f mode=extraordinary
-      - if: steps.select.outputs.count != '0'
+      - if: steps.select.outputs.count != '0' && steps.select.outputs.resumed != 'true'
         name: Install official ITF browser
         run: |
           npm install --prefix infra/itf-acquirer --omit=dev
           infra/itf-acquirer/node_modules/.bin/playwright install --with-deps chromium
-      - if: steps.select.outputs.count != '0'
+      - if: steps.select.outputs.count != '0' && steps.select.outputs.resumed != 'true'
         run: node src/v3/run-itf-metadata-engine.mjs --acquire
       - if: always() && steps.select.outputs.count != '0'
         uses: actions/upload-artifact@v4
@@ -102,6 +105,7 @@ jobs:
           fetch-depth: 1
           sparse-checkout-cone-mode: false
           sparse-checkout: |
+            /.github/workflows/courtwatch-itf-meta-engine.yml
             /src/v3/
             /infra/itf-acquirer/
             /cloudflare/app-api/
@@ -109,6 +113,8 @@ jobs:
             /v3.js
             /v3.css
             /flags/
+            /places/
+            /history/itf_metadata_publish_pending.json
             /history/itf_metadata_queue.json
             /history/itf_official_metadata.json
             /dist/v3/source_itf_tournaments.json
@@ -127,6 +133,7 @@ jobs:
       - id: publish
         name: Persist queue and partial metadata against latest discovery
         run: |
+          set -euo pipefail
           git config user.name courtwatch-bot
           git config user.email courtwatch-bot@users.noreply.github.com
           for attempt in 1 2 3; do
@@ -135,9 +142,12 @@ jobs:
             if [ -f /tmp/itf-meta-result.json ]; then
               node src/v3/run-itf-metadata-engine.mjs --publish
               ITF_METADATA_RESULT_FILE=/tmp/itf-meta-result.json node src/v3/sync-itf-metadata-d1.mjs
+              # Retain the checkpoint until the D1 write and readback both succeed.
+              rm -f history/itf_metadata_publish_pending.json
             else
               node src/v3/run-itf-metadata-engine.mjs --bootstrap
             fi
+            git add -u -- history/
             git add history/itf_metadata_queue.json history/itf_official_metadata.json dist/v3/itf_metadata_queue_status.json dist/v3/source_itf_tournaments.json docs/CourtWatch_v3_handoff_report.md
             git commit -m "ITF Meta: persist acquired fields and pending queue" || exit 0
             git push origin HEAD:main && exit 0
