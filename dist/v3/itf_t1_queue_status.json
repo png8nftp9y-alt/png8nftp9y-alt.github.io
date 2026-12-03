@@ -1,23 +1,23 @@
 {
   "version": 5,
-  "generatedAt": "2026-12-03T08:05:57.983Z",
+  "generatedAt": "2026-12-03T08:27:27.636Z",
   "today": "2026-12-03",
   "windowEnd": "2026-12-06",
   "criterion": "Artefatto acquisito e non vuoto, senza controllo righe/BYE; tutti i gironi RR dichiarati acquisiti; singolare main draw KO escluso nella stessa famiglia RR.",
   "readyForT1": true,
   "activation": "prepared_only",
   "coverage": {
-    "catalogChecked": 1256,
+    "catalogChecked": 1267,
     "complete": 1048,
     "cancelledNoDraws": 19,
     "resolved": 1067,
     "missingDrawsTournaments": 2,
-    "unverifiable": 187,
+    "unverifiable": 198,
     "declaredDraws": 6026,
     "acquiredDraws": 6022,
     "missingDraws": 4,
     "actionableUnverifiable": 0,
-    "futureUnverifiable": 187,
+    "futureUnverifiable": 198,
     "ordinary": {
       "total": 2,
       "missingDraws": 4,
@@ -34,9 +34,9 @@
       "inventoryRequired": 0
     },
     "waiting": {
-      "total": 187,
+      "total": 198,
       "missingDraws": 0,
-      "inventoryRequired": 187
+      "inventoryRequired": 198
     },
     "blocked": {
       "total": 0,
@@ -62,10 +62,10 @@
             "family": "B-S-M",
             "structure": "KO",
             "acquired": false,
-            "reasonCode": "draw_without_players",
-            "detail": "tabellone restituito senza giocatori; acquisizione non completata",
-            "lastError": "draw_not_published_or_incomplete",
-            "lastAttemptAt": "2026-12-03T08:01:40.229Z",
+            "reasonCode": "incapsula_blocked",
+            "detail": "richiesta bloccata da Incapsula",
+            "lastError": "GetDrawsheet_incapsula_challenge",
+            "lastAttemptAt": "2026-12-03T08:16:39.061Z",
             "rowParity": null,
             "sources": []
           },
@@ -74,17 +74,17 @@
             "family": "G-S-M",
             "structure": "KO",
             "acquired": false,
-            "reasonCode": "draw_without_players",
-            "detail": "tabellone restituito senza giocatori; acquisizione non completata",
-            "lastError": "draw_not_published_or_incomplete",
-            "lastAttemptAt": "2026-12-03T08:01:40.229Z",
+            "reasonCode": "incapsula_blocked",
+            "detail": "richiesta bloccata da Incapsula",
+            "lastError": "GetDrawsheet_incapsula_challenge",
+            "lastAttemptAt": "2026-12-03T08:16:39.061Z",
             "rowParity": null,
             "sources": []
           }
         ],
         "resolvedEvents": [],
         "needsInventory": false,
-        "checkedAt": "2026-12-03T08:01:40.229Z",
+        "checkedAt": "2026-12-03T08:16:39.061Z",
         "eligibleFrom": "2026-11-30"
       },
       {
@@ -106,7 +106,7 @@
             "reasonCode": "draw_without_players",
             "detail": "tabellone restituito senza giocatori; acquisizione non completata",
             "lastError": "draw_not_published_or_incomplete",
-            "lastAttemptAt": "2026-12-03T08:01:42.198Z",
+            "lastAttemptAt": "2026-12-03T08:16:24.944Z",
             "rowParity": null,
             "sources": []
           },
@@ -118,14 +118,14 @@
             "reasonCode": "draw_without_players",
             "detail": "tabellone restituito senza giocatori; acquisizione non completata",
             "lastError": "draw_not_published_or_incomplete",
-            "lastAttemptAt": "2026-12-03T08:01:42.198Z",
+            "lastAttemptAt": "2026-12-03T08:16:24.944Z",
             "rowParity": null,
             "sources": []
           }
         ],
         "resolvedEvents": [],
         "needsInventory": false,
-        "checkedAt": "2026-12-03T08:01:42.198Z",
+        "checkedAt": "2026-12-03T08:16:24.944Z",
         "eligibleFrom": "2026-11-30"
       }
     ],
@@ -133,7 +133,8 @@
     "missingDraws": 4,
     "acquiredDraws": 8,
     "missingByReason": {
-      "draw_without_players": 4
+      "incapsula_blocked": 2,
+      "draw_without_players": 2
     },
     "byStatus": {
       "missing": 2
@@ -601,7 +602,7 @@
         "competitionId": "J-J60-SWE-2027-001",
         "tournamentName": "J60 Malmo",
         "startDate": "2027-01-11",
-        "endDate": "2027-01-15",
+        "endDate": "2027-01-16",
         "status": "inventory_required",
         "inventoryError": null,
         "knownDraws": null,
@@ -1046,8 +1047,40 @@
         "eligibleFrom": "2027-01-24"
       },
       {
+        "competitionId": "J-J30-URU-2027-005",
+        "tournamentName": "J30 Punta del Este",
+        "startDate": "2027-01-25",
+        "endDate": "2027-01-30",
+        "status": "inventory_required",
+        "inventoryError": null,
+        "knownDraws": null,
+        "acquiredDraws": null,
+        "missingDraws": null,
+        "missingEvents": [],
+        "resolvedEvents": [],
+        "needsInventory": true,
+        "checkedAt": "2026-10-01T21:21:46.918Z",
+        "eligibleFrom": "2027-01-24"
+      },
+      {
         "competitionId": "J-J300-COL-2027-001",
         "tournamentName": "J300 BARRANQUILLA",
+        "startDate": "2027-01-25",
+        "endDate": "2027-01-30",
+        "status": "inventory_required",
+        "inventoryError": null,
+        "knownDraws": null,
+        "acquiredDraws": null,
+        "missingDraws": null,
+        "missingEvents": [],
+        "resolvedEvents": [],
+        "needsInventory": true,
+        "checkedAt": "2026-10-01T21:21:46.918Z",
+        "eligibleFrom": "2027-01-24"
+      },
+      {
+        "competitionId": "J-J60-IND-2027-003",
+        "tournamentName": "J60 GUWAHATI",
         "startDate": "2027-01-25",
         "endDate": "2027-01-30",
         "status": "inventory_required",
@@ -1846,6 +1879,22 @@
         "eligibleFrom": "2027-02-21"
       },
       {
+        "competitionId": "J-J100-USA-2027-003",
+        "tournamentName": "J100 San Diego",
+        "startDate": "2027-02-22",
+        "endDate": "2027-02-27",
+        "status": "inventory_required",
+        "inventoryError": null,
+        "knownDraws": null,
+        "acquiredDraws": null,
+        "missingDraws": null,
+        "missingEvents": [],
+        "resolvedEvents": [],
+        "needsInventory": true,
+        "checkedAt": "2026-10-01T21:21:46.918Z",
+        "eligibleFrom": "2027-02-21"
+      },
+      {
         "competitionId": "J-J200-GER-2027-001",
         "tournamentName": "J200 Oberhaching",
         "startDate": "2027-02-22",
@@ -2310,6 +2359,22 @@
         "eligibleFrom": "2027-03-07"
       },
       {
+        "competitionId": "J-J300-BRA-2027-001",
+        "tournamentName": "J300 Porto Alegre",
+        "startDate": "2027-03-08",
+        "endDate": "2027-03-14",
+        "status": "inventory_required",
+        "inventoryError": null,
+        "knownDraws": null,
+        "acquiredDraws": null,
+        "missingDraws": null,
+        "missingEvents": [],
+        "resolvedEvents": [],
+        "needsInventory": true,
+        "checkedAt": "2026-10-01T21:21:46.918Z",
+        "eligibleFrom": "2027-03-07"
+      },
+      {
         "competitionId": "J-J300-CRO-2027-001",
         "tournamentName": "J300 Vrsar",
         "startDate": "2027-03-08",
@@ -2742,6 +2807,22 @@
         "eligibleFrom": "2027-04-04"
       },
       {
+        "competitionId": "J-J30-BEL-2027-004",
+        "tournamentName": "J30 Hasselt",
+        "startDate": "2027-04-05",
+        "endDate": "2027-04-10",
+        "status": "inventory_required",
+        "inventoryError": null,
+        "knownDraws": null,
+        "acquiredDraws": null,
+        "missingDraws": null,
+        "missingEvents": [],
+        "resolvedEvents": [],
+        "needsInventory": true,
+        "checkedAt": "2026-10-01T21:21:46.918Z",
+        "eligibleFrom": "2027-04-04"
+      },
+      {
         "competitionId": "J-J500-EGY-2027-001",
         "tournamentName": "J500 Cairo",
         "startDate": "2027-04-05",
@@ -2806,6 +2887,38 @@
         "eligibleFrom": "2027-04-11"
       },
       {
+        "competitionId": "J-J200-SVK-2027-002",
+        "tournamentName": "J200 Piestany",
+        "startDate": "2027-04-12",
+        "endDate": "2027-04-18",
+        "status": "inventory_required",
+        "inventoryError": null,
+        "knownDraws": null,
+        "acquiredDraws": null,
+        "missingDraws": null,
+        "missingEvents": [],
+        "resolvedEvents": [],
+        "needsInventory": true,
+        "checkedAt": "2026-10-01T21:21:46.918Z",
+        "eligibleFrom": "2027-04-11"
+      },
+      {
+        "competitionId": "J-J30-SRB-2027-001",
+        "tournamentName": "J30 Subotica",
+        "startDate": "2027-04-12",
+        "endDate": "2027-04-18",
+        "status": "inventory_required",
+        "inventoryError": null,
+        "knownDraws": null,
+        "acquiredDraws": null,
+        "missingDraws": null,
+        "missingEvents": [],
+        "resolvedEvents": [],
+        "needsInventory": true,
+        "checkedAt": "2026-10-01T21:21:46.918Z",
+        "eligibleFrom": "2027-04-11"
+      },
+      {
         "competitionId": "J-J30-SUI-2027-003",
         "tournamentName": "J30 Thalwil",
         "startDate": "2027-04-12",
@@ -2854,10 +2967,58 @@
         "eligibleFrom": "2027-04-11"
       },
       {
+        "competitionId": "J-J100-EST-2027-001",
+        "tournamentName": "J100 Tallinn",
+        "startDate": "2027-04-19",
+        "endDate": "2027-04-24",
+        "status": "inventory_required",
+        "inventoryError": null,
+        "knownDraws": null,
+        "acquiredDraws": null,
+        "missingDraws": null,
+        "missingEvents": [],
+        "resolvedEvents": [],
+        "needsInventory": true,
+        "checkedAt": "2026-10-01T21:21:46.918Z",
+        "eligibleFrom": "2027-04-18"
+      },
+      {
+        "competitionId": "J-J200-GBR-2027-001",
+        "tournamentName": "J200 Aldershot",
+        "startDate": "2027-04-19",
+        "endDate": "2027-04-23",
+        "status": "inventory_required",
+        "inventoryError": null,
+        "knownDraws": null,
+        "acquiredDraws": null,
+        "missingDraws": null,
+        "missingEvents": [],
+        "resolvedEvents": [],
+        "needsInventory": true,
+        "checkedAt": "2026-10-01T21:21:46.918Z",
+        "eligibleFrom": "2027-04-18"
+      },
+      {
         "competitionId": "J-J30-NGR-2027-008",
         "tournamentName": "J30 Abuja",
         "startDate": "2027-04-19",
         "endDate": "2027-04-24",
+        "status": "inventory_required",
+        "inventoryError": null,
+        "knownDraws": null,
+        "acquiredDraws": null,
+        "missingDraws": null,
+        "missingEvents": [],
+        "resolvedEvents": [],
+        "needsInventory": true,
+        "checkedAt": "2026-10-01T21:21:46.918Z",
+        "eligibleFrom": "2027-04-18"
+      },
+      {
+        "competitionId": "J-J30-SRB-2027-002",
+        "tournamentName": "J30 Nis",
+        "startDate": "2027-04-19",
+        "endDate": "2027-04-25",
         "status": "inventory_required",
         "inventoryError": null,
         "knownDraws": null,
@@ -2916,6 +3077,22 @@
         "needsInventory": true,
         "checkedAt": "2026-10-01T21:21:46.918Z",
         "eligibleFrom": "2027-04-25"
+      },
+      {
+        "competitionId": "J-J30-FIN-2027-003",
+        "tournamentName": "J30 Vierumaki",
+        "startDate": "2027-04-27",
+        "endDate": "2027-05-02",
+        "status": "inventory_required",
+        "inventoryError": null,
+        "knownDraws": null,
+        "acquiredDraws": null,
+        "missingDraws": null,
+        "missingEvents": [],
+        "resolvedEvents": [],
+        "needsInventory": true,
+        "checkedAt": "2026-10-01T21:21:46.918Z",
+        "eligibleFrom": "2027-04-26"
       },
       {
         "competitionId": "J-J60-EGY-2027-002",
@@ -3142,19 +3319,19 @@
         "eligibleFrom": "2027-10-24"
       }
     ],
-    "total": 187,
+    "total": 198,
     "missingDraws": 0,
     "acquiredDraws": 0,
     "missingByReason": {},
     "byStatus": {
-      "inventory_required": 187
+      "inventory_required": 198
     }
   },
   "audit": {
     "urgentUnverifiable": 0,
     "concludedUnverifiable": 0,
     "actionableUnverifiable": 0,
-    "futureUnverifiable": 187,
+    "futureUnverifiable": 198,
     "blocked": 0
   }
 }
