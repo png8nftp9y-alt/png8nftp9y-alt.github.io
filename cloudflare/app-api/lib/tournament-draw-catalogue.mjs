@@ -53,7 +53,7 @@ export function createTournamentDrawCatalogue(){
    const request=(async()=>{
     let stored={draws:[],complete:false};
     try{stored=itfCatalogueDraws(await itfAudit(archive),tournament);}catch{}
-    const acquired=await acquiredItfDraws(db,tournament);
+    const acquired=await acquiredItfDraws(db,tournament,{archive});
     if(acquired.length){const events=new Set(acquired.map(d=>d.event));stored={...stored,draws:[...stored.draws.filter(d=>!events.has(d.event)),...acquired]};}
     let result=stored;
     if(!stored.complete||stored.draws.some(d=>d.event?.endsWith('-RR')&&!d.group)||withParticipants&&stored.draws.some(d=>!d.participants?.length))try{result=await officialItfDrawLinks(tournament,{fetcher,known:stored.draws,withParticipants});}catch{}

@@ -199,7 +199,7 @@ async function universalOpponentHistory(env,options){
  const confirmedPresence=await itfDrawParticipationTournaments(env.DB,[identity||{name:request.name,sourceCircuit:request.sourceCircuit,sourcePlayerId:request.profileId}]);
  entries.push(...confirmedPresence);
  const itfHistoryIssues=[];
- const acquiredItf=await measure('opponent_itf_history',()=>opponentItfDocumentHistory(env.DB,{identity:identity||{sourceCircuit:request.sourceCircuit,sourcePlayerId:request.profileId},entries,existing:[...history.tournaments,...other],asOf,excludeMatchId:request.excludeMatchId,onIncomplete:issue=>itfHistoryIssues.push(issue)}));
+ const acquiredItf=await measure('opponent_itf_history',()=>opponentItfDocumentHistory(env.DB,{identity:identity||{sourceCircuit:request.sourceCircuit,sourcePlayerId:request.profileId},entries,existing:[...history.tournaments,...other],asOf,excludeMatchId:request.excludeMatchId,onIncomplete:issue=>itfHistoryIssues.push(issue),archive:env.ARCHIVE}));
  const [info,presented]=await Promise.all([summary,measure('opponent_presentation',()=>enrichPersonalTournamentPresentation([...entries,...history.tournaments,...other,...acquiredItf],env.RUNTIME_DOCUMENTS))]);
  const {person}=info;
  if(!person.nationality&&history.profile?.nationality)person.nationality=history.profile.nationality;

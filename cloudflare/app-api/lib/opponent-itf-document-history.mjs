@@ -1,10 +1,11 @@
 // D1_READ_ONLY: exact native identities and indexed competition/document keys.
 // The immutable acquired draw is authoritative even when normalized match rows are absent.
+import {readItfDrawText} from './itf-draw-document-reader.mjs';
 import {playerCircuitIdentities} from './player-circuit-profiles.mjs';
 import {itfMatchParticipants,itfMatchScore} from '../../../src/v3/itf-match-participants.mjs';
 const date=value=>String(value||'').slice(0,10);
 const key=value=>String(value||'').toUpperCase();
-export async function opponentItfDocumentHistory(db,{identity,entries=[],existing=[],asOf,excludeMatchId='',onIncomplete}){
+export async function opponentItfDocumentHistory(db,{identity,entries=[],existing=[],asOf,excludeMatchId='',onIncomplete,archive}){
  const native=playerCircuitIdentities(identity||{}).find(p=>p.circuit==='itf')?.profileId;
  if(!native)return[];
  const present=new Set(existing.filter(t=>t.circuit==='itf'&&t.matches?.length).map(t=>key(t.competitionId)));
@@ -17,17 +18,7 @@ export async function opponentItfDocumentHistory(db,{identity,entries=[],existin
   const competitionId=key(entry.competitionId),versions=(await db.prepare('SELECT draw_key,content_sha256,competition_id,event,chunk_count,content_bytes FROM itf_draw_documents WHERE competition_id=? ORDER BY event,observed_at DESC,content_sha256 DESC').bind(competitionId).all()).results||[],events=new Set(),matches=[],unavailable=[],verifiedSex=new Set();
   for(const version of versions){
    if(events.has(version.event))continue;events.add(version.event);
-   const chunks=[],expectedChunks=Number(version.chunk_count);
-   if(!Number.isSafeInteger(expectedChunks)||expectedChunks<1)throw Error('itf_history_document_chunks_missing');
-   for(;;){
-    const page=(await db.prepare('SELECT chunk_index,content FROM itf_draw_document_chunks WHERE draw_key=? AND content_sha256=? AND chunk_index>=? ORDER BY chunk_index LIMIT 8').bind(version.draw_key,version.content_sha256,chunks.length).all()).results||[];
-    if(page.length>8||chunks.length+page.length>expectedChunks||page.some((x,i)=>Number(x.chunk_index)!==chunks.length+i))throw Error('itf_history_document_chunks_missing');
-    chunks.push(...page);
-    if(page.length<8)break;
-   }
-   if(chunks.length!==Number(version.chunk_count)||chunks.some((x,i)=>Number(x.chunk_index)!==i))throw Error('itf_history_document_chunks_missing');
-   const text=chunks.map(x=>x.content).join(''),bytes=new TextEncoder().encode(text),hash=[...new Uint8Array(await crypto.subtle.digest('SHA-256',bytes))].map(x=>x.toString(16).padStart(2,'0')).join('');
-   if(hash!==version.content_sha256||bytes.length!==Number(version.content_bytes))throw Error('itf_history_document_integrity_failed');
+   const text=await readItfDrawText(db,version,{archive,errors:{chunks:'itf_history_document_chunks_missing',integrity:'itf_history_document_integrity_failed'}});
    const doc=JSON.parse(text);if(key(doc.competitionId)!==competitionId||doc.event!==version.event)throw Error('itf_history_document_identity_mismatch');
    if(doc.error||doc.failureType){
     unavailable.push({circuit:'itf',sourcePlayerId:native,competitionId,event:version.event,reason:'itf_source_document_unavailable',failureType:String(doc.failureType||'source_error').replace(/[^a-zA-Z0-9_-]/g,'').slice(0,80),contentSha256:version.content_sha256});

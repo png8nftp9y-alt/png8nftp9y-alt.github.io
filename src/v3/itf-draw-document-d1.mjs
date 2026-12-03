@@ -31,7 +31,10 @@ export function verifyDocument(row,remote,chunks){
  if(!remote)throw new Error('Missing D1 document: '+row.drawKey);
  const ordered=[...chunks].sort((a,b)=>a.chunk_index-b.chunk_index);
  if(ordered.length!==row.chunkCount||ordered.some((x,i)=>x.chunk_index!==i))throw new Error('Missing D1 chunks: '+row.drawKey);
- const content=ordered.map(x=>x.content).join('');
+ return verifyDocumentText(row,remote,ordered.map(x=>x.content).join(''));
+}
+export function verifyDocumentText(row,remote,content){
+ if(!remote)throw new Error('Missing D1 document: '+row.drawKey);
  if(digest(content)!==row.sha256||Buffer.byteLength(content)!==row.bytes)throw new Error('D1 content hash/size mismatch: '+row.drawKey);
  for(const [column,key] of [['chunk_count','chunkCount'],['content_bytes','bytes'],['player_count','playerCount'],['match_count','matchCount']])if(Number(remote[column])!==row[key])throw new Error('D1 metadata mismatch: '+row.drawKey+' '+column);
  const doc=JSON.parse(content),check=documentRecord(doc,{archiveEvidence:row.acquisitionState!=='complete'});

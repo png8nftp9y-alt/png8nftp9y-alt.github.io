@@ -7,7 +7,9 @@ import {pathToFileURL} from 'node:url';
 import {archivedCandidates,evidenceCatalog} from '../lib/archived-profile-evidence.mjs';
 import {buildIncrementalSyncPlan} from '../lib/d1-incremental-sync.mjs';
 import {syncPlayerIdentities,profileRecoveryAudit,addD1Metrics} from './sync-player-identities.mjs';
-import {sqlString,verifyDocument} from '../../../src/v3/itf-draw-document-d1.mjs';
+import {privateR2Client} from '../lib/private-r2-client.mjs';
+import {readCliItfDrawText} from '../lib/itf-draw-cli-reader.mjs';
+import {sqlString,verifyDocumentText} from '../../../src/v3/itf-draw-document-d1.mjs';
 
 export async function unresolvedSources(query){
  const rows=[];
@@ -27,12 +29,12 @@ export async function applyArchiveEvidence(query,rows,catalog){
   console.log('ARCHIVE_PROFILE_PROGRESS='+JSON.stringify({examined:Math.min(i+100,rows.length),repaired}));
  }return {repaired,records};
 }
-export async function addStoredDrawEvidence(query,catalog){
+export async function addStoredDrawEvidence(query,catalog,{archive}={}){
  let after='',documents=0;
  while(true){const batch=await query(`SELECT * FROM itf_current_draw_documents WHERE draw_key>${sqlString(after)} ORDER BY draw_key LIMIT 20`);if(!batch.length)break;
-  for(const d of batch){const chunks=[];for(let offset=0;offset<Number(d.chunk_count);offset+=40)chunks.push(...await query(`SELECT chunk_index,content FROM itf_draw_document_chunks WHERE draw_key=${sqlString(d.draw_key)} AND content_sha256=${sqlString(d.content_sha256)} AND chunk_index>=${offset} AND chunk_index<${offset+40} ORDER BY chunk_index`));
-   verifyDocument({drawKey:d.draw_key,sha256:d.content_sha256,chunkCount:Number(d.chunk_count),bytes:Number(d.content_bytes),playerCount:Number(d.player_count),matchCount:Number(d.match_count),acquisitionState:'complete'},d,chunks);
-   catalog.add(archivedCandidates('itf',JSON.parse(chunks.map(x=>x.content).join(''))));documents++;
+  for(const d of batch){const text=await readCliItfDrawText(query,d,{archive});
+   verifyDocumentText({drawKey:d.draw_key,sha256:d.content_sha256,chunkCount:Number(d.chunk_count),bytes:Number(d.content_bytes),playerCount:Number(d.player_count),matchCount:Number(d.match_count),acquisitionState:'complete'},d,text);
+   catalog.add(archivedCandidates('itf',JSON.parse(text)));documents++;
   }after=batch.at(-1).draw_key;console.log('ARCHIVE_DOCUMENTS_VERIFIED='+documents);
  }return documents;
 }
@@ -49,7 +51,7 @@ async function main(){
   for(const [circuit,name]of [['tennis-europe','tennis_europe_participant_cache.json.gz'],['itf','itf_participant_cache.json.gz'],['itf','itf_players_database.json.gz'],['itf','itf_results_database.json.gz']]){const file='../../history/'+name;const payload=JSON.parse(gunzipSync(await fs.readFile(file)).toString());catalog.add(archivedCandidates(circuit,payload));report.archives.push(name);}
   await addRankingEvidence(query,catalog);
   // Replay the retained official documents once, rather than requesting draws again.
-  if(rows.some(r=>r.circuit==='itf'&&!catalog.resolve(r)))report.documentsVerified=await addStoredDrawEvidence(query,catalog);
+  if(rows.some(r=>r.circuit==='itf'&&!catalog.resolve(r)))report.documentsVerified=await addStoredDrawEvidence(query,catalog,{archive:privateR2Client()});
   report.evidenceEntries=catalog.entries;Object.assign(report,await applyArchiveEvidence(query,rows,catalog));
   report.mapping=await syncPlayerIdentities(query,{allowBulk:true});const after=await profileRecoveryAudit(query);report.after={unresolved:after.unresolved,byCircuit:after.byCircuit};report.status=after.unresolved===0?'complete_zero_verified':'unresolved_official_evidence';report.finishedAt=new Date().toISOString();
   await fs.writeFile('tmp/player-profile-unresolved.json',JSON.stringify(after)+'\n');console.log(JSON.stringify({...report,records:undefined}));
