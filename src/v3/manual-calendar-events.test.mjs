@@ -103,7 +103,7 @@ test('event controls share player-removal toolbar; camp agenda is compact and ot
 test('event deletion uses the same confirmation style as player removal and No never deletes',async()=>{
  for(const accept of [false,true]){
   const controls={},node=id=>controls[id]??={focus(){},disabled:false},dialog={setAttribute(){},querySelector:node,showModal(){},close(){this.closed=true},remove(){}};let deletes=0;
-  const ctx={esc:escape,document:{getElementById:()=>null,createElement:()=>dialog,body:{append(){}}},removeCalendarEventFromPage:async()=>{deletes++;return true}};
+  const ctx={PLAYER_GROUP:'main',esc:escape,document:{getElementById:()=>null,createElement:()=>dialog,body:{append(){}}},removeCalendarEventFromPage:async()=>{deletes++;return true}};
   vm.createContext(ctx);vm.runInContext(source.slice(source.indexOf('function requestCalendarEventRemoval('),source.indexOf('async function removeCalendarEventFromPage(')),ctx);
   ctx.requestCalendarEventRemoval({manualEvent:true,name:'Raduno federale'});assert.equal(dialog.className,'playerRemovalDialog');assert.match(dialog.innerHTML,/Sei davvero sicuro/);assert.equal(deletes,0);
   await controls[accept?'[data-removal-yes]':'[data-removal-no]'].onclick();assert.equal(deletes,accept?1:0);assert.equal(dialog.closed,true);
