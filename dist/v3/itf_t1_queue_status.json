@@ -1,10 +1,10 @@
 {
   "version": 5,
-  "generatedAt": "2026-12-03T22:57:43.689Z",
-  "today": "2026-12-03",
-  "windowEnd": "2026-12-06",
+  "generatedAt": "2026-12-03T23:08:20.081Z",
+  "today": "2026-12-04",
+  "windowEnd": "2026-12-07",
   "criterion": "Artefatto acquisito e non vuoto, senza controllo righe/BYE; tutti i gironi RR dichiarati acquisiti; singolare main draw KO escluso nella stessa famiglia RR.",
-  "readyForT1": true,
+  "readyForT1": false,
   "activation": "prepared_only",
   "coverage": {
     "catalogChecked": 1267,
@@ -16,12 +16,12 @@
     "declaredDraws": 6026,
     "acquiredDraws": 6024,
     "missingDraws": 2,
-    "actionableUnverifiable": 0,
-    "futureUnverifiable": 198,
+    "actionableUnverifiable": 8,
+    "futureUnverifiable": 190,
     "ordinary": {
-      "total": 2,
+      "total": 10,
       "missingDraws": 2,
-      "inventoryRequired": 0
+      "inventoryRequired": 8
     },
     "extraordinaryA": {
       "total": 0,
@@ -34,9 +34,9 @@
       "inventoryRequired": 0
     },
     "waiting": {
-      "total": 198,
+      "total": 190,
       "missingDraws": 0,
-      "inventoryRequired": 198
+      "inventoryRequired": 190
     },
     "blocked": {
       "total": 0,
@@ -65,14 +65,14 @@
             "reasonCode": "draw_without_players",
             "detail": "tabellone restituito senza giocatori; acquisizione non completata",
             "lastError": "draw_not_published_or_incomplete",
-            "lastAttemptAt": "2026-12-03T22:47:36.061Z",
+            "lastAttemptAt": "2026-12-03T23:01:50.365Z",
             "rowParity": null,
             "sources": []
           }
         ],
         "resolvedEvents": [],
         "needsInventory": false,
-        "checkedAt": "2026-12-03T22:47:36.061Z",
+        "checkedAt": "2026-12-03T23:01:50.365Z",
         "eligibleFrom": "2026-11-30"
       },
       {
@@ -91,55 +91,33 @@
             "family": "G-S-M",
             "structure": "KO",
             "acquired": false,
-            "reasonCode": "incapsula_blocked",
-            "detail": "richiesta bloccata da Incapsula",
-            "lastError": "GetDrawsheet_incapsula_challenge",
-            "lastAttemptAt": "2026-12-03T22:47:46.560Z",
+            "reasonCode": "draw_without_players",
+            "detail": "tabellone restituito senza giocatori; acquisizione non completata",
+            "lastError": "draw_not_published_or_incomplete",
+            "lastAttemptAt": "2026-12-03T23:01:47.065Z",
             "rowParity": null,
             "sources": []
           }
         ],
         "resolvedEvents": [],
         "needsInventory": false,
-        "checkedAt": "2026-12-03T22:47:46.560Z",
+        "checkedAt": "2026-12-03T23:01:47.065Z",
         "eligibleFrom": "2026-11-30"
-      }
-    ],
-    "total": 2,
-    "missingDraws": 2,
-    "acquiredDraws": 10,
-    "missingByReason": {
-      "draw_without_players": 1,
-      "incapsula_blocked": 1
-    },
-    "byStatus": {
-      "missing": 2
-    }
-  },
-  "extraordinary": {
-    "tournaments": [],
-    "total": 0,
-    "missingDraws": 0,
-    "acquiredDraws": 0,
-    "missingByReason": {},
-    "byStatus": {}
-  },
-  "waiting": {
-    "tournaments": [
+      },
       {
         "competitionId": "J-J100-LAT-2026-004",
         "tournamentName": "J100 Aizkraukle",
         "startDate": "2026-12-07",
         "endDate": "2026-12-12",
-        "status": "inventory_required",
-        "inventoryError": null,
+        "status": "inventory_empty",
+        "inventoryError": "empty_inventory",
         "knownDraws": null,
         "acquiredDraws": null,
         "missingDraws": null,
         "missingEvents": [],
         "resolvedEvents": [],
         "needsInventory": true,
-        "checkedAt": "2026-10-01T21:21:46.918Z",
+        "checkedAt": "2026-12-03T23:01:14.608Z",
         "eligibleFrom": "2026-12-06"
       },
       {
@@ -147,15 +125,15 @@
         "tournamentName": "J30 Los Andes",
         "startDate": "2026-12-07",
         "endDate": "2026-12-12",
-        "status": "inventory_required",
-        "inventoryError": null,
+        "status": "inventory_empty",
+        "inventoryError": "empty_inventory",
         "knownDraws": null,
         "acquiredDraws": null,
         "missingDraws": null,
         "missingEvents": [],
         "resolvedEvents": [],
         "needsInventory": true,
-        "checkedAt": "2026-10-01T21:21:46.918Z",
+        "checkedAt": "2026-12-03T23:01:08.649Z",
         "eligibleFrom": "2026-12-06"
       },
       {
@@ -164,14 +142,14 @@
         "startDate": "2026-12-07",
         "endDate": "2026-12-13",
         "status": "inventory_required",
-        "inventoryError": null,
+        "inventoryError": "GetEventFilters_incapsula_challenge",
         "knownDraws": null,
         "acquiredDraws": null,
         "missingDraws": null,
         "missingEvents": [],
         "resolvedEvents": [],
         "needsInventory": true,
-        "checkedAt": "2026-10-01T21:21:46.918Z",
+        "checkedAt": "2026-12-03T23:01:12.703Z",
         "eligibleFrom": "2026-12-06"
       },
       {
@@ -179,15 +157,15 @@
         "tournamentName": "J30 Managua",
         "startDate": "2026-12-07",
         "endDate": "2026-12-12",
-        "status": "inventory_required",
-        "inventoryError": null,
+        "status": "inventory_empty",
+        "inventoryError": "empty_inventory",
         "knownDraws": null,
         "acquiredDraws": null,
         "missingDraws": null,
         "missingEvents": [],
         "resolvedEvents": [],
         "needsInventory": true,
-        "checkedAt": "2026-10-01T21:21:46.918Z",
+        "checkedAt": "2026-12-03T23:01:13.343Z",
         "eligibleFrom": "2026-12-06"
       },
       {
@@ -195,15 +173,15 @@
         "tournamentName": "J30 Pokhara",
         "startDate": "2026-12-07",
         "endDate": "2026-12-12",
-        "status": "inventory_required",
-        "inventoryError": null,
+        "status": "inventory_empty",
+        "inventoryError": "empty_inventory",
         "knownDraws": null,
         "acquiredDraws": null,
         "missingDraws": null,
         "missingEvents": [],
         "resolvedEvents": [],
         "needsInventory": true,
-        "checkedAt": "2026-10-01T21:21:46.918Z",
+        "checkedAt": "2026-12-03T23:01:10.137Z",
         "eligibleFrom": "2026-12-06"
       },
       {
@@ -211,15 +189,15 @@
         "tournamentName": "J30 Saint-Denis-de-la Reunion",
         "startDate": "2026-12-07",
         "endDate": "2026-12-12",
-        "status": "inventory_required",
-        "inventoryError": null,
+        "status": "inventory_empty",
+        "inventoryError": "empty_inventory",
         "knownDraws": null,
         "acquiredDraws": null,
         "missingDraws": null,
         "missingEvents": [],
         "resolvedEvents": [],
         "needsInventory": true,
-        "checkedAt": "2026-10-01T21:21:46.918Z",
+        "checkedAt": "2026-12-03T23:01:03.696Z",
         "eligibleFrom": "2026-12-06"
       },
       {
@@ -253,7 +231,30 @@
         "needsInventory": true,
         "checkedAt": "2026-10-01T21:21:46.918Z",
         "eligibleFrom": "2026-12-06"
-      },
+      }
+    ],
+    "total": 10,
+    "missingDraws": 2,
+    "acquiredDraws": 10,
+    "missingByReason": {
+      "draw_without_players": 2
+    },
+    "byStatus": {
+      "missing": 2,
+      "inventory_empty": 5,
+      "inventory_required": 3
+    }
+  },
+  "extraordinary": {
+    "tournaments": [],
+    "total": 0,
+    "missingDraws": 0,
+    "acquiredDraws": 0,
+    "missingByReason": {},
+    "byStatus": {}
+  },
+  "waiting": {
+    "tournaments": [
       {
         "competitionId": "J-J30-CHI-2026-005",
         "tournamentName": "J30 Santiago",
@@ -3295,19 +3296,19 @@
         "eligibleFrom": "2027-10-24"
       }
     ],
-    "total": 198,
+    "total": 190,
     "missingDraws": 0,
     "acquiredDraws": 0,
     "missingByReason": {},
     "byStatus": {
-      "inventory_required": 198
+      "inventory_required": 190
     }
   },
   "audit": {
-    "urgentUnverifiable": 0,
+    "urgentUnverifiable": 8,
     "concludedUnverifiable": 0,
-    "actionableUnverifiable": 0,
-    "futureUnverifiable": 198,
+    "actionableUnverifiable": 8,
+    "futureUnverifiable": 190,
     "blocked": 0
   }
 }
