@@ -12040,3 +12040,10 @@ Validation: 33 focused Node tests passed (checkpoint resume, identity guards, ol
 ITF Meta extraordinary 2026-12-03T21:34:43.850Z: attempted 8, acquired 8, ordinary 3, extraordinary 1. Partial metadata preserved; official D1 sync follows.
 
 ITF Meta ordinary 2026-12-03T21:35:41.361Z: attempted 3, acquired 3, ordinary 0, extraordinary 1. Partial metadata preserved; official D1 sync follows.
+
+
+## 2026-12-03 — Historical four-draw storage proof manual only; ITF reconciliation ready
+
+At the user’s request remove only the push trigger from courtwatch-targeted-d1-storage.yml. Keep the existing manual job, fixed-original acquisition requirement, tests, permissions, concurrency and artifacts unchanged. Repository search found no other automatic dispatch reference. Its run 47105869093 failed before D1/R2 reads because GitHub could not supply the original acquisition artifacts; making it manual does not repair or bypass that missing evidence. Separately, production R2 persistence was verified in T-1 run 47193952150, job 144567492966: one complete document, r2VerifiedDocuments=1, eight native participation relations, no missing/corrupt contents or presence gaps. Worker deploy 47105869323 and D1/API 47105869073 also passed.
+
+Next explicit migration operation: start a NEW manual courtwatch-itf-draw-r2-archive.yml run on main. Its completed checkpoint starts a fresh pass over remaining D1 chunk versions; existing R2 objects are fully compared without rewrite and any missing copy is stored and read back. This reconciles contents added before producer cutover; it does not certify every future acquisition or authorize deletion. Existing progress script remains valid. No archive run, D1/R2 write, acquisition, cancellation or deletion is launched by this installer. Validate trigger-only diff, retained historical/read-only tests and release guard before publication; reconciliation result and final bounded removal plan remain pending.

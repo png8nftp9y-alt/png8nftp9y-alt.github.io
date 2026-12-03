@@ -1,12 +1,6 @@
 name: Court Watch targeted historical D1 storage proof
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
-    paths:
-      - '.github/workflows/courtwatch-targeted-d1-storage.yml'
-      - 'tools/verify-d1-targeted-storage.mjs'
-      - 'tools/tests/targeted-d1-storage.test.mjs'
 permissions:
   contents: read
   actions: read
