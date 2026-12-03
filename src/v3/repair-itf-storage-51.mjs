@@ -1,8 +1,11 @@
+import {itfDocumentStorageSQL,itfDrawStorageMode} from '../../cloudflare/app-api/lib/itf-draw-r2-publish.mjs';
+import {privateR2Client} from '../../cloudflare/app-api/lib/private-r2-client.mjs';
+import {readCliItfDrawText} from '../../cloudflare/app-api/lib/itf-draw-cli-reader.mjs';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import {gunzipSync} from 'node:zlib';
 import {pathToFileURL} from 'node:url';
-import {documentRecord,documentSQL,verifyDocument,sqlString} from './itf-draw-document-d1.mjs';
+import {documentRecord,documentSQL,verifyDocument,verifyDocumentText,sqlString} from './itf-draw-document-d1.mjs';
 import {prepareResume} from './resume-itf-current-storage.mjs';
 // D1_WRITE_POLICY: incremental
 // buildIncrementalSyncPlan contract: immutable versions, conflict DO NOTHING, no replacement/deletion.
@@ -94,23 +97,26 @@ async function main(){
  const sources=await exactSources(targets,args),missing=targets.filter(x=>!sources.has(x.drawKey));
  if(missing.length)throw Error('Exact R2 versions missing; no SQL created: '+JSON.stringify(missing.map(x=>x.drawKey)));
  const report={sourceRun:38972488702,targetCount:targets.length,records:[],noExistingRowsOverwritten:true};
- const pending=[];
+ const drawStorage=itfDrawStorageMode(),archive=drawStorage==='r2-v1'?privateR2Client():null;
+ const pending=[],r2Statements=new Map();
  for(const d of targets){
   const q=sqlString;
   const headers=await query(`SELECT *, 'complete' AS acquisition_state FROM itf_draw_documents WHERE draw_key=${q(d.drawKey)} UNION ALL SELECT *, 'saved_non_complete' AS acquisition_state FROM itf_draw_unverified_documents WHERE draw_key=${q(d.drawKey)}`);
   const chunks=await query(`SELECT chunk_index,content FROM itf_draw_document_chunks WHERE draw_key=${q(d.drawKey)} AND content_sha256=${q(d.sha256)} ORDER BY chunk_index`);
   const source=sources.get(d.drawKey);assertNoConflict(d,source,headers,chunks);
   const header=headers.find(x=>x.content_sha256===d.sha256&&x.acquisition_state==='complete');
-  let verified=false;try{verifyDocument(d,header,chunks);verified=true}catch{}
+  let verified=false;try{if(archive){const text=await readCliItfDrawText(query,header||{},{archive});verifyDocumentText(d,header,text);}else verifyDocument(d,header,chunks);verified=true}catch{}
   report.records.push({drawKey:d.drawKey,expectedSha256:d.sha256,diagnosis:classifyExisting(d,headers),otherVersionCount:headers.filter(x=>x.content_sha256!==d.sha256).length,alreadyVerified:verified,action:verified?'skip_identical':'insert_missing_immutable_version'});
   if(!verified)pending.push(source);
   if(report.records.length%20===0)console.log(`ITF_REPAIR_PREFLIGHT=${report.records.length}/${targets.length}`);
  }
+ // Publish/verify every selected immutable object, including reused D1 headers.
+ if(archive)for(const d of targets)r2Statements.set(d.drawKey,await itfDocumentStorageSQL(sources.get(d.drawKey),{mode:drawStorage,archive}));
  // Preflight ALL sources and existing chunks before producing any SQL.
  await fs.rm('seed-itf-parity-repair',{recursive:true,force:true});await fs.mkdir('seed-itf-parity-repair');
  let batch='',index=0;
  const flush=async()=>{if(batch){await fs.writeFile(`seed-itf-parity-repair/${String(index++).padStart(4,'0')}.sql`,batch);batch=''}};
- for(const source of pending)for(const sql of documentSQL(source)){if(batch&&Buffer.byteLength(batch+sql)>256*1024)await flush();batch+=sql+'\n'}
+ for(const source of pending)for(const sql of (archive?r2Statements.get(source.drawKey):documentSQL(source))){if(batch&&Buffer.byteLength(batch+sql)>256*1024)await flush();batch+=sql+'\n'}
  await flush();
  report.insertVersions=pending.length;
  await fs.writeFile('dist/v3/audits/itf-parity-repair-plan.json',JSON.stringify(report,null,2)+'\n');

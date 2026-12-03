@@ -1,3 +1,4 @@
+import {readOnlyReplayArchive} from './read-only-replay-archive.mjs';
 import {openFrozenAuditD1} from './lib/itf-audit-frozen-d1.mjs';
 import {auditReadSession} from './lib/itf-audit-read-session.mjs';
 import {pendingFutureAlternate} from './lib/itf-alternate-timing.mjs';
@@ -22,6 +23,7 @@ try{
  frozenClient=openFrozenAuditD1(path.join(frozenDir,'database.sqlite'));
  if(frozenClient.fingerprint!==report.snapshot.databaseSha256)throw Error('audit_snapshot_fingerprint_mismatch');
  const remote=frozenClient;report.localReadMetrics=frozenClient.metrics;report.metrics.rowsRead=null;report.metrics.remoteReadCost='native_export_not_measured';
+ const archive=readOnlyReplayArchive();
  const session=auditReadSession(remote.query,{minimumIntervalMs:0,onFailure:failure=>{report.d1Failure=failure;}}),{query,db}=session;report.readSessionMetrics=session.metrics;
  const markers=async()=>JSON.stringify(await remote.query("SELECT key,value FROM app_state WHERE key IN ('runtimeDocumentRelease','opponentEntryHash') ORDER BY key"));
  const before=await markers();report.sourceMarkersBefore=JSON.parse(before);
@@ -37,7 +39,7 @@ try{
  const source=await fs.readFile('cloudflare/app-api/src/index.js','utf8'),email=source.match(/email:\s*['"]([^'"]+)['"]/)?.[1];
  if(!email)throw Error('audit_account_not_resolved');
  async function api(endpoint,group='main'){
-  const response=await worker.fetch(new Request('https://audit.invalid/app/api/'+endpoint,{headers:{'Cf-Access-Authenticated-User-Email':email,'X-CourtWatch-Group':group}}),{DB:db},{});
+  const response=await worker.fetch(new Request('https://audit.invalid/app/api/'+endpoint,{headers:{'Cf-Access-Authenticated-User-Email':email,'X-CourtWatch-Group':group}}),{DB:db,ARCHIVE:archive},{});
   if(response.status!==200)throw Error('audit_api_status_'+response.status+':'+endpoint.split('?')[0]);return response.json();
  }
  const snapshots=new Map(),scoped=new Map(),people=new Map(),opponentIds=new Map(),rawById=new Map();
@@ -77,7 +79,7 @@ try{
   await page.close();
  }
  const scopedIds=new Set([...people.keys(),...opponentIds.keys()]);
- const catalogueReader=runtimeDocumentReader(db),auditCatalogue=(await catalogueReader.get('dist/v3/source_itf_tournaments.json')).tournaments||[],catalogueById=new Map(auditCatalogue.map(t=>[competitionKey(t),t]));
+ const catalogueReader=runtimeDocumentReader(db,archive),auditCatalogue=(await catalogueReader.get('dist/v3/source_itf_tournaments.json')).tournaments||[],catalogueById=new Map(auditCatalogue.map(t=>[competitionKey(t),t]));
  report.pendingAlternates=[];
  const coverageBytes=await fs.readFile(path.join(frozenDir,'coverage.json')),coverageAudit=parse(coverageBytes.toString());
  report.alternateCoverageEvidence={criterion:coverageAudit.criterion,generatedAt:coverageAudit.generatedAt};

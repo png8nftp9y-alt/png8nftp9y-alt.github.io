@@ -54,6 +54,11 @@ jobs:
         run: node cloudflare/app-api/scripts/export-itf-document-manifest.mjs
       - name: Build native participation links without reimporting matches or identical documents
         env:
+          ITF_DRAW_STORAGE: r2-v1
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_BUCKET: ${{ secrets.R2_BUCKET }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
           ITF_D1_REQUIRED_ARCHIVE_ROOT: /tmp/itf-draw-archive
           ITF_D1_PRESENCE_ONLY: '1'
           ITF_D1_EXISTING_DOCUMENTS: dist/v3/audits/itf-existing-documents.json
@@ -74,6 +79,12 @@ jobs:
             test "$imported" -eq 1
           done
       - name: Verify acquired document content in D1 (not aggregate row counts)
+        env:
+          ITF_DRAW_STORAGE: r2-v1
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_BUCKET: ${{ secrets.R2_BUCKET }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
         run: node src/v3/verify-itf-draw-documents-d1.mjs
       - uses: actions/upload-artifact@v4
         if: always()

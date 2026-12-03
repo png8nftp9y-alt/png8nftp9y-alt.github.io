@@ -1,3 +1,4 @@
+import {itfDocumentStorageSQL,itfDrawStorageMode} from '../../cloudflare/app-api/lib/itf-draw-r2-publish.mjs';
 import {itfDrawPresence,itfPresenceSQL} from './itf-draw-presence.mjs';
 import {storedDocumentMatches} from '../../cloudflare/app-api/lib/itf-existing-document-manifest.mjs';
 import fs from 'node:fs/promises';
@@ -10,6 +11,7 @@ import {documentRecord,documentSQL} from './itf-draw-document-d1.mjs';
 // buildIncrementalSyncPlan contract: stable IDs, conditional UPSERTs, no archive DELETE.
 
 const roots=process.argv.slice(2);
+const drawStorage=itfDrawStorageMode();
 const presenceOnly=process.env.ITF_D1_PRESENCE_ONLY==='1';
 const storedManifest=process.env.ITF_D1_EXISTING_DOCUMENTS?JSON.parse(await fs.readFile(process.env.ITF_D1_EXISTING_DOCUMENTS,'utf8')):{documents:[]};
 if(!Array.isArray(storedManifest.documents))throw Error('Invalid existing-document manifest');
@@ -52,8 +54,9 @@ if(unreadable.length||unmapped.length)throw new Error(`ITF archive invalid: unre
 const statements=['PRAGMA foreign_keys=ON;'];
 let reusedDocuments=0;
 for(const {row} of [...tasks.values()].sort((a,b)=>a.row.drawKey.localeCompare(b.row.drawKey))){
+ const prepared=drawStorage==='r2-v1'?await itfDocumentStorageSQL(row,{mode:drawStorage}):null;
  if(storedDocumentMatches(row,storedVersions.get(row.drawKey+'|'+row.sha256)))reusedDocuments++;
- else statements.push(...documentSQL(row));
+ else statements.push(...(prepared||documentSQL(row)));
 }
 for(const row of [...tournamentMap.values()].sort((a,b)=>a.id.localeCompare(b.id)))statements.push(`INSERT INTO tournaments(id,circuit,source_tournament_id,start_date,end_date,payload) VALUES(${esc(row.id)},'itf',${esc(row.sourceTournamentId)},${esc(row.startDate)},${esc(row.endDate)},${payload(row)}) ON CONFLICT(id) DO UPDATE SET circuit=excluded.circuit,source_tournament_id=excluded.source_tournament_id,start_date=excluded.start_date,end_date=excluded.end_date,payload=json_patch(tournaments.payload,excluded.payload) WHERE ${different(['circuit','source_tournament_id','start_date','end_date'])} OR json_patch(tournaments.payload,excluded.payload) IS NOT tournaments.payload;`);
 const fresh=table=>`coalesce(json_extract(excluded.payload,'$._itfDrawObservedAt'),'') >= coalesce(json_extract(${table}.payload,'$._itfDrawObservedAt'),json_extract(${table}.payload,'$.sourceObservedAt'),'')`;
@@ -76,6 +79,7 @@ const resolvedEmptyQualifications=documents.filter(row=>row.acquisitionState==='
 const caseChecks=complete.filter(doc=>doc.competitionId==='J-J30-FRA-2026-003').map(doc=>({competitionId:doc.competitionId,event:doc.event,contentSha256:tasks.get(doc.competitionId+'|'+doc.event).row.sha256,players:itfDrawPresence(doc).players.filter(p=>/bourdenet|danesi|ghiselli/i.test(p.name))}));
 const audit={version:5,generatedAt:new Date().toISOString(),scope:'saved acquired documents and checksum-verified archive; ordinary pending excluded',status:documents.length?'awaiting_remote_content_verification':'no_complete_documents',sourceFiles:files.length,uniqueTasks:seen.size,storedDocuments:documents.length,completeDocuments:complete.length,archivedUnverified,resolvedEmptyQualifications,retryDocuments:retry.length,pendingTasks:retry,requiredArchiveTasks:archiveTasks.size,archiveMissing,tournaments:tournamentMap.size,matches:matchMap.size,results:resultMap.size,sqlFiles,unreadable:unreadable.length,unmapped:unmapped.length,documents,presence:{caseChecks,confirmedRelations:complete.reduce((n,doc)=>n+itfDrawPresence(doc).players.length,0),unidentified:complete.flatMap(doc=>itfDrawPresence(doc).unidentified.map(p=>({competitionId:doc.competitionId,event:doc.event,...p})))}};
 await fs.mkdir('dist/v3/audits',{recursive:true});await fs.writeFile('dist/v3/audits/itf-draw-d1-sync.json',JSON.stringify(audit,null,2)+'\n');
+audit.drawStorage=drawStorage;
 audit.presenceOnly=presenceOnly;audit.reusedDocuments=reusedDocuments;
 await fs.writeFile('dist/v3/audits/itf-draw-d1-sync.json',JSON.stringify(audit,null,2)+'\n');
 console.log('ITF_DRAW_D1_SEED='+JSON.stringify(audit));

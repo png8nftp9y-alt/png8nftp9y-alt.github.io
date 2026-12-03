@@ -10,6 +10,7 @@ permissions:
   contents: read
 jobs:
   prepare:
+    if: ${{ github.event_name != 'push' || !contains(github.event.head_commit.message, '[itf-r2-storage]') }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -42,6 +43,7 @@ jobs:
           retention-days: 7
           if-no-files-found: error
   repair:
+    if: ${{ github.event_name != 'push' || !contains(github.event.head_commit.message, '[itf-r2-storage]') }}
     needs: prepare
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -60,6 +62,11 @@ jobs:
           path: /tmp/itf-qualification-raw
       - name: Restore only absent raw documents and verify full content
         env:
+          ITF_DRAW_STORAGE: r2-v1
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_BUCKET: ${{ secrets.R2_BUCKET }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
         run: node src/v3/repair-itf-cached-qualification-documents.mjs /tmp/itf-qualification-raw

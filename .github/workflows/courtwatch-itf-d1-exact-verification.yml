@@ -39,6 +39,12 @@ jobs:
           find /tmp/itf-exact-blocks -name '*.tar.gz' -print0 | while IFS= read -r -d '' file; do tar -xzf "$file" -C /tmp/itf-exact-archive; done
           aws --endpoint-url "$endpoint" s3 cp "s3://$R2_BUCKET/itf/live-draws/" /tmp/itf-exact-live --recursive --only-show-errors
       - name: Select proof-backed draws and construct expected rows locally
+        env:
+          ITF_DRAW_STORAGE: r2-v1
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_BUCKET: ${{ secrets.R2_BUCKET }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
         run: |
           node src/v3/prepare-itf-d1-exact-audit.mjs /tmp/itf-exact-coverage.json /tmp/itf-exact-selected /tmp/itf-exact-archive /tmp/itf-exact-live
           node src/v3/build-itf-draw-d1-seed.mjs /tmp/itf-exact-selected

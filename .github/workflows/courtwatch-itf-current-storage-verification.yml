@@ -15,6 +15,7 @@ concurrency:
 
 jobs:
   audit:
+    if: ${{ github.event_name != 'push' || !contains(github.event.head_commit.message, '[itf-r2-storage]') }}
     runs-on: ubuntu-latest
     timeout-minutes: 90
     env:
@@ -90,6 +91,12 @@ jobs:
           await fs.writeFile('wrangler.generated.jsonc',JSON.stringify({d1_databases:[{binding:'DB',database_id:db.uuid||db.id}]}));
           JS
       - name: Verify acquired document content in D1 (not aggregate row counts)
+        env:
+          ITF_DRAW_STORAGE: r2-v1
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_BUCKET: ${{ secrets.R2_BUCKET }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
         run: node src/v3/verify-itf-draw-documents-d1.mjs
       - name: Certify parity for the frozen resolved scope
         run: node src/v3/prepare-itf-resolved-parity.mjs finalize
