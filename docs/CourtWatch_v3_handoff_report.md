@@ -12038,3 +12038,5 @@ Failure 47064039596 (publish job 144113855203) discovered tournaments and acquir
 Validation: 33 focused Node tests passed (checkpoint resume, identity guards, older-artifact replay, actual sparse assets, D1 failure checkpoint retention, queue, browser acquisition and SQLite incremental write/readback). Real artifact simulation changes ordinary 11 -> 3, extraordinary remains 1; eight genuinely acquired tournaments resolved. These are local results, not a claim that production has already updated. No schedule change, manual workflow dispatch, deletions of tournament data or force push.
 
 ITF Meta extraordinary 2026-12-03T21:34:43.850Z: attempted 8, acquired 8, ordinary 3, extraordinary 1. Partial metadata preserved; official D1 sync follows.
+
+ITF Meta ordinary 2026-12-03T21:35:41.361Z: attempted 3, acquired 3, ordinary 0, extraordinary 1. Partial metadata preserved; official D1 sync follows.
