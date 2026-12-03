@@ -2594,27 +2594,56 @@ function renderWeeklyAgenda() {
         }),
     );
 }
-function updateDailyAgenda(dailyAgenda, markup) {
+// STABLE_MATCH_DOM_START
+// Patch the existing tree: unchanged flag images stay connected and keep their src.
+function updateMatchContent(container, markup) {
   const template = document.createElement("template");
   template.innerHTML = markup;
-  if (dailyAgenda.childNodes.length === 1 &&
-      dailyAgenda.firstChild.isEqualNode(template.content.firstChild)) return false;
-
-  const loadedFlags = new Map();
-  for (const flag of dailyAgenda.querySelectorAll("img.countryFlag")) {
-    if (!flag.complete || !flag.naturalWidth) continue;
-    const key = flag.outerHTML;
-    if (!loadedFlags.has(key)) loadedFlags.set(key, []);
-    loadedFlags.get(key).push(flag);
+  if (container.childNodes.length === template.content.childNodes.length &&
+      [...container.childNodes].every((node, i) => node.isEqualNode(template.content.childNodes[i]))) return false;
+  const keyOf = node => {
+    if (node.nodeType !== 1) return "";
+    for (const attr of ["id", "data-stable-match", "data-profile-tournament"])
+      if (node.hasAttribute(attr)) return attr + ":" + node.getAttribute(attr);
+    if (node.matches("img.countryFlag")) return "flag:" + node.getAttribute("src");
+    return "";
+  };
+  const compatible = (a, b) => a && a.nodeType === b.nodeType &&
+    (a.nodeType !== 1 || (a.namespaceURI === b.namespaceURI && a.tagName === b.tagName &&
+      keyOf(a) === keyOf(b) && (a.getAttribute("class") || "").split(/\s+/)[0] === (b.getAttribute("class") || "").split(/\s+/)[0]));
+  function patch(parent, desired) {
+    let cursor = parent.firstChild;
+    for (const next of [...desired.childNodes]) {
+      let current = compatible(cursor, next) ? cursor : null;
+      if (!current && keyOf(next))
+        for (let candidate = cursor; candidate; candidate = candidate.nextSibling)
+          if (compatible(candidate, next)) { current = candidate; break; }
+      if (!current) {
+        parent.insertBefore(document.importNode(next, true), cursor);
+        continue;
+      }
+      if (current !== cursor) parent.insertBefore(current, cursor);
+      if (!current.isEqualNode(next)) {
+        if (current.nodeType === 1) {
+          for (const attr of [...current.attributes])
+            if (!next.hasAttributeNS(attr.namespaceURI, attr.localName)) current.removeAttributeNode(attr);
+          for (const attr of [...next.attributes])
+            if (current.getAttributeNS(attr.namespaceURI, attr.localName) !== attr.value)
+              current.setAttributeNS(attr.namespaceURI, attr.name, attr.value);
+          patch(current, next);
+        } else if (current.nodeValue !== next.nodeValue) current.nodeValue = next.nodeValue;
+      }
+      cursor = current.nextSibling;
+    }
+    while (cursor) { const next = cursor.nextSibling; cursor.remove(); cursor = next; }
   }
-  const content = document.importNode(template.content, true);
-  for (const flag of content.querySelectorAll("img.countryFlag")) {
-    const loaded = loadedFlags.get(flag.outerHTML)?.pop();
-    if (loaded) flag.replaceWith(loaded);
-  }
-  dailyAgenda.replaceChildren(content);
+  patch(container, template.content);
   return true;
 }
+function updateDailyAgenda(dailyAgenda, markup) {
+  return updateMatchContent(dailyAgenda, markup);
+}
+// STABLE_MATCH_DOM_END
 function renderAgenda() {
   const agendaTournaments = groups(false),
     resolveTournament = createMatchTournamentResolver(agendaTournaments),
@@ -2766,7 +2795,7 @@ function renderAgenda() {
                       chronologicalMeta = mixedChronological
                         ? `<div class="agendaChronologicalTournament"><div>${itemTKey ? `<button data-open-tournament="${esc(itemTKey)}">${esc(itemName)}</button>` : `<span>${esc(itemName)}</span>`}<small>${esc(itemPlace)}</small></div><div class="agendaTournamentBadges">${agendaCircuitBadges(m, itemTournament || m, categoryPlans.get(m).header)}</div></div>`
                         : "";
-                    return `<article class="agendaItem${loss}${win}${agendaLongCourt(m) ? " agendaLongCourt" : ""}"><div class="agendaWhen"><div class="agendaRoundLabels">${round ? (oopUrl ? `<a class="type roundCode agendaRoundOopLink" ${whenAttrs.trim()}>${esc(round)}</a>` : `<span class="type roundCode">${esc(round)}</span>`) : ""}${agendaDrawCodeHtml(m, itemTournament)}</div>${categoryPlans.get(m).matchCategories.has(m) ? `<div class="agendaRoundLabels">${agendaTournamentCategoryBadge(categoryPlans.get(m).matchCategories.get(m))}</div>` : ""}<${whenTag} class="agendaWhenDetails${oopUrl ? " agendaWhenLink" : ""}"${whenAttrs}><small class="agendaCourtField${m.court ? "" : " agendaFieldEmpty"}">${m.court ? esc(agendaCourtName(m)) : "—"}</small>${schedule.restText ? `<small class="agendaRestLabel"><span>${esc(schedule.restText)}</span>${schedule.restDetail ? `<em>${esc(schedule.restDetail)}</em>` : ""}</small>` : ""}<small class="agendaCourtMatch${numberText ? "" : " agendaFieldEmpty"}">${numberText ? `<span>${esc(numberText)}</span>${schedule.numberDetail ? `<em>${esc(schedule.numberDetail)}</em>` : ""}` : "—"}</small><time class="${schedule.timeText ? "" : "agendaFieldEmpty"}">${schedule.timeText ? esc(schedule.timeText) : "—"}</time></${whenTag}></div><div class="agendaMatchBody">${chronologicalMeta}<div class="agendaTitle">${agendaPlayerTeamLinksHtml(m)}</div><p class="versus">${opponentHtml(m, x)}</p>${agendaResultHtml(m, x)}${x.condition ? `<p class="condition">${esc(readableText(x.condition))}</p>` : ""}</div></article>`;
+                    return `<article class="agendaItem${loss}${win}${agendaLongCourt(m) ? " agendaLongCourt" : ""}" data-stable-match="${esc(m.id || [m.playerId,m.competitionId || m.tournamentName,m.date,m.event,m.round,m.opponent].join("|"))}"><div class="agendaWhen"><div class="agendaRoundLabels">${round ? (oopUrl ? `<a class="type roundCode agendaRoundOopLink" ${whenAttrs.trim()}>${esc(round)}</a>` : `<span class="type roundCode">${esc(round)}</span>`) : ""}${agendaDrawCodeHtml(m, itemTournament)}</div>${categoryPlans.get(m).matchCategories.has(m) ? `<div class="agendaRoundLabels">${agendaTournamentCategoryBadge(categoryPlans.get(m).matchCategories.get(m))}</div>` : ""}<${whenTag} class="agendaWhenDetails${oopUrl ? " agendaWhenLink" : ""}"${whenAttrs}><small class="agendaCourtField${m.court ? "" : " agendaFieldEmpty"}">${m.court ? esc(agendaCourtName(m)) : "—"}</small>${schedule.restText ? `<small class="agendaRestLabel"><span>${esc(schedule.restText)}</span>${schedule.restDetail ? `<em>${esc(schedule.restDetail)}</em>` : ""}</small>` : ""}<small class="agendaCourtMatch${numberText ? "" : " agendaFieldEmpty"}">${numberText ? `<span>${esc(numberText)}</span>${schedule.numberDetail ? `<em>${esc(schedule.numberDetail)}</em>` : ""}` : "—"}</small><time class="${schedule.timeText ? "" : "agendaFieldEmpty"}">${schedule.timeText ? esc(schedule.timeText) : "—"}</time></${whenTag}></div><div class="agendaMatchBody">${chronologicalMeta}<div class="agendaTitle">${agendaPlayerTeamLinksHtml(m)}</div><p class="versus">${opponentHtml(m, x)}</p>${agendaResultHtml(m, x)}${x.condition ? `<p class="condition">${esc(readableText(x.condition))}</p>` : ""}</div></article>`;
                   })
                   .join("")}</div>`,
             )
@@ -3507,6 +3536,7 @@ function bindParticipantNavigation(root) {
   root.courtWatchOpponentObserver = observer;
   opponentLinks.forEach(
     (element) => {
+      if (!element.courtWatchPreloadBound) {
       const preload = () =>
         queueOpponentPreload(
           element.dataset.opponentName,
@@ -3516,6 +3546,8 @@ function bindParticipantNavigation(root) {
       element.addEventListener("pointerenter", preload, { once: true });
       element.addEventListener("focus", preload, { once: true });
       element.addEventListener("touchstart", preload, { once: true, passive: true });
+        element.courtWatchPreloadBound = true;
+      }
       observer?.observe(element);
       (element.onclick = (event) => {
         event.stopPropagation();
@@ -4201,8 +4233,8 @@ function renderProfile(id) {
       }</div></section>`;
     })
     .join("");
-  $("profileContent").innerHTML =
-    `<div class="card profileHero"><div class="avatar big">${initials(p.name)}</div><div><div class="playerNameWithCircuits"><h2>${esc(readablePerson(p.name))}</h2><span class="playerCircuitProfiles">${playerCircuitLinksHtml(p.circuitProfiles||[])}</span></div><p>${[personalPlayerAffiliationHtml(p), playerBirthLabel(p) ? esc(playerBirthLabel(p)) : ""].filter(Boolean).join(" · ")}${p.membershipCard ? " · tessera " + esc(p.membershipCard) : ""}${playerRankingSummary(p)}</p></div></div><div class="card profileTournamentList"><div class="cardHead"><h3>Tornei</h3><span>${byTournament.size}</span></div>${sections || playerTournamentsEmptyHtml(id)}</div>`;
+  updateMatchContent($("profileContent"),
+    `<div class="card profileHero"><div class="avatar big">${initials(p.name)}</div><div><div class="playerNameWithCircuits"><h2>${esc(readablePerson(p.name))}</h2><span class="playerCircuitProfiles">${playerCircuitLinksHtml(p.circuitProfiles||[])}</span></div><p>${[personalPlayerAffiliationHtml(p), playerBirthLabel(p) ? esc(playerBirthLabel(p)) : ""].filter(Boolean).join(" · ")}${p.membershipCard ? " · tessera " + esc(p.membershipCard) : ""}${playerRankingSummary(p)}</p></div></div><div class="card profileTournamentList"><div class="cardHead"><h3>Tornei</h3><span>${byTournament.size}</span></div>${sections || playerTournamentsEmptyHtml(id)}</div>`);
   loadCurrentPlayerRanking(p);
   $("profileContent")
     .querySelectorAll("[data-open-tournament]")
@@ -4221,7 +4253,7 @@ function matchHistoryRowHtml(m, contextMatches = []) {
     result = matchResultText(m),
     outcome = m.advances === true ? "win" : m.advances === false ? "loss" : "",
     round = fullMatchRoundLabel(m, contextMatches);
-  return `<div class="opponentHistoryMatch unifiedMatchRow matchWithAnalysis">${matchAnalysisButton(m)}<span class="opponentHistoryRound unifiedMatchMeta"><time>${esc(displayDate(m.date) || "data da pubblicare")}</time><span class="matchRoundFull">${esc(round)}</span></span><span class="opponentHistoryOpponent unifiedMatchOpponent"><span>${opponentHtml(m, x)}</span></span><strong class="result ${outcome}">${result ? esc(result) : ""}</strong></div>`;
+  return `<div class="opponentHistoryMatch unifiedMatchRow matchWithAnalysis" data-stable-match="${esc(m.id || [m.playerId,m.competitionId || m.tournamentName,m.date,m.event,m.round,m.opponent].join("|"))}">${matchAnalysisButton(m)}<span class="opponentHistoryRound unifiedMatchMeta"><time>${esc(displayDate(m.date) || "data da pubblicare")}</time><span class="matchRoundFull">${esc(round)}</span></span><span class="opponentHistoryOpponent unifiedMatchOpponent"><span>${opponentHtml(m, x)}</span></span><strong class="result ${outcome}">${result ? esc(result) : ""}</strong></div>`;
 }
 function matchHistorySectionsHtml(matches) {
   matches = mergeAgenda([], matches);
