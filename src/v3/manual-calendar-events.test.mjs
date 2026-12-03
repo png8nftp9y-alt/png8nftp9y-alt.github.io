@@ -60,10 +60,10 @@ test('remove event updates all projections only after successful deletion',async
 });
 test('geocoding selects address and map coordinates, then invalidates selection on edit',async()=>{
  const x=harness(),tasks=[],buttons=[{dataset:{placeIndex:'0'}}];let request='';x.ctx.setTimeout=fn=>{tasks.push(fn);return tasks.length};x.ctx.clearTimeout=()=>{};x.ctx.AbortController=AbortController;
- x.ctx.fetch=async url=>{request=url;return{ok:true,json:async()=>({features:[{properties:{name:'Tennis Monza',street:'Via Boccaccio',housenumber:'3',city:'Monza'},geometry:{coordinates:[9.27,45.59]}}]})}};
+ x.ctx.fetch=async url=>{if(url.startsWith('/places/'))return{ok:true,json:async()=>({version:1,places:[]})};request=url;return{ok:true,json:async()=>({features:[{properties:{name:'Tennis Monza',street:'Via Boccaccio',housenumber:'3',city:'Monza'},geometry:{coordinates:[9.27,45.59]}}]})}};
  vm.runInContext(source.slice(source.indexOf('function wireCalendarEventLocation('),source.indexOf('function wireCalendarEvents(')),x.ctx);
  const place=x.node('calendarEventLocation'),results=x.node('calendarEventLocationResults');results.querySelectorAll=()=>buttons;x.ctx.wireCalendarEventLocation(x.node('calendarEventDialog'));place.value='tennis monza';place.oninput();await tasks[0]();
- assert.match(request,/q=tennis%20monza&limit=5$/);buttons[0].onclick();assert.match(place.value,/Via Boccaccio 3/);assert.equal(place.dataset.lat,'45.59');assert.equal(place.dataset.lon,'9.27');assert.match(x.node('calendarEventLocationStatus').innerHTML,/openstreetmap.org/);
+ assert.match(request,/q=tennis%20monza&limit=10$/);buttons[0].onclick();assert.match(place.value,/Via Boccaccio 3/);assert.equal(place.dataset.lat,'45.59');assert.equal(place.dataset.lon,'9.27');assert.match(x.node('calendarEventLocationStatus').innerHTML,/openstreetmap.org/);
  place.value='altro';place.oninput();assert.equal(place.dataset.lat,'');
 });
 

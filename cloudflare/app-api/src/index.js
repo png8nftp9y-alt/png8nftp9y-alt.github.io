@@ -508,7 +508,7 @@ export default{
     env={...env,RUNTIME_DOCUMENTS:runtimeDocumentReader(env.DB,env.ARCHIVE)};
     try{
       const assetPath=new URL(request.url).pathname;
-      if(['/v3.js','/v3.css'].includes(assetPath)||(['GET','HEAD'].includes(request.method)&&/^\/flags\/(?:[a-z]{2}|mx-flat)\.svg$/.test(assetPath)))return env.ASSETS.fetch(request);
+      if((['GET','HEAD'].includes(request.method)&&['/places/overture-it.json','/places/NOTICE.txt'].includes(assetPath))||['/v3.js','/v3.css'].includes(assetPath)||(['GET','HEAD'].includes(request.method)&&/^\/flags\/(?:[a-z]{2}|mx-flat)\.svg$/.test(assetPath)))return env.ASSETS.fetch(request);
       if(request.method==='OPTIONS')return new Response(null,{status:204,headers:cors});
       const url=new URL(request.url),path=url.pathname.replace(/\/$/,'');
       if(path==='/app'||path.startsWith('/app-api/')||path.startsWith('/app/api/')){

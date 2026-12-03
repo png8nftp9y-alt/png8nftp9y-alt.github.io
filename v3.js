@@ -5547,6 +5547,16 @@ async function openCalendarParticipants(t) {
 function wireCalendarEventLocation(dialog, prefix = 'calendarEvent') {
   const input=$(prefix+'Location'), results=$(prefix+'LocationResults'), status=$(prefix+'LocationStatus');
   if(!input||!results||!status)return;
+  const normalize=value=>String(value||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('it').replace(/[^a-z0-9]+/g,' ').trim();
+  const catalog=()=>{
+    if(!wireCalendarEventLocation.catalogue)wireCalendarEventLocation.catalogue=fetch('/places/overture-it.json?v=20261118',{credentials:'omit',cache:'force-cache',signal:AbortSignal.timeout(15000)}).then(async response=>{
+      if(!response.ok)throw Error('catalogue_unavailable');
+      const data=await response.json();
+      if(data.version!==1||!Array.isArray(data.places))throw Error('invalid_catalogue');
+      return data.places.filter(p=>p.name&&p.city&&Number.isFinite(p.lat)&&Number.isFinite(p.lon)&&Math.abs(p.lat)<=90&&Math.abs(p.lon)<=180).map(p=>({...p,search:normalize([p.name,p.city,p.province,p.address].join(' ')),nameSearch:normalize(p.name)}));
+    }).catch(error=>{delete wireCalendarEventLocation.catalogue;throw error;});
+    return wireCalendarEventLocation.catalogue;
+  };
   let timer,controller,sequence=0;
   const cancel=()=>{clearTimeout(timer);controller?.abort();sequence++;};
   dialog.addEventListener('close',cancel);
@@ -5555,25 +5565,42 @@ function wireCalendarEventLocation(dialog, prefix = 'calendarEvent') {
     const query=input.value.trim(),id=sequence;
     if(query.length<3)return;
     timer=setTimeout(async()=>{
-      controller=new AbortController();status.textContent='Ricerca indirizzi…';
-      const timeout=setTimeout(()=>controller?.abort(),10000);
-      try {
-        const response=await fetch('https://photon.komoot.io/api/?q='+encodeURIComponent(query)+'&limit=5',{signal:controller.signal,credentials:'omit',referrerPolicy:'no-referrer'});
+      const current=new AbortController();controller=current;status.textContent='Ricerca luoghi…';
+      const timeout=setTimeout(()=>current.abort(),10000);
+      let localFailed=false,photonFailed=false,local=[],remote=[],loading=true;
+      const render=()=>{
+        if(id!==sequence)return;
+        const seen=new Set(),places=[];
+        for(const p of [...local,...remote]){
+          if(places.some(old=>normalize(old.venue||old.label)===normalize(p.venue||p.label)&&Math.abs(old.lat-p.lat)<0.00025&&Math.abs(old.lon-p.lon)<0.00025))continue;
+          const key=normalize(p.label)+'|'+p.lat+'|'+p.lon;if(seen.has(key))continue;seen.add(key);places.push(p);
+        }
+        const shown=places.slice(0,30);
+        results.innerHTML=shown.map((p,i)=>`<button type="button" class="btn" data-place-index="${i}">${esc(p.label)}</button>`).join('');
+        status.textContent=shown.length?'Scegli il luogo corretto.'+(loading?' Ricerca in corso…':'')+(localFailed?' Catalogo impianti non disponibile.':'')+(photonFailed?' Ricerca geografica non disponibile.':''):loading?'Ricerca luoghi…':localFailed||photonFailed?'Ricerca parzialmente non disponibile. Riprova.':'Nessun luogo trovato. Prova con nome e città.';
+        results.querySelectorAll('[data-place-index]').forEach(button=>button.onclick=()=>{
+          if(id!==sequence)return;const p=shown[Number(button.dataset.placeIndex)];cancel();input.value=p.label;input.dataset.lat=String(p.lat);input.dataset.lon=String(p.lon);input.dataset.city=p.city;input.dataset.venue=p.venue;input.dataset.province=p.province;results.innerHTML='';
+          status.innerHTML=`Luogo selezionato · <a href="https://www.openstreetmap.org/?mlat=${p.lat}&mlon=${p.lon}#map=17/${p.lat}/${p.lon}" target="_blank" rel="noopener">Apri mappa</a>`;
+        });
+      };
+      const localTask=catalog().then(rows=>{
+        const words=normalize(query).split(' ').filter(Boolean);
+        local=rows.filter(p=>words.every(w=>p.search.includes(w))).sort((a,b)=>{
+          const score=p=>words.reduce((n,w)=>n+(p.nameSearch.split(' ').includes(w)?3:p.nameSearch.includes(w)?1:0),0);
+          return score(b)-score(a)||a.name.localeCompare(b.name,'it')||a.city.localeCompare(b.city,'it');
+        }).slice(0,20).map(p=>({label:[p.name,p.address,[p.postcode,p.city].filter(Boolean).join(' '),p.province,'Italia'].filter(Boolean).join(', ').slice(0,200),venue:p.name,city:p.city,province:p.province,lat:p.lat,lon:p.lon}));render();
+      }).catch(()=>{localFailed=true;render();});
+      const photonTask=(async()=>{
+        const response=await fetch('https://photon.komoot.io/api/?q='+encodeURIComponent(query)+'&limit=10',{signal:current.signal,credentials:'omit',referrerPolicy:'no-referrer'});
         if(!response.ok)throw Error('places_unavailable');
-        const data=await response.json();if(id!==sequence)return;
-        const places=(data.features||[]).map(feature=>{
+        const data=await response.json();
+        remote=(data.features||[]).map(feature=>{
           const p=feature.properties||{},[lon,lat]=feature.geometry?.coordinates||[];
           const address=[p.name,[p.street,p.housenumber].filter(Boolean).join(' '),[p.postcode,p.city||p.town||p.village].filter(Boolean).join(' '),p.state,p.country].filter(Boolean);
           return {label:[...new Set(address)].join(', ').slice(0,200),venue:String(p.name||'').trim().slice(0,160),province:String(p.county||'').trim().slice(0,120),city:String(p.city||p.town||p.village||p.municipality||((p.type==='city'||p.type==='town'||p.type==='village')?p.name:'')||'').trim().slice(0,120),lat,lon};
-        }).filter(p=>p.label&&Number.isFinite(p.lat)&&Number.isFinite(p.lon));
-        results.innerHTML=places.map((p,i)=>`<button type="button" class="btn" data-place-index="${i}">${esc(p.label)}</button>`).join('');
-        status.textContent=places.length?'Scegli l’indirizzo corretto.':'Nessun indirizzo trovato. Prova con città e via.';
-        results.querySelectorAll('[data-place-index]').forEach(button=>button.onclick=()=>{
-          const p=places[Number(button.dataset.placeIndex)];cancel();input.value=p.label;input.dataset.lat=String(p.lat);input.dataset.lon=String(p.lon);input.dataset.city=p.city;input.dataset.venue=p.venue;input.dataset.province=p.province;results.innerHTML='';
-          status.innerHTML=`Indirizzo selezionato · <a href="https://www.openstreetmap.org/?mlat=${p.lat}&mlon=${p.lon}#map=17/${p.lat}/${p.lon}" target="_blank" rel="noopener">Apri mappa</a>`;
-        });
-      } catch(e){if(id===sequence)status.textContent='Ricerca indirizzi non disponibile. Riprova tra poco.';}
-      finally{clearTimeout(timeout);}
+        }).filter(p=>p.label&&Number.isFinite(p.lat)&&Number.isFinite(p.lon)&&Math.abs(p.lat)<=90&&Math.abs(p.lon)<=180);render();
+      })().catch(()=>{photonFailed=true;render();});
+      try{await Promise.all([localTask,photonTask]);loading=false;render();}finally{clearTimeout(timeout);}
     },700);
   };
 }

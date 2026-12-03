@@ -45,3 +45,21 @@ test('actual Worker static routing serves SVG GET/HEAD through ASSETS without a 
  assert.equal(await handler(new Request('https://app.invalid/flags/it.svg',{method:'POST'}),env,runtimeDocumentReader),null);
  assert.equal(seen.length,6);
 });
+
+test('Overture catalogue is deployed with the Worker and only its exact public GET/HEAD paths bypass D1',async()=>{
+ const dir=await mkdtemp(join(tmpdir(),'courtwatch-places-assets-'));
+ try{
+  const built=await prepareRuntimeAssets(dir);
+  const bytes=await readFile(join(built,'places/overture-it.json'));
+  assert.deepEqual(bytes,await readFile(new URL('places/overture-it.json',root)));
+  const data=JSON.parse(bytes);assert.equal(data.version,1);assert.ok(data.places.some(p=>p.name==='Tennis Club Lecco'&&p.city.toUpperCase()==='LECCO'&&p.address.includes('GIOTTO')));
+  assert.ok(bytes.length<20*1024*1024,'catalogue stays within static asset budget');
+  const source=await readFile(new URL('../src/index.js',import.meta.url),'utf8');
+  const start=source.indexOf('async fetch(request,env,ctx){')+'async fetch(request,env,ctx){'.length,end=source.indexOf("if(request.method==='OPTIONS')",start);
+  const handler=new (Object.getPrototypeOf(async()=>{}).constructor)('request','env','runtimeDocumentReader',source.slice(start,end)+'return null;}catch(error){throw error;}');
+  let calls=0;const env={DB:new Proxy({}, {get(){throw Error('catalogue must not query D1')}}),ASSETS:{fetch:async()=>{calls++;return new Response('asset')}}};
+  for(const method of ['GET','HEAD'])for(const path of ['/places/overture-it.json','/places/NOTICE.txt'])assert.equal((await handler(new Request('https://app.invalid'+path,{method}),env,runtimeDocumentReader)).status,200);
+  for(const path of ['/places/private.json','/places/overture-it.json/extra'])assert.equal(await handler(new Request('https://app.invalid'+path),env,runtimeDocumentReader),null);
+  assert.equal(await handler(new Request('https://app.invalid/places/overture-it.json',{method:'POST'}),env,runtimeDocumentReader),null);assert.equal(calls,4);
+ }finally{await rm(dir,{recursive:true,force:true});}
+});
