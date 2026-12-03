@@ -1,15 +1,6 @@
 name: Court Watch ITF Pescara alternate verification
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
-    paths:
-      - 'cloudflare/app-api/lib/opponent-itf-document-history.mjs'
-      - 'cloudflare/app-api/test/opponent-itf-document-history.test.mjs'
-      - 'tools/verify-itf-pescara.mjs'
-      - 'tools/lib/itf-pescara-verification.mjs'
-      - 'tools/tests/itf-pescara-verification.test.mjs'
-      - '.github/workflows/courtwatch-itf-page-audit.yml'
 permissions:
   contents: read
 concurrency:

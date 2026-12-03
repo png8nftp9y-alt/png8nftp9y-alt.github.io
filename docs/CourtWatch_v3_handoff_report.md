@@ -12018,3 +12018,8 @@ Copy run 46985917562 finished successfully: 6,662 immutable versions, 236,913,56
 This stage performs no D1 deletion, migration dispatch, acquisition or remote write during preparation. Remaining work before removing D1 contents: switch ordinary and repair publishers to R2-first verified writes, adapt legacy audit/verification/repair consumers, reconcile newly acquired versions, run authenticated remote app checks and only then prepare a bounded deletion plan. Current D1 copies remain available throughout. Local targeted suite: 73 passed. Full npm app check passed on refreshed main; release guard is required again by the installer before publication. Live deployment and R2 read-path verification remain pending.
 
 ITF discovery 2026-12-03T08:23:11.724Z: 11 newly discovered future tournaments; Meta ordinary only for new IDs; incomplete queue preserved.
+
+
+## 2026-12-03 — Pescara verification manual only
+
+At the user’s request, remove the push trigger from courtwatch-itf-page-audit.yml and retain workflow_dispatch. Preserve the verification job, scripts, offline tests, permissions, credentials, concurrency and artifacts unchanged. Repository search found no other automatic dispatch reference to this workflow. No data acquisition, app behavior, D1/R2 contents or migration state changes. The known R2 binding failure in the manual replay is not repaired by this trigger-only patch. Validate the exact trigger-only diff, existing Pescara/history tests and release guard before publication. No workflow dispatch, rerun or cancellation is performed.
