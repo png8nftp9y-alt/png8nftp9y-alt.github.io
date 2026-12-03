@@ -1,5 +1,5 @@
 import test from 'node:test';import assert from 'node:assert/strict';import fs from 'node:fs';import vm from 'node:vm';
-import {itfAcceptanceRanking} from './itf-acceptance-ranking.mjs';
+import {itfAcceptanceRanking,itfAcceptanceRankingStatus} from './itf-acceptance-ranking.mjs';
 import {playerFromApi} from './itf-common.mjs';
 import {buildItfAcceptanceArchives} from './itf-acceptance-archive.mjs';
 const id='J-J30-JPN-2026-004';
@@ -10,7 +10,7 @@ test('acceptance rank uses the official juniorRanking field, never entry positio
 });
 for(const file of ['discover-itf-acceptance-shard.mjs','retry-itf-acceptance-shard.mjs'])test(file+' preserves boys/girls acceptance rankings through the archived document',()=>{
  const source=fs.readFileSync(new URL(file,import.meta.url),'utf8');const start=source.indexOf('function rows(json) {'),end=source.indexOf('\nasync function ',start);
- const ctx={playerFromApi,itfAcceptanceRanking};vm.createContext(ctx);vm.runInContext(source.slice(start,end),ctx);
+ const ctx={playerFromApi,itfAcceptanceRanking,itfAcceptanceRankingStatus};vm.createContext(ctx);vm.runInContext(source.slice(start,end),ctx);
  const rows=ctx.rows(['Boys','Girls'].map((gender,i)=>({playerTypeDesc:gender,entryClassifications:[{entryClassificationCode:'M',entries:[{positionDisplay:'1',players:[{playerId:'80000000'+i,givenName:'Player',familyName:gender,juniorRanking:i?'766':'469',atpWtaRank:''}]}]}]})));
  assert.deepEqual(Array.from(rows,r=>r.acceptanceRanking),[469,766]);
  const [candidate]=buildItfAcceptanceArchives({participants:Array.from(rows,r=>({...r,competitionId:id}))});assert.deepEqual(candidate.document.entries.map(e=>e.ranking).sort((a,b)=>a-b),[469,766]);
@@ -19,4 +19,27 @@ test('a rank-only change invalidates the participant cache signature',()=>{
  const s=fs.readFileSync(new URL('./merge-itf-acceptance-shards.mjs',import.meta.url),'utf8'),start=s.indexOf('const signature ='),end=s.indexOf('const changed =',start),ctx={};vm.createContext(ctx);vm.runInContext(s.slice(start,end)+'globalThis.signature=signature;',ctx);
  assert.notEqual(ctx.signature([{id:'1',acceptancePosition:1}]),ctx.signature([{id:'1',acceptancePosition:1,acceptanceRanking:469}]));
  assert.notEqual(ctx.signature([{id:'1',acceptanceRanking:469}]),ctx.signature([{id:'1',acceptanceRanking:470}]));
+});
+
+test('only explicit unranked evidence is N/R; absent or invalid ranking stays unavailable',()=>{
+ for(const value of ['N/R','NR','unranked','Not Ranked',' n / r '])assert.equal(itfAcceptanceRankingStatus({juniorRanking:value}),'unranked');
+ for(const value of [undefined,null,'',0,'0','-',false,-1,1.5,'unknown','<script>'])assert.equal(itfAcceptanceRankingStatus({juniorRanking:value}),'unavailable');
+ assert.equal(itfAcceptanceRankingStatus({}),'unavailable');
+ assert.equal(itfAcceptanceRankingStatus({acceptanceRankingStatus:'unranked'}),'unranked');
+ assert.equal(itfAcceptanceRankingStatus({acceptanceRanking:50,acceptanceRankingStatus:'unranked'}),'ranked');
+});
+for(const file of ['discover-itf-acceptance-shard.mjs','retry-itf-acceptance-shard.mjs'])test(file+' keeps ranked, explicitly unranked and unavailable entries distinct end to end',async()=>{
+ const source=fs.readFileSync(new URL(file,import.meta.url),'utf8'),start=source.indexOf('function rows(json) {'),end=source.indexOf('\nasync function ',start);
+ const ctx={playerFromApi,itfAcceptanceRanking,itfAcceptanceRankingStatus};vm.createContext(ctx);vm.runInContext(source.slice(start,end),ctx);
+ const players=[{playerId:'800000001',givenName:'Ranked',familyName:'Player',juniorRanking:'469'},{playerId:'800000002',givenName:'Unranked',familyName:'Player',juniorRanking:'N/R'},{playerId:'800000003',givenName:'Unknown',familyName:'Player'},{playerId:'800000004',givenName:'Empty',familyName:'Player',juniorRanking:''}];
+ const participants=Array.from(ctx.rows([{playerTypeDesc:'Girls',entryClassifications:[{entryClassificationCode:'M',entries:players.map((p,i)=>({positionDisplay:String(i+1),players:[p]}))}]}]),r=>({...r,competitionId:id}));
+ assert.deepEqual(participants.map(p=>p.acceptanceRankingStatus),['ranked','unranked','unavailable','unavailable']);
+ const [{document}]=buildItfAcceptanceArchives({participants});
+ assert.equal(document.entries.find(e=>e.name==='Unranked Player').rankingStatus,'unranked');
+ const {acceptanceListHtml}=await import('../../cloudflare/app-api/lib/itf-acceptance-list.mjs');const html=acceptanceListHtml(document,'girls');
+ for(const [name,rank] of [['Ranked','469'],['Unranked','N/R'],['Unknown',''],['Empty','']])assert.ok(html.includes(`<td>${name} Player</td><td>—</td><td>${rank}</td>`));
+});
+test('unranked-only changes invalidate the participant cache signature',()=>{
+ const s=fs.readFileSync(new URL('./merge-itf-acceptance-shards.mjs',import.meta.url),'utf8'),start=s.indexOf('const signature ='),end=s.indexOf('const changed =',start),ctx={};vm.createContext(ctx);vm.runInContext(s.slice(start,end)+'globalThis.signature=signature;',ctx);
+ assert.notEqual(ctx.signature([{id:'1',acceptanceRanking:null}]),ctx.signature([{id:'1',acceptanceRanking:null,acceptanceRankingStatus:'unranked'}]));
 });

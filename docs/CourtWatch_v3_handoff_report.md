@@ -12052,3 +12052,12 @@ Next explicit migration operation: start a NEW manual courtwatch-itf-draw-r2-arc
 ## Giacomo Rizzi TCL: anno confermato dal proprietario — 2026-12-03
 Inserito 2012 per l’identità cw-8266edf2e6327c38998ff1ca08f53b9d, profilo FITP tessera 9067755267, unico caso mancante nel file esportato del 3 dicembre. Fonte esplicita user_confirmed; nessuna attribuzione a una fonte federale che non espone l’anno. Si usa il percorso esistente apply-reviewed-player-birth, con verifica dell’ID, del profilo e del nome, blocco conflitti e lettura di conferma; identici replay senza scritture. Nessuna modifica ad altre anagrafiche, tornei o ranking.
 Aggiornato il conteggio atteso del test da 24 a 25 giocatori senza cambiare i controlli su anno, identità o conflitti. Verifiche: test esistenti di applicazione anni revisionati e arricchimento anagrafico; git diff --check. La presenza in D1 va confermata dal normale workflow observed player birth years avviato dal push; nessun avvio manuale o modifica dello stato dei workflow.
+
+
+## 2026-12-03 — Acceptance ITF: N/R solo per assenza esplicita di ranking
+
+Richiesta: distinguere un giocatore senza classifica da un ranking non disponibile nella acceptance list ITF. Il parser conserva acceptanceRankingStatus da indicazioni esplicite N/R, NR, Unranked o Not Ranked; il numero positivo prevale. Valori mancanti, vuoti, null, zero, trattini e dati malformati non certificano assenza e rimangono non disponibili. Acquisizione ordinaria e retry propagano lo stato; la firma del cache rileva anche cambiamenti del solo stato. L’archivio aggiunge rankingStatus: unranked solo per assenza certificata e il renderer mostra N/R esclusivamente in quel caso, senza lookup della classifica settimanale corrente.
+
+Verifica: 24 test superati su parser, due percorsi di acquisizione, firme, archivio e pagina HTML, inclusi casi numerico/senza ranking/non disponibile e compatibilità documenti precedenti. Report incluso nello stesso commit; release guard eseguito prima del push dall’installer.
+
+Limiti: i precedenti null non vengono reinterpretati; lo stato sarà disponibile alla successiva acquisizione della lista e pubblicazione archivio. Nessuna classifica corrente viene usata per dedurre retroattivamente il ranking della lista.

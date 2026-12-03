@@ -208,6 +208,7 @@ const signature = (rows) =>
         code: p.acceptanceCode || "",
         position: p.acceptancePosition ?? null,
         acceptanceRanking: p.acceptanceRanking ?? p.singlesRank ?? null,
+        acceptanceRankingStatus: p.acceptanceRankingStatus || "unavailable",
         status: p.entryStatus || "",
         gender: p.gender || "",
       }))

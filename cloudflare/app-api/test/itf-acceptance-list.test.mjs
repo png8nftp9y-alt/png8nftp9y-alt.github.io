@@ -73,3 +73,10 @@ test('unavailable ranking renders an empty cell, without a dash or absent-rank l
  assert.match(html,/<td>Ranked Player<\/td><td>ITA<\/td><td>469<\/td>/);
  assert.doesNotMatch(html,/—|No ranking|non classificato/);
 });
+
+test('N/R is restricted to certified unranked entries; old nulls and unavailable values remain blank',async()=>{
+ const entries=[{name:'Certified',ranking:null,rankingStatus:'unranked'},{name:'Unavailable',ranking:null,rankingStatus:'unavailable'},{name:'Legacy',ranking:null},{name:'Still ranked',ranking:100,rankingStatus:'unranked'}].map(e=>({...e,gender:'Girls',section:'MD',position:1}));
+ const html=await(await itfAcceptanceListResponse({get:async()=>({json:async()=>({...document,entries})})},id,'girls')).text();
+ for(const [name,rank] of [['Certified','N/R'],['Unavailable',''],['Legacy',''],['Still ranked','100']])assert.ok(html.includes(`<td>${name}</td><td>—</td><td>${rank}</td>`));
+ assert.equal((html.match(/<td>N\/R<\/td>/g)||[]).length,1);
+});

@@ -1,4 +1,4 @@
-import {itfAcceptanceRanking} from "./itf-acceptance-ranking.mjs";
+import {itfAcceptanceRanking,itfAcceptanceRankingStatus} from "./itf-acceptance-ranking.mjs";
 import { gzipSync } from "node:zlib";
 import fs from "node:fs/promises";
 import {
@@ -88,6 +88,7 @@ function rows(json) {
             out.push({
               ...p,
               acceptanceRanking: itfAcceptanceRanking(rawPlayer),
+              acceptanceRankingStatus: itfAcceptanceRankingStatus(rawPlayer),
               singlesRank: itfAcceptanceRanking(rawPlayer),
               country: p.nationalityCode,
               worldTennisId: p.id,
