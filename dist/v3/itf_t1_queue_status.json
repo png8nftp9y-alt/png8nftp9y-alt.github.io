@@ -1,6 +1,6 @@
 {
   "version": 5,
-  "generatedAt": "2026-12-04T16:55:51.081Z",
+  "generatedAt": "2026-12-04T17:06:35.812Z",
   "today": "2026-12-04",
   "windowEnd": "2026-12-07",
   "criterion": "Artefatto acquisito e non vuoto, senza controllo righe/BYE; tutti i gironi RR dichiarati acquisiti; singolare main draw KO escluso nella stessa famiglia RR.",
@@ -11,17 +11,17 @@
     "complete": 1050,
     "cancelledNoDraws": 19,
     "resolved": 1069,
-    "missingDrawsTournaments": 1,
-    "unverifiable": 197,
-    "declaredDraws": 6032,
-    "acquiredDraws": 6027,
-    "missingDraws": 5,
-    "actionableUnverifiable": 7,
+    "missingDrawsTournaments": 2,
+    "unverifiable": 196,
+    "declaredDraws": 6038,
+    "acquiredDraws": 6029,
+    "missingDraws": 9,
+    "actionableUnverifiable": 6,
     "futureUnverifiable": 190,
     "ordinary": {
       "total": 8,
-      "missingDraws": 5,
-      "inventoryRequired": 7
+      "missingDraws": 9,
+      "inventoryRequired": 6
     },
     "extraordinaryA": {
       "total": 0,
@@ -51,15 +51,64 @@
         "tournamentName": "J100 Aizkraukle",
         "startDate": "2026-12-07",
         "endDate": "2026-12-12",
-        "status": "inventory_empty",
-        "inventoryError": "empty_inventory",
-        "knownDraws": null,
-        "acquiredDraws": null,
-        "missingDraws": null,
-        "missingEvents": [],
+        "status": "missing",
+        "inventoryError": null,
+        "knownDraws": 6,
+        "acquiredDraws": 2,
+        "missingDraws": 4,
+        "missingEvents": [
+          {
+            "event": "B-S-M-KO",
+            "family": "B-S-M",
+            "structure": "KO",
+            "acquired": false,
+            "reasonCode": "draw_without_players",
+            "detail": "tabellone restituito senza giocatori; acquisizione non completata",
+            "lastError": "draw_not_published_or_incomplete",
+            "lastAttemptAt": "2026-12-04T17:02:11.797Z",
+            "rowParity": null,
+            "sources": []
+          },
+          {
+            "event": "B-D-M-KO",
+            "family": "B-D-M",
+            "structure": "KO",
+            "acquired": false,
+            "reasonCode": "draw_without_players",
+            "detail": "tabellone restituito senza giocatori; acquisizione non completata",
+            "lastError": "draw_not_published_or_incomplete",
+            "lastAttemptAt": "2026-12-04T17:02:11.797Z",
+            "rowParity": null,
+            "sources": []
+          },
+          {
+            "event": "G-S-M-KO",
+            "family": "G-S-M",
+            "structure": "KO",
+            "acquired": false,
+            "reasonCode": "draw_without_players",
+            "detail": "tabellone restituito senza giocatori; acquisizione non completata",
+            "lastError": "draw_not_published_or_incomplete",
+            "lastAttemptAt": "2026-12-04T17:02:11.797Z",
+            "rowParity": null,
+            "sources": []
+          },
+          {
+            "event": "G-D-M-KO",
+            "family": "G-D-M",
+            "structure": "KO",
+            "acquired": false,
+            "reasonCode": "incapsula_blocked",
+            "detail": "richiesta bloccata da Incapsula",
+            "lastError": "GetDrawsheet_incapsula_challenge",
+            "lastAttemptAt": "2026-12-04T17:02:11.797Z",
+            "rowParity": null,
+            "sources": []
+          }
+        ],
         "resolvedEvents": [],
-        "needsInventory": true,
-        "checkedAt": "2026-12-04T16:45:58.612Z",
+        "needsInventory": false,
+        "checkedAt": "2026-12-04T17:02:11.797Z",
         "eligibleFrom": "2026-12-06"
       },
       {
@@ -75,7 +124,7 @@
         "missingEvents": [],
         "resolvedEvents": [],
         "needsInventory": true,
-        "checkedAt": "2026-12-04T16:46:03.257Z",
+        "checkedAt": "2026-12-04T17:00:57.981Z",
         "eligibleFrom": "2026-12-06"
       },
       {
@@ -91,7 +140,7 @@
         "missingEvents": [],
         "resolvedEvents": [],
         "needsInventory": true,
-        "checkedAt": "2026-12-04T16:46:23.526Z",
+        "checkedAt": "2026-12-04T17:00:57.830Z",
         "eligibleFrom": "2026-12-06"
       },
       {
@@ -107,7 +156,7 @@
         "missingEvents": [],
         "resolvedEvents": [],
         "needsInventory": true,
-        "checkedAt": "2026-12-04T16:46:00.727Z",
+        "checkedAt": "2026-12-04T17:01:01.958Z",
         "eligibleFrom": "2026-12-06"
       },
       {
@@ -123,7 +172,7 @@
         "missingEvents": [],
         "resolvedEvents": [],
         "needsInventory": true,
-        "checkedAt": "2026-12-04T16:46:03.464Z",
+        "checkedAt": "2026-12-04T17:00:58.569Z",
         "eligibleFrom": "2026-12-06"
       },
       {
@@ -145,7 +194,7 @@
             "reasonCode": "draw_without_players",
             "detail": "tabellone restituito senza giocatori; acquisizione non completata",
             "lastError": "draw_not_published_or_incomplete",
-            "lastAttemptAt": "2026-12-04T16:49:58.470Z",
+            "lastAttemptAt": "2026-12-04T17:02:13.052Z",
             "rowParity": null,
             "sources": []
           },
@@ -157,7 +206,7 @@
             "reasonCode": "draw_without_players",
             "detail": "tabellone restituito senza giocatori; acquisizione non completata",
             "lastError": "draw_not_published_or_incomplete",
-            "lastAttemptAt": "2026-12-04T16:49:58.470Z",
+            "lastAttemptAt": "2026-12-04T17:02:13.052Z",
             "rowParity": null,
             "sources": []
           },
@@ -169,7 +218,7 @@
             "reasonCode": "draw_without_players",
             "detail": "tabellone restituito senza giocatori; acquisizione non completata",
             "lastError": "draw_not_published_or_incomplete",
-            "lastAttemptAt": "2026-12-04T16:49:58.470Z",
+            "lastAttemptAt": "2026-12-04T17:02:13.052Z",
             "rowParity": null,
             "sources": []
           },
@@ -181,7 +230,7 @@
             "reasonCode": "draw_without_players",
             "detail": "tabellone restituito senza giocatori; acquisizione non completata",
             "lastError": "draw_not_published_or_incomplete",
-            "lastAttemptAt": "2026-12-04T16:49:58.470Z",
+            "lastAttemptAt": "2026-12-04T17:02:13.052Z",
             "rowParity": null,
             "sources": []
           },
@@ -193,14 +242,14 @@
             "reasonCode": "draw_without_players",
             "detail": "tabellone restituito senza giocatori; acquisizione non completata",
             "lastError": "draw_not_published_or_incomplete",
-            "lastAttemptAt": "2026-12-04T16:49:58.470Z",
+            "lastAttemptAt": "2026-12-04T17:02:13.052Z",
             "rowParity": null,
             "sources": []
           }
         ],
         "resolvedEvents": [],
         "needsInventory": false,
-        "checkedAt": "2026-12-04T16:49:58.470Z",
+        "checkedAt": "2026-12-04T17:02:13.052Z",
         "eligibleFrom": "2026-12-06"
       },
       {
@@ -216,7 +265,7 @@
         "missingEvents": [],
         "resolvedEvents": [],
         "needsInventory": true,
-        "checkedAt": "2026-12-04T16:45:59.421Z",
+        "checkedAt": "2026-12-04T17:00:57.544Z",
         "eligibleFrom": "2026-12-06"
       },
       {
@@ -232,19 +281,20 @@
         "missingEvents": [],
         "resolvedEvents": [],
         "needsInventory": true,
-        "checkedAt": "2026-12-04T16:45:58.651Z",
+        "checkedAt": "2026-12-04T17:00:59.208Z",
         "eligibleFrom": "2026-12-06"
       }
     ],
     "total": 8,
-    "missingDraws": 5,
-    "acquiredDraws": 1,
+    "missingDraws": 9,
+    "acquiredDraws": 3,
     "missingByReason": {
-      "draw_without_players": 5
+      "draw_without_players": 8,
+      "incapsula_blocked": 1
     },
     "byStatus": {
-      "inventory_empty": 7,
-      "missing": 1
+      "missing": 2,
+      "inventory_empty": 6
     }
   },
   "extraordinary": {
@@ -3307,9 +3357,9 @@
     }
   },
   "audit": {
-    "urgentUnverifiable": 7,
+    "urgentUnverifiable": 6,
     "concludedUnverifiable": 0,
-    "actionableUnverifiable": 7,
+    "actionableUnverifiable": 6,
     "futureUnverifiable": 190,
     "blocked": 0
   }
