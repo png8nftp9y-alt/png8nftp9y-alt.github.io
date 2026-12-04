@@ -1,0 +1,105 @@
+name: Court Watch ITF R2 verified duplicate removal
+# D1_WRITE_POLICY: incremental. Manual, exact immutable ITF contents only.
+on:
+  workflow_dispatch:
+    inputs:
+      action:
+        description: verify prepares a read-only plan; remove verifies then removes D1 duplicates
+        type: choice
+        options: [verify, remove]
+        default: verify
+permissions:
+  contents: read
+concurrency:
+  group: courtwatch-itf-r2-prune
+  cancel-in-progress: false
+  queue: single
+env:
+  CLOUDFLARE_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+  CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+  R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+  R2_BUCKET: ${{ secrets.R2_BUCKET }}
+  R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+  R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+jobs:
+  prepare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@v4
+        with: {ref: main, fetch-depth: 1}
+      - name: Pin reviewed code for following jobs
+        run: git rev-parse HEAD > itf-r2-code-sha.txt
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - name: Test exact deletion guards and application readers
+        run: node --test cloudflare/app-api/test/itf-draw-r2-prune.test.mjs cloudflare/app-api/test/itf-draw-document-reader.test.mjs cloudflare/app-api/test/verify-itf-r2-readiness.test.mjs
+      - name: Compare exact D1 chunks with verified R2 contents without modifying either store
+        env: {ITF_PRUNE_ACTION: prepare}
+        run: node cloudflare/app-api/scripts/prune-itf-draw-documents-r2.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: itf-r2-prune-plan
+          path: |
+            itf-r2-prune-plan.json
+            itf-r2-prune-report.json
+            itf-r2-code-sha.txt
+          if-no-files-found: warn
+          retention-days: 30
+  remove:
+    if: inputs.action == 'remove'
+    needs: prepare
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+    concurrency:
+      group: courtwatch-d1-writes
+      cancel-in-progress: false
+      queue: max
+    steps:
+      - uses: actions/download-artifact@v4
+        with: {name: itf-r2-prune-plan, path: proof}
+      - name: Read pinned revision
+        id: revision
+        run: echo "sha=$(cat proof/itf-r2-code-sha.txt)" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        with: {ref: '${{ steps.revision.outputs.sha }}', path: repo, fetch-depth: 1}
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - name: Remove exact versions only after fresh R2 verification
+        working-directory: repo
+        env: {ITF_PRUNE_ACTION: remove}
+        run: |
+          cp ../proof/itf-r2-prune-plan.json .
+          node cloudflare/app-api/scripts/prune-itf-draw-documents-r2.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: itf-r2-prune-removal
+          path: repo/itf-r2-prune-report.json
+          if-no-files-found: warn
+          retention-days: 30
+  verify-after-removal:
+    needs: [prepare, remove]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+    steps:
+      - uses: actions/download-artifact@v4
+        with: {name: itf-r2-prune-plan, path: proof}
+      - name: Read pinned revision
+        id: revision
+        run: echo "sha=$(cat proof/itf-r2-code-sha.txt)" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        with: {ref: '${{ steps.revision.outputs.sha }}', path: repo, fetch-depth: 1}
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - name: Recheck all application document reads with D1 content forbidden
+        working-directory: repo
+        run: node cloudflare/app-api/scripts/verify-itf-r2-readiness.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: itf-r2-readiness-after-removal
+          path: repo/itf-r2-readiness.json
+          if-no-files-found: warn
+          retention-days: 30
