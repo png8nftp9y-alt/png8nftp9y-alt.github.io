@@ -20,7 +20,7 @@ export function buildItfAcceptanceArchives(cache){
    return {id:/^800\d{6}$/.test(id)?id:'',name:clean(p.name||p.playerName),nationality:clean(p.nationalityCode||p.country),
     gender:clean(p.gender||p.playerTypeCode),section:withdrawn?'W':clean(p.acceptanceCode).toUpperCase()||'OTHER',
     position:Number.isInteger(position)&&position>0?position:null,ranking:Number.isInteger(rank)&&rank>0?rank:null,
-    ...(itfAcceptanceRankingStatus(p)==='unranked'?{rankingStatus:'unranked'}:{})};
+    ...(['unranked','error'].includes(itfAcceptanceRankingStatus(p))?{rankingStatus:itfAcceptanceRankingStatus(p)}:{})};
   }).sort((a,b)=>JSON.stringify(a).localeCompare(JSON.stringify(b)));
   const document={version:1,circuit:'itf',competitionId,name:clean(rows[0].tournamentName)||competitionId,
    acquiredAt:dates.length===1&&rows.every(p=>timestamp(p.observedAt))?dates[0]:null,

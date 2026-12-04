@@ -7,13 +7,15 @@ export function itfAcceptanceRanking(player={}){
  return null;
 }
 
-// Only explicit source evidence certifies an unranked acceptance entry.
-// Missing, empty, zero and malformed values are unavailable, never inferred N/R.
+// Keep historical missing data separate from source unranked and retrieval errors.
 export function itfAcceptanceRankingStatus(player={}){
  if(itfAcceptanceRanking(player)!==null)return 'ranked';
- if(player.acceptanceRankingStatus==='unranked')return 'unranked';
- for(const value of [player.juniorRanking,player.acceptanceRanking,player.singlesRank,player.rank]){
-  if(typeof value==='string'&&/^(?:N\s*\/\s*R|NR|UNRANKED|NOT RANKED)$/i.test(value.trim()))return 'unranked';
- }
+ if(['unranked','error','unavailable'].includes(player.acceptanceRankingStatus))return player.acceptanceRankingStatus;
+ const values=[player.juniorRanking,player.acceptanceRanking,player.singlesRank,player.rank];
+ const present=values.filter(v=>v!==undefined&&v!==null&&String(v).trim()!=='');
+ if(present.some(v=>typeof v==='string'&&/^(?:N\s*\/\s*A|ERROR|FAILED)$/i.test(v.trim())))return 'error';
+ if(present.some(v=>typeof v==='string'&&/^(?:N\s*\/\s*R|NR|UNRANKED|NOT RANKED|[-–—])$/i.test(v.trim())))return 'unranked';
+ // A nonempty value that cannot be parsed is a ranking acquisition error.
+ if(present.some(v=>v!==0&&v!=='0'))return 'error';
  return 'unavailable';
 }
