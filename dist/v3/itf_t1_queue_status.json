@@ -1,6 +1,6 @@
 {
   "version": 5,
-  "generatedAt": "2026-12-04T06:56:29.687Z",
+  "generatedAt": "2026-12-04T07:05:31.009Z",
   "today": "2026-12-04",
   "windowEnd": "2026-12-07",
   "criterion": "Artefatto acquisito e non vuoto, senza controllo righe/BYE; tutti i gironi RR dichiarati acquisiti; singolare main draw KO escluso nella stessa famiglia RR.",
@@ -8,19 +8,19 @@
   "activation": "prepared_only",
   "coverage": {
     "catalogChecked": 1267,
-    "complete": 1049,
+    "complete": 1050,
     "cancelledNoDraws": 19,
-    "resolved": 1068,
-    "missingDrawsTournaments": 1,
+    "resolved": 1069,
+    "missingDrawsTournaments": 0,
     "unverifiable": 198,
     "declaredDraws": 6026,
-    "acquiredDraws": 6025,
-    "missingDraws": 1,
+    "acquiredDraws": 6026,
+    "missingDraws": 0,
     "actionableUnverifiable": 8,
     "futureUnverifiable": 190,
     "ordinary": {
-      "total": 9,
-      "missingDraws": 1,
+      "total": 8,
+      "missingDraws": 0,
       "inventoryRequired": 8
     },
     "extraordinaryA": {
@@ -47,48 +47,19 @@
   "ordinary": {
     "tournaments": [
       {
-        "competitionId": "J-J30-JPN-2026-004",
-        "tournamentName": "J30 Matsuyama",
-        "startDate": "2026-12-01",
-        "endDate": "2026-12-06",
-        "status": "missing",
-        "inventoryError": null,
-        "knownDraws": 6,
-        "acquiredDraws": 5,
-        "missingDraws": 1,
-        "missingEvents": [
-          {
-            "event": "B-S-M-KO",
-            "family": "B-S-M",
-            "structure": "KO",
-            "acquired": false,
-            "reasonCode": "draw_without_players",
-            "detail": "tabellone restituito senza giocatori; acquisizione non completata",
-            "lastError": "draw_not_published_or_incomplete",
-            "lastAttemptAt": "2026-12-04T06:46:41.969Z",
-            "rowParity": null,
-            "sources": []
-          }
-        ],
-        "resolvedEvents": [],
-        "needsInventory": false,
-        "checkedAt": "2026-12-04T06:46:41.969Z",
-        "eligibleFrom": "2026-11-30"
-      },
-      {
         "competitionId": "J-J100-LAT-2026-004",
         "tournamentName": "J100 Aizkraukle",
         "startDate": "2026-12-07",
         "endDate": "2026-12-12",
-        "status": "inventory_empty",
-        "inventoryError": "empty_inventory",
+        "status": "inventory_required",
+        "inventoryError": "GetEventFilters_incapsula_challenge",
         "knownDraws": null,
         "acquiredDraws": null,
         "missingDraws": null,
         "missingEvents": [],
         "resolvedEvents": [],
         "needsInventory": true,
-        "checkedAt": "2026-12-04T06:45:48.203Z",
+        "checkedAt": "2026-12-04T07:00:53.644Z",
         "eligibleFrom": "2026-12-06"
       },
       {
@@ -104,7 +75,7 @@
         "missingEvents": [],
         "resolvedEvents": [],
         "needsInventory": true,
-        "checkedAt": "2026-12-04T06:45:47.696Z",
+        "checkedAt": "2026-12-04T07:00:48.751Z",
         "eligibleFrom": "2026-12-06"
       },
       {
@@ -120,7 +91,7 @@
         "missingEvents": [],
         "resolvedEvents": [],
         "needsInventory": true,
-        "checkedAt": "2026-12-04T06:45:46.226Z",
+        "checkedAt": "2026-12-04T07:00:44.849Z",
         "eligibleFrom": "2026-12-06"
       },
       {
@@ -136,7 +107,7 @@
         "missingEvents": [],
         "resolvedEvents": [],
         "needsInventory": true,
-        "checkedAt": "2026-12-04T06:45:50.836Z",
+        "checkedAt": "2026-12-04T07:00:51.936Z",
         "eligibleFrom": "2026-12-06"
       },
       {
@@ -152,7 +123,7 @@
         "missingEvents": [],
         "resolvedEvents": [],
         "needsInventory": true,
-        "checkedAt": "2026-12-04T06:45:49.189Z",
+        "checkedAt": "2026-12-04T07:00:44.762Z",
         "eligibleFrom": "2026-12-06"
       },
       {
@@ -160,15 +131,15 @@
         "tournamentName": "J30 Saint-Denis-de-la Reunion",
         "startDate": "2026-12-07",
         "endDate": "2026-12-12",
-        "status": "inventory_empty",
-        "inventoryError": "empty_inventory",
+        "status": "inventory_required",
+        "inventoryError": "GetEventFilters_incapsula_challenge",
         "knownDraws": null,
         "acquiredDraws": null,
         "missingDraws": null,
         "missingEvents": [],
         "resolvedEvents": [],
         "needsInventory": true,
-        "checkedAt": "2026-12-04T06:45:51.946Z",
+        "checkedAt": "2026-12-04T07:01:00.444Z",
         "eligibleFrom": "2026-12-06"
       },
       {
@@ -184,7 +155,7 @@
         "missingEvents": [],
         "resolvedEvents": [],
         "needsInventory": true,
-        "checkedAt": "2026-12-04T06:45:49.957Z",
+        "checkedAt": "2026-12-04T07:00:44.332Z",
         "eligibleFrom": "2026-12-06"
       },
       {
@@ -204,15 +175,13 @@
         "eligibleFrom": "2026-12-06"
       }
     ],
-    "total": 9,
-    "missingDraws": 1,
-    "acquiredDraws": 5,
-    "missingByReason": {
-      "draw_without_players": 1
-    },
+    "total": 8,
+    "missingDraws": 0,
+    "acquiredDraws": 0,
+    "missingByReason": {},
     "byStatus": {
-      "missing": 1,
-      "inventory_empty": 8
+      "inventory_required": 2,
+      "inventory_empty": 6
     }
   },
   "extraordinary": {
