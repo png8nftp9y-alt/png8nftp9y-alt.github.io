@@ -12090,3 +12090,5 @@ Validation: exact-SQL SQLite integration tests use the real document migrations 
 
 ## 2026-12-04 — Acceptance ITF: quattro stati ranking
 Richiesta: numero per ranking acquisito, cella vuota per dato non acquisito (inclusi archivi storici), - per giocatore senza ranking, N/A per errore di acquisizione della classifica. Parser: separazione unranked/error/unavailable, riconoscimento N/A ed errori di formato; un ranking valido prevale. Archivio: conserva anche rankingStatus error. Renderer: applica i quattro stati senza reinterpretare i vecchi null. Verifica: 28 test superati su parser, acquisizione ordinaria e retry, archivio, HTML e compatibilita storica. Nessun lookup della classifica attuale. I nuovi errori vengono conservati alla successiva acquisizione; vecchi null privi di evidenza restano vuoti.
+
+ITF Meta extraordinary 2026-12-05T14:28:14.666Z: attempted 1, acquired 0, ordinary 0, extraordinary 1. Partial metadata preserved; official D1 sync follows.
