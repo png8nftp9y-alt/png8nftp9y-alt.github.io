@@ -1,7 +1,7 @@
 {
-  "version": 7,
-  "generatedAt": "2026-12-05T01:31:40.772Z",
-  "status": "itf_draw_target_database_complete",
+  "version": 6,
+  "generatedAt": "2026-12-05T01:37:55.243Z",
+  "status": "itf_live_state_database_complete",
   "rule": "Retain official acceptance; inspect draws only for monitored players found in acceptance; withdrawn removes immediately.",
   "targetCount": 10,
   "targets": {
@@ -1078602,7 +1078602,7 @@
       "startDate": "2026-12-07",
       "endDate": "2026-12-12",
       "decision": "pending",
-      "checkedAt": "2026-12-05T01:24:11.525Z",
+      "checkedAt": "2026-12-05T01:37:51.546Z",
       "playersFound": 0,
       "declaredSections": 6,
       "acquiredSections": 2,
@@ -1078727,8 +1078727,8 @@
             {
               "event": "B-S-M-KO",
               "players": 0,
-              "error": "GetDrawsheet_incapsula_challenge",
-              "failureType": "technical_error",
+              "error": "draw_not_published_or_incomplete",
+              "failureType": "not_published_or_incomplete",
               "resolved": false
             }
           ]
@@ -1078753,8 +1078753,8 @@
             {
               "event": "B-D-M-KO",
               "players": 0,
-              "error": "GetDrawsheet_incapsula_challenge",
-              "failureType": "technical_error",
+              "error": "draw_not_published_or_incomplete",
+              "failureType": "not_published_or_incomplete",
               "resolved": false
             }
           ]
@@ -1078766,8 +1078766,8 @@
             {
               "event": "G-S-M-KO",
               "players": 0,
-              "error": "GetDrawsheet_incapsula_challenge",
-              "failureType": "technical_error",
+              "error": "draw_not_published_or_incomplete",
+              "failureType": "not_published_or_incomplete",
               "resolved": false
             }
           ]
@@ -1078792,14 +1078792,14 @@
             {
               "event": "G-D-M-KO",
               "players": 0,
-              "error": "GetDrawsheet_incapsula_challenge",
-              "failureType": "technical_error",
+              "error": "draw_not_published_or_incomplete",
+              "failureType": "not_published_or_incomplete",
               "resolved": false
             }
           ]
         }
       ],
-      "eventFailure": "GetDrawsheet_incapsula_challenge | GetDrawsheet_incapsula_challenge | GetDrawsheet_incapsula_challenge | GetDrawsheet_incapsula_challenge",
+      "eventFailure": null,
       "eventCache": {
         "B-S-Q-KO": {
           "family": "B-S-Q",
@@ -1079167,7 +1079167,7 @@
       "startDate": "2026-12-07",
       "endDate": "2026-12-12",
       "decision": "pending",
-      "checkedAt": "2026-12-05T01:24:12.284Z",
+      "checkedAt": "2026-12-05T01:37:52.074Z",
       "playersFound": 0,
       "declaredSections": 0,
       "acquiredSections": 0,
@@ -1079185,7 +1079185,7 @@
       "startDate": "2026-12-07",
       "endDate": "2026-12-13",
       "decision": "pending",
-      "checkedAt": "2026-12-05T01:24:12.686Z",
+      "checkedAt": "2026-12-05T01:37:52.601Z",
       "playersFound": 0,
       "declaredSections": 0,
       "acquiredSections": 0,
@@ -1079194,7 +1079194,7 @@
       "missingSections": 0,
       "eventInventory": [],
       "families": [],
-      "eventFailure": "GetEventFilters_incapsula_challenge",
+      "eventFailure": null,
       "eventCache": {}
     },
     "J-J30-NCA-2026-001": {
@@ -1079203,7 +1079203,7 @@
       "startDate": "2026-12-07",
       "endDate": "2026-12-12",
       "decision": "pending",
-      "checkedAt": "2026-12-05T01:24:13.080Z",
+      "checkedAt": "2026-12-05T01:37:53.122Z",
       "playersFound": 0,
       "declaredSections": 0,
       "acquiredSections": 0,
@@ -1079221,7 +1079221,7 @@
       "startDate": "2026-12-07",
       "endDate": "2026-12-12",
       "decision": "pending",
-      "checkedAt": "2026-12-05T01:24:13.483Z",
+      "checkedAt": "2026-12-05T01:37:53.641Z",
       "playersFound": 0,
       "declaredSections": 0,
       "acquiredSections": 0,
@@ -1079239,7 +1079239,7 @@
       "startDate": "2026-12-07",
       "endDate": "2026-12-12",
       "decision": "pending",
-      "checkedAt": "2026-12-05T01:24:13.878Z",
+      "checkedAt": "2026-12-05T01:37:54.197Z",
       "playersFound": 0,
       "declaredSections": 6,
       "acquiredSections": 1,
@@ -1079640,17 +1079640,1514 @@
       "startDate": "2026-12-07",
       "endDate": "2026-12-13",
       "decision": "pending",
-      "checkedAt": "2026-12-05T01:24:14.287Z",
+      "checkedAt": "2026-12-05T01:37:54.720Z",
       "playersFound": 0,
-      "declaredSections": 0,
-      "acquiredSections": 0,
+      "declaredSections": 6,
+      "acquiredSections": 2,
       "unusedAlternativeSections": 0,
-      "resolvedSections": 0,
-      "missingSections": 0,
-      "eventInventory": [],
-      "families": [],
-      "eventFailure": null,
-      "eventCache": {}
+      "resolvedSections": 2,
+      "missingSections": 4,
+      "eventInventory": [
+        {
+          "event": "B-S-M-KO",
+          "family": "B-S-M",
+          "combo": {
+            "competitionId": "J-J500-USA-2026-001",
+            "event": "B-S-M-KO",
+            "tournamentId": 1100205284,
+            "tourType": "N",
+            "weekNumber": 0,
+            "playerTypeCode": "B",
+            "matchTypeCode": "S",
+            "eventClassificationCode": "M",
+            "drawsheetStructureCode": "KO",
+            "sourceUrl": "https://www.itftennis.com/en/tournament/j500-fort-lauderdale/usa/2026/j-j500-usa-2026-001/",
+            "family": "B-S-M",
+            "structure": "KO"
+          }
+        },
+        {
+          "event": "B-S-Q-KO",
+          "family": "B-S-Q",
+          "combo": {
+            "competitionId": "J-J500-USA-2026-001",
+            "event": "B-S-Q-KO",
+            "tournamentId": 1100205284,
+            "tourType": "N",
+            "weekNumber": 0,
+            "playerTypeCode": "B",
+            "matchTypeCode": "S",
+            "eventClassificationCode": "Q",
+            "drawsheetStructureCode": "KO",
+            "sourceUrl": "https://www.itftennis.com/en/tournament/j500-fort-lauderdale/usa/2026/j-j500-usa-2026-001/",
+            "family": "B-S-Q",
+            "structure": "KO"
+          }
+        },
+        {
+          "event": "B-D-M-KO",
+          "family": "B-D-M",
+          "combo": {
+            "competitionId": "J-J500-USA-2026-001",
+            "event": "B-D-M-KO",
+            "tournamentId": 1100205284,
+            "tourType": "N",
+            "weekNumber": 0,
+            "playerTypeCode": "B",
+            "matchTypeCode": "D",
+            "eventClassificationCode": "M",
+            "drawsheetStructureCode": "KO",
+            "sourceUrl": "https://www.itftennis.com/en/tournament/j500-fort-lauderdale/usa/2026/j-j500-usa-2026-001/",
+            "family": "B-D-M",
+            "structure": "KO"
+          }
+        },
+        {
+          "event": "G-S-M-KO",
+          "family": "G-S-M",
+          "combo": {
+            "competitionId": "J-J500-USA-2026-001",
+            "event": "G-S-M-KO",
+            "tournamentId": 1100205284,
+            "tourType": "N",
+            "weekNumber": 0,
+            "playerTypeCode": "G",
+            "matchTypeCode": "S",
+            "eventClassificationCode": "M",
+            "drawsheetStructureCode": "KO",
+            "sourceUrl": "https://www.itftennis.com/en/tournament/j500-fort-lauderdale/usa/2026/j-j500-usa-2026-001/",
+            "family": "G-S-M",
+            "structure": "KO"
+          }
+        },
+        {
+          "event": "G-S-Q-KO",
+          "family": "G-S-Q",
+          "combo": {
+            "competitionId": "J-J500-USA-2026-001",
+            "event": "G-S-Q-KO",
+            "tournamentId": 1100205284,
+            "tourType": "N",
+            "weekNumber": 0,
+            "playerTypeCode": "G",
+            "matchTypeCode": "S",
+            "eventClassificationCode": "Q",
+            "drawsheetStructureCode": "KO",
+            "sourceUrl": "https://www.itftennis.com/en/tournament/j500-fort-lauderdale/usa/2026/j-j500-usa-2026-001/",
+            "family": "G-S-Q",
+            "structure": "KO"
+          }
+        },
+        {
+          "event": "G-D-M-KO",
+          "family": "G-D-M",
+          "combo": {
+            "competitionId": "J-J500-USA-2026-001",
+            "event": "G-D-M-KO",
+            "tournamentId": 1100205284,
+            "tourType": "N",
+            "weekNumber": 0,
+            "playerTypeCode": "G",
+            "matchTypeCode": "D",
+            "eventClassificationCode": "M",
+            "drawsheetStructureCode": "KO",
+            "sourceUrl": "https://www.itftennis.com/en/tournament/j500-fort-lauderdale/usa/2026/j-j500-usa-2026-001/",
+            "family": "G-D-M",
+            "structure": "KO"
+          }
+        }
+      ],
+      "families": [
+        {
+          "family": "B-S-M",
+          "populated": false,
+          "events": [
+            {
+              "event": "B-S-M-KO",
+              "players": 0,
+              "error": "draw_not_published_or_incomplete",
+              "failureType": "not_published_or_incomplete",
+              "resolved": false
+            }
+          ]
+        },
+        {
+          "family": "B-S-Q",
+          "populated": true,
+          "events": [
+            {
+              "event": "B-S-Q-KO",
+              "players": 64,
+              "error": null,
+              "failureType": null,
+              "resolved": true
+            }
+          ]
+        },
+        {
+          "family": "B-D-M",
+          "populated": false,
+          "events": [
+            {
+              "event": "B-D-M-KO",
+              "players": 0,
+              "error": "draw_not_published_or_incomplete",
+              "failureType": "not_published_or_incomplete",
+              "resolved": false
+            }
+          ]
+        },
+        {
+          "family": "G-S-M",
+          "populated": false,
+          "events": [
+            {
+              "event": "G-S-M-KO",
+              "players": 0,
+              "error": "draw_not_published_or_incomplete",
+              "failureType": "not_published_or_incomplete",
+              "resolved": false
+            }
+          ]
+        },
+        {
+          "family": "G-S-Q",
+          "populated": true,
+          "events": [
+            {
+              "event": "G-S-Q-KO",
+              "players": 64,
+              "error": null,
+              "failureType": null,
+              "resolved": true
+            }
+          ]
+        },
+        {
+          "family": "G-D-M",
+          "populated": false,
+          "events": [
+            {
+              "event": "G-D-M-KO",
+              "players": 0,
+              "error": "GetDrawsheet_incapsula_challenge",
+              "failureType": "technical_error",
+              "resolved": false
+            }
+          ]
+        }
+      ],
+      "eventFailure": "GetDrawsheet_incapsula_challenge",
+      "eventCache": {
+        "B-S-Q-KO": {
+          "family": "B-S-Q",
+          "populated": true,
+          "terminalAlternative": false,
+          "players": [
+            {
+              "id": "800598010",
+              "name": "Andrea Baudel",
+              "givenName": "Andrea",
+              "familyName": "Baudel",
+              "nationalityCode": "FRA",
+              "profileLink": "/en/players/andrea-baudel/800598010/fra/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800762626",
+              "name": "Carson Kuchar",
+              "givenName": "Carson",
+              "familyName": "Kuchar",
+              "nationalityCode": "USA",
+              "profileLink": "/en/players/carson-kuchar/800762626/usa/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800699052",
+              "name": "Gianluca Galasso",
+              "givenName": "Gianluca",
+              "familyName": "Galasso",
+              "nationalityCode": "USA",
+              "profileLink": "/en/players/gianluca-galasso/800699052/usa/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800710161",
+              "name": "Nicolas Brandao",
+              "givenName": "Nicolas",
+              "familyName": "Brandao",
+              "nationalityCode": "BRA",
+              "profileLink": "/en/players/nicolas-brandao/800710161/bra/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800714749",
+              "name": "Kale Dalla Costa",
+              "givenName": "Kale",
+              "familyName": "Dalla Costa",
+              "nationalityCode": "TTO",
+              "profileLink": "/en/players/kale-dalla-costa/800714749/tto/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800717269",
+              "name": "Nicolas Pedraza",
+              "givenName": "Nicolas",
+              "familyName": "Pedraza",
+              "nationalityCode": "USA",
+              "profileLink": "/en/players/nicolas-pedraza/800717269/usa/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800732400",
+              "name": "VINCENT WEAVER",
+              "givenName": "VINCENT",
+              "familyName": "WEAVER",
+              "nationalityCode": "USA",
+              "profileLink": "/en/players/vincent-weaver/800732400/usa/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800742825",
+              "name": "Antoine Clavel",
+              "givenName": "Antoine",
+              "familyName": "Clavel",
+              "nationalityCode": "CAN",
+              "profileLink": "/en/players/antoine-clavel/800742825/can/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800726991",
+              "name": "Hanlei Lu",
+              "givenName": "Hanlei",
+              "familyName": "Lu",
+              "nationalityCode": "CHN",
+              "profileLink": "/en/players/hanlei-lu/800726991/chn/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800746283",
+              "name": "Keshav Muthuvel",
+              "givenName": "Keshav",
+              "familyName": "Muthuvel",
+              "nationalityCode": "USA",
+              "profileLink": "/en/players/keshav-muthuvel/800746283/usa/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800681748",
+              "name": "Diego Valpereiro",
+              "givenName": "Diego",
+              "familyName": "Valpereiro",
+              "nationalityCode": "BRA",
+              "profileLink": "/en/players/diego-valpereiro/800681748/bra/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800799241",
+              "name": "Atticus Kim",
+              "givenName": "Atticus",
+              "familyName": "Kim",
+              "nationalityCode": "USA",
+              "profileLink": "/en/players/atticus-kim/800799241/usa/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800745428",
+              "name": "Tadevos Mirijanyan",
+              "givenName": "Tadevos",
+              "familyName": "Mirijanyan",
+              "nationalityCode": "USA",
+              "profileLink": "/en/players/tadevos-mirijanyan/800745428/usa/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800718796",
+              "name": "Alvaro Escribano",
+              "givenName": "Alvaro",
+              "familyName": "Escribano",
+              "nationalityCode": "ESP",
+              "profileLink": "/en/players/alvaro-escribano/800718796/esp/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800774722",
+              "name": "Amaury Abbas",
+              "givenName": "Amaury",
+              "familyName": "Abbas",
+              "nationalityCode": "FRA",
+              "profileLink": "/en/players/amaury-abbas/800774722/fra/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800736018",
+              "name": "Colter Amey",
+              "givenName": "Colter",
+              "familyName": "Amey",
+              "nationalityCode": "USA",
+              "profileLink": "/en/players/colter-amey/800736018/usa/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800675433",
+              "name": "Jorge Martinez Vasquez",
+              "givenName": "Jorge",
+              "familyName": "Martinez Vasquez",
+              "nationalityCode": "ESP",
+              "profileLink": "/en/players/jorge-martinez-vasquez/800675433/esp/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800674756",
+              "name": "DIEGO COSTANZI DE BRITO",
+              "givenName": "DIEGO",
+              "familyName": "COSTANZI DE BRITO",
+              "nationalityCode": "BRA",
+              "profileLink": "/en/players/diego-costanzi-de-brito/800674756/bra/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800775728",
+              "name": "Kahven Singh",
+              "givenName": "Kahven",
+              "familyName": "Singh",
+              "nationalityCode": "USA",
+              "profileLink": "/en/players/kahven-singh/800775728/usa/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800603213",
+              "name": "Eoghan Jennings",
+              "givenName": "Eoghan",
+              "familyName": "Jennings",
+              "nationalityCode": "IRL",
+              "profileLink": "/en/players/eoghan-jennings/800603213/irl/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800728578",
+              "name": "Gabriel Jessup",
+              "givenName": "Gabriel",
+              "familyName": "Jessup",
+              "nationalityCode": "USA",
+              "profileLink": "/en/players/gabriel-jessup/800728578/usa/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800718002",
+              "name": "Davi Berti Mariot",
+              "givenName": "Davi",
+              "familyName": "Berti Mariot",
+              "nationalityCode": "BRA",
+              "profileLink": "/en/players/davi-berti-mariot/800718002/bra/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800776339",
+              "name": "Isaac Miguel Llovera De Lasse",
+              "givenName": "Isaac Miguel",
+              "familyName": "Llovera De Lasse",
+              "nationalityCode": "MEX",
+              "profileLink": "/en/players/isaac-miguel-llovera-de-lasse/800776339/mex/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800716820",
+              "name": "Gadin Arun",
+              "givenName": "Gadin",
+              "familyName": "Arun",
+              "nationalityCode": "USA",
+              "profileLink": "/en/players/gadin-arun/800716820/usa/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800659871",
+              "name": "Felipe Mamede",
+              "givenName": "Felipe",
+              "familyName": "Mamede",
+              "nationalityCode": "BRA",
+              "profileLink": "/en/players/felipe-mamede/800659871/bra/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800724937",
+              "name": "Xzavier Hastick",
+              "givenName": "Xzavier",
+              "familyName": "Hastick",
+              "nationalityCode": "CAN",
+              "profileLink": "/en/players/xzavier-hastick/800724937/can/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800649807",
+              "name": "Tymofii Trushenov",
+              "givenName": "Tymofii",
+              "familyName": "Trushenov",
+              "nationalityCode": "UKR",
+              "profileLink": "/en/players/tymofii-trushenov/800649807/ukr/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800797145",
+              "name": "John Murphy",
+              "givenName": "John",
+              "familyName": "Murphy",
+              "nationalityCode": "USA",
+              "profileLink": "/en/players/john-murphy/800797145/usa/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800746757",
+              "name": "Macksimus Malhotra",
+              "givenName": "Macksimus",
+              "familyName": "Malhotra",
+              "nationalityCode": "USA",
+              "profileLink": "/en/players/macksimus-malhotra/800746757/usa/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800700749",
+              "name": "Cristobal Plasencia Robles",
+              "givenName": "Cristobal",
+              "familyName": "Plasencia Robles",
+              "nationalityCode": "MEX",
+              "profileLink": "/en/players/cristobal-plasencia-robles/800700749/mex/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800759865",
+              "name": "Fernando Cafure",
+              "givenName": "Fernando",
+              "familyName": "Cafure",
+              "nationalityCode": "BRA",
+              "profileLink": "/en/players/fernando-cafure/800759865/bra/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800768247",
+              "name": "Achyuth Binu",
+              "givenName": "Achyuth",
+              "familyName": "Binu",
+              "nationalityCode": "USA",
+              "profileLink": "/en/players/achyuth-binu/800768247/usa/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800673010",
+              "name": "Skander Nsairi",
+              "givenName": "Skander",
+              "familyName": "Nsairi",
+              "nationalityCode": "TUN",
+              "profileLink": "/en/players/skander-nsairi/800673010/tun/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800718292",
+              "name": "Mateus kREBS",
+              "givenName": "Mateus",
+              "familyName": "kREBS",
+              "nationalityCode": "BRA",
+              "profileLink": "/en/players/mateus-krebs/800718292/bra/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800784748",
+              "name": "Aaron-David Mefire Younzwe",
+              "givenName": "Aaron-David",
+              "familyName": "Mefire Younzwe",
+              "nationalityCode": "CAN",
+              "profileLink": "/en/players/aaron-david-mefire-younzwe/800784748/can/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800790296",
+              "name": "Alexander Klimovich",
+              "givenName": "Alexander",
+              "familyName": "Klimovich",
+              "nationalityCode": "USA",
+              "profileLink": "/en/players/alexander-klimovich/800790296/usa/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800720296",
+              "name": "Matthew Shapiro",
+              "givenName": "Matthew",
+              "familyName": "Shapiro",
+              "nationalityCode": "USA",
+              "profileLink": "/en/players/matthew-shapiro/800720296/usa/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800594283",
+              "name": "Ray Chetewy Ungar",
+              "givenName": "Ray",
+              "familyName": "Chetewy Ungar",
+              "nationalityCode": "ISR",
+              "profileLink": "/en/players/ray-chetewy-ungar/800594283/isr/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800667943",
+              "name": "Noah Browner",
+              "givenName": "Noah",
+              "familyName": "Browner",
+              "nationalityCode": "USA",
+              "profileLink": "/en/players/noah-browner/800667943/usa/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800680005",
+              "name": "Mikaeel Ali Baig",
+              "givenName": "Mikaeel",
+              "familyName": "Ali Baig",
+              "nationalityCode": "PAK",
+              "profileLink": "/en/players/mikaeel-ali-baig/800680005/pak/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800678627",
+              "name": "Jayden Summers",
+              "givenName": "Jayden",
+              "familyName": "Summers",
+              "nationalityCode": "RSA",
+              "profileLink": "/en/players/jayden-summers/800678627/rsa/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800647720",
+              "name": "oscar puyplat",
+              "givenName": "oscar",
+              "familyName": "puyplat",
+              "nationalityCode": "USA",
+              "profileLink": "/en/players/oscar-puyplat/800647720/usa/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800723513",
+              "name": "Anthony Dry",
+              "givenName": "Anthony",
+              "familyName": "Dry",
+              "nationalityCode": "USA",
+              "profileLink": "/en/players/anthony-dry/800723513/usa/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800654322",
+              "name": "ADRIA VELAZQUEZ FARRE",
+              "givenName": "ADRIA",
+              "familyName": "VELAZQUEZ FARRE",
+              "nationalityCode": "ESP",
+              "profileLink": "/en/players/adria-velazquez-farre/800654322/esp/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800749558",
+              "name": "Robert McAdoo",
+              "givenName": "Robert",
+              "familyName": "McAdoo",
+              "nationalityCode": "USA",
+              "profileLink": "/en/players/robert-mcadoo/800749558/usa/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800798525",
+              "name": "Ishaan Pratap",
+              "givenName": "Ishaan",
+              "familyName": "Pratap",
+              "nationalityCode": "CAN",
+              "profileLink": "/en/players/ishaan-pratap/800798525/can/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800711132",
+              "name": "Felipe Mifano Pinto",
+              "givenName": "Felipe",
+              "familyName": "Mifano Pinto",
+              "nationalityCode": "BRA",
+              "profileLink": "/en/players/felipe-mifano-pinto/800711132/bra/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800697384",
+              "name": "Dhakshish Aryan Basavaraju",
+              "givenName": "Dhakshish",
+              "familyName": "Aryan Basavaraju",
+              "nationalityCode": "IND",
+              "profileLink": "/en/players/dhakshish-aryan-basavaraju/800697384/ind/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800711046",
+              "name": "Caden Colburne",
+              "givenName": "Caden",
+              "familyName": "Colburne",
+              "nationalityCode": "CAN",
+              "profileLink": "/en/players/caden-colburne/800711046/can/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800584484",
+              "name": "Bercel Sandor Takacs",
+              "givenName": "Bercel Sandor",
+              "familyName": "Takacs",
+              "nationalityCode": "HUN",
+              "profileLink": "/en/players/bercel-sandor-takacs/800584484/hun/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800761053",
+              "name": "Luca Sevim",
+              "givenName": "Luca",
+              "familyName": "Sevim",
+              "nationalityCode": "USA",
+              "profileLink": "/en/players/luca-sevim/800761053/usa/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800661962",
+              "name": "Rafael Gama",
+              "givenName": "Rafael",
+              "familyName": "Gama",
+              "nationalityCode": "BRA",
+              "profileLink": "/en/players/rafael-gama/800661962/bra/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800656237",
+              "name": "Miguel Daiha",
+              "givenName": "Miguel",
+              "familyName": "Daiha",
+              "nationalityCode": "BRA",
+              "profileLink": "/en/players/miguel-daiha/800656237/bra/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800707562",
+              "name": "Chase Bowden",
+              "givenName": "Chase",
+              "familyName": "Bowden",
+              "nationalityCode": "USA",
+              "profileLink": "/en/players/chase-bowden/800707562/usa/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800774005",
+              "name": "Peter Nistad",
+              "givenName": "Peter",
+              "familyName": "Nistad",
+              "nationalityCode": "USA",
+              "profileLink": "/en/players/peter-nistad/800774005/usa/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800653477",
+              "name": "Samuel Zlotnik",
+              "givenName": "Samuel",
+              "familyName": "Zlotnik",
+              "nationalityCode": "GBR",
+              "profileLink": "/en/players/samuel-zlotnik/800653477/gbr/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800694428",
+              "name": "Guy Leviner",
+              "givenName": "Guy",
+              "familyName": "Leviner",
+              "nationalityCode": "ISR",
+              "profileLink": "/en/players/guy-leviner/800694428/isr/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800621251",
+              "name": "Zac Naughton",
+              "givenName": "Zac",
+              "familyName": "Naughton",
+              "nationalityCode": "IRL",
+              "profileLink": "/en/players/zac-naughton/800621251/irl/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800749167",
+              "name": "Yiyuan Su",
+              "givenName": "Yiyuan",
+              "familyName": "Su",
+              "nationalityCode": "CHN",
+              "profileLink": "/en/players/yiyuan-su/800749167/chn/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800598974",
+              "name": "Ryan Bedwick",
+              "givenName": "Ryan",
+              "familyName": "Bedwick",
+              "nationalityCode": "USA",
+              "profileLink": "/en/players/ryan-bedwick/800598974/usa/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800684389",
+              "name": "JOAO GABRIEL Galhardo de Carvalho",
+              "givenName": "JOAO GABRIEL",
+              "familyName": "Galhardo de Carvalho",
+              "nationalityCode": "BRA",
+              "profileLink": "/en/players/joao-gabriel-galhardo-de-carvalho/800684389/bra/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800707751",
+              "name": "James Scholer",
+              "givenName": "James",
+              "familyName": "Scholer",
+              "nationalityCode": "USA",
+              "profileLink": "/en/players/james-scholer/800707751/usa/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800790783",
+              "name": "David Beckles",
+              "givenName": "David",
+              "familyName": "Beckles",
+              "nationalityCode": "USA",
+              "profileLink": "/en/players/david-beckles/800790783/usa/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800660210",
+              "name": "Rodolfo Federico De Andreis",
+              "givenName": "Rodolfo Federico",
+              "familyName": "De Andreis",
+              "nationalityCode": "VEN",
+              "profileLink": "/en/players/rodolfo-federico-de-andreis/800660210/ven/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            }
+          ],
+          "storedAt": "2026-12-05T01:37:54.720Z",
+          "acquisitionProof": {
+            "criterion": "Artefatto acquisito e non vuoto, senza controllo righe/BYE; tutti i gironi RR dichiarati acquisiti; singolare main draw KO escluso nella stessa famiglia RR.",
+            "complete": true,
+            "taskId": "J-J500-USA-2026-001__B-S-Q-KO",
+            "storedAt": "2026-12-05T01:37:54.720Z"
+          }
+        },
+        "G-S-Q-KO": {
+          "family": "G-S-Q",
+          "populated": true,
+          "terminalAlternative": false,
+          "players": [
+            {
+              "id": "800746388",
+              "name": "Sophia Budacsek",
+              "givenName": "Sophia",
+              "familyName": "Budacsek",
+              "nationalityCode": "USA",
+              "profileLink": "/en/players/sophia-budacsek/800746388/usa/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800753468",
+              "name": "Isabella Welsh",
+              "givenName": "Isabella",
+              "familyName": "Welsh",
+              "nationalityCode": "AUS",
+              "profileLink": "/en/players/isabella-welsh/800753468/aus/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800661691",
+              "name": "Katherine Kobzar",
+              "givenName": "Katherine",
+              "familyName": "Kobzar",
+              "nationalityCode": "CAN",
+              "profileLink": "/en/players/katherine-kobzar/800661691/can/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800706118",
+              "name": "Ariana Ikwueme",
+              "givenName": "Ariana",
+              "familyName": "Ikwueme",
+              "nationalityCode": "USA",
+              "profileLink": "/en/players/ariana-ikwueme/800706118/usa/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800708525",
+              "name": "Isabela Mendonca Mendonca",
+              "givenName": "Isabela Mendonca",
+              "familyName": "Mendonca",
+              "nationalityCode": "BRA",
+              "profileLink": "/en/players/isabela-mendonca-mendonca/800708525/bra/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800761294",
+              "name": "Camilla Kostik",
+              "givenName": "Camilla",
+              "familyName": "Kostik",
+              "nationalityCode": "USA",
+              "profileLink": "/en/players/camilla-kostik/800761294/usa/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800686720",
+              "name": "Teaghan Jou An Keys",
+              "givenName": "Teaghan Jou An",
+              "familyName": "Keys",
+              "nationalityCode": "USA",
+              "profileLink": "/en/players/teaghan-jou-an-keys/800686720/usa/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800629801",
+              "name": "Alexandra Korneeva",
+              "givenName": "Alexandra",
+              "familyName": "Korneeva",
+              "nationalityCode": "ARM",
+              "profileLink": "/en/players/alexandra-korneeva/800629801/arm/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800708722",
+              "name": "Emma Fulvia Wiesenfeld",
+              "givenName": "Emma Fulvia",
+              "familyName": "Wiesenfeld",
+              "nationalityCode": "FRA",
+              "profileLink": "/en/players/emma-fulvia-wiesenfeld/800708722/fra/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800741003",
+              "name": "Catherine Xie",
+              "givenName": "Catherine",
+              "familyName": "Xie",
+              "nationalityCode": "CAN",
+              "profileLink": "/en/players/catherine-xie/800741003/can/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800808126",
+              "name": "Vibha Gogineni",
+              "givenName": "Vibha",
+              "familyName": "Gogineni",
+              "nationalityCode": "USA",
+              "profileLink": "/en/players/vibha-gogineni/800808126/usa/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800755329",
+              "name": "Kauany Rodrigues",
+              "givenName": "Kauany",
+              "familyName": "Rodrigues",
+              "nationalityCode": "BRA",
+              "profileLink": "/en/players/kauany-rodrigues/800755329/bra/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800765739",
+              "name": "Bruna Roberta Bouth Pinheiro",
+              "givenName": "Bruna",
+              "familyName": "Roberta Bouth Pinheiro",
+              "nationalityCode": "BRA",
+              "profileLink": "/en/players/bruna-roberta-bouth-pinheiro/800765739/bra/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800684114",
+              "name": "Sena Yoon",
+              "givenName": "Sena",
+              "familyName": "Yoon",
+              "nationalityCode": "USA",
+              "profileLink": "/en/players/sena-yoon/800684114/usa/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800656330",
+              "name": "Ava Quincy Brewer",
+              "givenName": "Ava Quincy",
+              "familyName": "Brewer",
+              "nationalityCode": "USA",
+              "profileLink": "/en/players/ava-quincy-brewer/800656330/usa/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800596629",
+              "name": "Yerkezhan Zhanatayeva",
+              "givenName": "Yerkezhan",
+              "familyName": "Zhanatayeva",
+              "nationalityCode": "KAZ",
+              "profileLink": "/en/players/yerkezhan-zhanatayeva/800596629/kaz/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800632255",
+              "name": "Eva Korysheva",
+              "givenName": "Eva",
+              "familyName": "Korysheva",
+              "nationalityCode": "KAZ",
+              "profileLink": "/en/players/eva-korysheva/800632255/kaz/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800759495",
+              "name": "Gloria Temgoua",
+              "givenName": "Gloria",
+              "familyName": "Temgoua",
+              "nationalityCode": "CMR",
+              "profileLink": "/en/players/gloria-temgoua/800759495/cmr/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800815404",
+              "name": "Karolina Kriek",
+              "givenName": "Karolina",
+              "familyName": "Kriek",
+              "nationalityCode": "USA",
+              "profileLink": "/en/players/karolina-kriek/800815404/usa/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800719179",
+              "name": "Ana Julia Sartori",
+              "givenName": "Ana Julia",
+              "familyName": "Sartori",
+              "nationalityCode": "BRA",
+              "profileLink": "/en/players/ana-julia-sartori/800719179/bra/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800766233",
+              "name": "Charlotte Ballarin",
+              "givenName": "Charlotte",
+              "familyName": "Ballarin",
+              "nationalityCode": "USA",
+              "profileLink": "/en/players/charlotte-ballarin/800766233/usa/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800760754",
+              "name": "Emy Gauvin",
+              "givenName": "Emy",
+              "familyName": "Gauvin",
+              "nationalityCode": "CAN",
+              "profileLink": "/en/players/emy-gauvin/800760754/can/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800761607",
+              "name": "Caroline Gama de Castro",
+              "givenName": "Caroline",
+              "familyName": "Gama de Castro",
+              "nationalityCode": "BRA",
+              "profileLink": "/en/players/caroline-gama-de-castro/800761607/bra/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800652919",
+              "name": "Ana Avramovic",
+              "givenName": "Ana",
+              "familyName": "Avramovic",
+              "nationalityCode": "USA",
+              "profileLink": "/en/players/ana-avramovic/800652919/usa/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800713253",
+              "name": "Emanuela Lares",
+              "givenName": "Emanuela",
+              "familyName": "Lares",
+              "nationalityCode": "COL",
+              "profileLink": "/en/players/emanuela-lares/800713253/col/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800762959",
+              "name": "Rose Biria",
+              "givenName": "Rose",
+              "familyName": "Biria",
+              "nationalityCode": "USA",
+              "profileLink": "/en/players/rose-biria/800762959/usa/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800755513",
+              "name": "Shaya Jovanovic",
+              "givenName": "Shaya",
+              "familyName": "Jovanovic",
+              "nationalityCode": "USA",
+              "profileLink": "/en/players/shaya-jovanovic/800755513/usa/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800787588",
+              "name": "Zixin Lyu",
+              "givenName": "Zixin",
+              "familyName": "Lyu",
+              "nationalityCode": "CHN",
+              "profileLink": "/en/players/zixin-lyu/800787588/chn/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800764887",
+              "name": "Yilin Chen",
+              "givenName": "Yilin",
+              "familyName": "Chen",
+              "nationalityCode": "USA",
+              "profileLink": "/en/players/yilin-chen/800764887/usa/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800655936",
+              "name": "sofia omati albieri",
+              "givenName": "sofia omati",
+              "familyName": "albieri",
+              "nationalityCode": "BRA",
+              "profileLink": "/en/players/sofia-omati-albieri/800655936/bra/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800817159",
+              "name": "Sofiia Davtian",
+              "givenName": "Sofiia",
+              "familyName": "Davtian",
+              "nationalityCode": "RUS",
+              "profileLink": "/en/players/sofiia-davtian/800817159/rus/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800778303",
+              "name": "Aleksandra Jerkunica",
+              "givenName": "Aleksandra",
+              "familyName": "Jerkunica",
+              "nationalityCode": "USA",
+              "profileLink": "/en/players/aleksandra-jerkunica/800778303/usa/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800713070",
+              "name": "Eve Thibault",
+              "givenName": "Eve",
+              "familyName": "Thibault",
+              "nationalityCode": "CAN",
+              "profileLink": "/en/players/eve-thibault/800713070/can/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800624082",
+              "name": "Grace Dollar",
+              "givenName": "Grace",
+              "familyName": "Dollar",
+              "nationalityCode": "USA",
+              "profileLink": "/en/players/grace-dollar/800624082/usa/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800794828",
+              "name": "Molly Widlansky",
+              "givenName": "Molly",
+              "familyName": "Widlansky",
+              "nationalityCode": "USA",
+              "profileLink": "/en/players/molly-widlansky/800794828/usa/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800711905",
+              "name": "Luiza Ninno",
+              "givenName": "Luiza",
+              "familyName": "Ninno",
+              "nationalityCode": "BRA",
+              "profileLink": "/en/players/luiza-ninno/800711905/bra/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800854425",
+              "name": "Zhiyu Zhou",
+              "givenName": "Zhiyu",
+              "familyName": "Zhou",
+              "nationalityCode": "CHN",
+              "profileLink": "/en/players/zhiyu-zhou/800854425/chn/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800763393",
+              "name": "Saanchi Dalal",
+              "givenName": "Saanchi",
+              "familyName": "Dalal",
+              "nationalityCode": "USA",
+              "profileLink": "/en/players/saanchi-dalal/800763393/usa/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800829395",
+              "name": "Eva Haberjan",
+              "givenName": "Eva",
+              "familyName": "Haberjan",
+              "nationalityCode": "USA",
+              "profileLink": "/en/players/eva-haberjan/800829395/usa/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800654422",
+              "name": "Sara Mitevska",
+              "givenName": "Sara",
+              "familyName": "Mitevska",
+              "nationalityCode": "MKD",
+              "profileLink": "/en/players/sara-mitevska/800654422/mkd/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800695465",
+              "name": "Abril Cardenas Olivares",
+              "givenName": "Abril",
+              "familyName": "Cardenas Olivares",
+              "nationalityCode": "MEX",
+              "profileLink": "/en/players/abril-cardenas-olivares/800695465/mex/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800677956",
+              "name": "Emery June Martin",
+              "givenName": "Emery June",
+              "familyName": "Martin",
+              "nationalityCode": "USA",
+              "profileLink": "/en/players/emery-june-martin/800677956/usa/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800737356",
+              "name": "Melissa Paniagua Gasser",
+              "givenName": "Melissa",
+              "familyName": "Paniagua Gasser",
+              "nationalityCode": "USA",
+              "profileLink": "/en/players/melissa-paniagua-gasser/800737356/usa/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800711604",
+              "name": "Julia Kuchiki Cauduro",
+              "givenName": "Julia",
+              "familyName": "Kuchiki Cauduro",
+              "nationalityCode": "BRA",
+              "profileLink": "/en/players/julia-kuchiki-cauduro/800711604/bra/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800690150",
+              "name": "Kaya Baker",
+              "givenName": "Kaya",
+              "familyName": "Baker",
+              "nationalityCode": "USA",
+              "profileLink": "/en/players/kaya-baker/800690150/usa/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800796328",
+              "name": "Daniela Davletshina",
+              "givenName": "Daniela",
+              "familyName": "Davletshina",
+              "nationalityCode": "RUS",
+              "profileLink": "/en/players/daniela-davletshina/800796328/rus/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800656014",
+              "name": "Lais Mika Shibata",
+              "givenName": "Lais Mika",
+              "familyName": "Shibata",
+              "nationalityCode": "BRA",
+              "profileLink": "/en/players/lais-mika-shibata/800656014/bra/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800693517",
+              "name": "Kalista Papadopoulos",
+              "givenName": "Kalista",
+              "familyName": "Papadopoulos",
+              "nationalityCode": "USA",
+              "profileLink": "/en/players/kalista-papadopoulos/800693517/usa/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800682923",
+              "name": "Clara Gouvea Vieira Elkind",
+              "givenName": "Clara",
+              "familyName": "Gouvea Vieira Elkind",
+              "nationalityCode": "BRA",
+              "profileLink": "/en/players/clara-gouvea-vieira-elkind/800682923/bra/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800691246",
+              "name": "Teodora Ivovic",
+              "givenName": "Teodora",
+              "familyName": "Ivovic",
+              "nationalityCode": "USA",
+              "profileLink": "/en/players/teodora-ivovic/800691246/usa/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800813884",
+              "name": "Karissa Chang",
+              "givenName": "Karissa",
+              "familyName": "Chang",
+              "nationalityCode": "USA",
+              "profileLink": "/en/players/karissa-chang/800813884/usa/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800719600",
+              "name": "Anastasiya Muravia",
+              "givenName": "Anastasiya",
+              "familyName": "Muravia",
+              "nationalityCode": "UKR",
+              "profileLink": "/en/players/anastasiya-muravia/800719600/ukr/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800646997",
+              "name": "Eleanora Roos",
+              "givenName": "Eleanora",
+              "familyName": "Roos",
+              "nationalityCode": "EST",
+              "profileLink": "/en/players/eleanora-roos/800646997/est/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800688817",
+              "name": "ChernorAbie Barrie",
+              "givenName": "ChernorAbie",
+              "familyName": "Barrie",
+              "nationalityCode": "USA",
+              "profileLink": "/en/players/chernorabie-barrie/800688817/usa/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800744976",
+              "name": "Payton Seidle-Lubowitz",
+              "givenName": "Payton",
+              "familyName": "Seidle-Lubowitz",
+              "nationalityCode": "USA",
+              "profileLink": "/en/players/payton-seidle-lubowitz/800744976/usa/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800771484",
+              "name": "Tsai-Jung Chiang",
+              "givenName": "Tsai-Jung",
+              "familyName": "Chiang",
+              "nationalityCode": "TPE",
+              "profileLink": "/en/players/tsai-jung-chiang/800771484/tpe/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800700177",
+              "name": "Ciara Harding",
+              "givenName": "Ciara",
+              "familyName": "Harding",
+              "nationalityCode": "USA",
+              "profileLink": "/en/players/ciara-harding/800700177/usa/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800681351",
+              "name": "Pallavi Patel",
+              "givenName": "Pallavi",
+              "familyName": "Patel",
+              "nationalityCode": "IND",
+              "profileLink": "/en/players/pallavi-patel/800681351/ind/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800711725",
+              "name": "Manuela Santos de Mello",
+              "givenName": "Manuela",
+              "familyName": "Santos de Mello",
+              "nationalityCode": "BRA",
+              "profileLink": "/en/players/manuela-santos-de-mello/800711725/bra/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800777943",
+              "name": "Carlota Garibay Romero",
+              "givenName": "Carlota",
+              "familyName": "Garibay Romero",
+              "nationalityCode": "MEX",
+              "profileLink": "/en/players/carlota-garibay-romero/800777943/mex/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800763217",
+              "name": "Natasha Jerkunica",
+              "givenName": "Natasha",
+              "familyName": "Jerkunica",
+              "nationalityCode": "USA",
+              "profileLink": "/en/players/natasha-jerkunica/800763217/usa/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800730546",
+              "name": "Amy Gray",
+              "givenName": "Amy",
+              "familyName": "Gray",
+              "nationalityCode": "AUS",
+              "profileLink": "/en/players/amy-gray/800730546/aus/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800733055",
+              "name": "Ava Khalil",
+              "givenName": "Ava",
+              "familyName": "Khalil",
+              "nationalityCode": "USA",
+              "profileLink": "/en/players/ava-khalil/800733055/usa/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800677997",
+              "name": "Marie Charlotte Monnier",
+              "givenName": "Marie Charlotte",
+              "familyName": "Monnier",
+              "nationalityCode": "ITA",
+              "profileLink": "/en/players/marie-charlotte-monnier/800677997/ita/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            }
+          ],
+          "storedAt": "2026-12-05T01:37:54.720Z",
+          "acquisitionProof": {
+            "criterion": "Artefatto acquisito e non vuoto, senza controllo righe/BYE; tutti i gironi RR dichiarati acquisiti; singolare main draw KO escluso nella stessa famiglia RR.",
+            "complete": true,
+            "taskId": "J-J500-USA-2026-001__G-S-Q-KO",
+            "storedAt": "2026-12-05T01:37:54.720Z"
+          }
+        }
+      }
     },
     "J-J60-ZIM-2026-002": {
       "competitionId": "J-J60-ZIM-2026-002",
@@ -1079658,7 +1081155,7 @@
       "startDate": "2026-12-07",
       "endDate": "2026-12-12",
       "decision": "pending",
-      "checkedAt": "2026-12-05T01:24:14.690Z",
+      "checkedAt": "2026-12-05T01:37:55.243Z",
       "playersFound": 0,
       "declaredSections": 0,
       "acquiredSections": 0,
@@ -1079667,7 +1081164,7 @@
       "missingSections": 0,
       "eventInventory": [],
       "families": [],
-      "eventFailure": null,
+      "eventFailure": "GetEventFilters_incapsula_challenge",
       "eventCache": {}
     }
   }
