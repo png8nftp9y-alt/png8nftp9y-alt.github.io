@@ -3120,7 +3120,12 @@ function playerTournamentInProgress(t, matches = [], today = iso(new Date())) {
   if(/withdrawn|excluded|removed|ritirat/i.test([t.status,t.entryStatus].join(' '))||/^W(?:-|$)/.test(code))return false;
   const identity=x=>String(x.competitionId||x.tournamentId||'').toUpperCase();
   const rows=matches.filter(m=>m.playerId===t.playerId&&circuit(m)===circuit(t)&&identity(t)&&identity(m)===identity(t)&&!m.manualEvent&&!/pending_official|order_of_play_pending/.test(String(m.status||'')));
-  const verified=t.drawConfirmed===true||/draw_confirmed|official_draw|confirmed_in_official_draw|entry_confirmed|participation_confirmed/i.test([t.calendarState,t.entryStatus].join(' '))||rows.length>0;
+  // Acquired personal registrations use different native labels across circuits.
+  // International acceptance must be an admitted place, never an alternate slot.
+  const entryState=String(t.entryStatus||'').trim();
+  const fitpRegistered=circuit(t)==='fitp'&&/^iscritto$/i.test(entryState);
+  const admittedAcceptance=['itf','tennis-europe'].includes(circuit(t))&&/^(?:MD|Q|WC|LL)$/.test(code)&&/^(?:iscritto|confirmed_on_(?:official_)?acceptance_list)$/i.test(entryState);
+  const verified=fitpRegistered||admittedAcceptance||t.drawConfirmed===true||/draw_confirmed|official_draw|confirmed_in_official_draw|entry_confirmed|participation_confirmed/i.test([t.calendarState,t.entryStatus].join(' '))||rows.length>0;
   if(!verified)return false;
   if(!rows.length)return true;
   const disciplines=new Map();
@@ -4289,7 +4294,7 @@ function renderProfile(id) {
     })
     .join("");
   updateMatchContent($("profileContent"),
-    `<div class="card profileHero"><div class="avatar big${activeTournamentPlayers().has(p.id) ? ' avatarCompeting' : ''}"${activeTournamentPlayers().has(p.id) ? ' title="In gara in un torneo" aria-label="In gara in un torneo"' : ''}>${initials(p.name)}</div><div><div class="playerNameWithCircuits"><h2>${esc(readablePerson(p.name))}</h2><span class="playerCircuitProfiles">${playerCircuitLinksHtml(p.circuitProfiles||[])}</span></div><p>${[personalPlayerAffiliationHtml(p), playerBirthLabel(p) ? esc(playerBirthLabel(p)) : ""].filter(Boolean).join(" · ")}${p.membershipCard ? " · tessera " + esc(p.membershipCard) : ""}${playerRankingSummary(p)}</p></div></div><div class="card profileTournamentList"><div class="cardHead"><h3>Tornei</h3><span>${byTournament.size}</span></div>${sections || playerTournamentsEmptyHtml(id)}</div>`);
+    `<div class="card profileHero"><div class="avatar big">${initials(p.name)}</div><div><div class="playerNameWithCircuits"><h2>${esc(readablePerson(p.name))}</h2><span class="playerCircuitProfiles">${playerCircuitLinksHtml(p.circuitProfiles||[])}</span></div><p>${[personalPlayerAffiliationHtml(p), playerBirthLabel(p) ? esc(playerBirthLabel(p)) : ""].filter(Boolean).join(" · ")}${p.membershipCard ? " · tessera " + esc(p.membershipCard) : ""}${playerRankingSummary(p)}</p></div></div><div class="card profileTournamentList"><div class="cardHead"><h3>Tornei</h3><span>${byTournament.size}</span></div>${sections || playerTournamentsEmptyHtml(id)}</div>`);
   loadCurrentPlayerRanking(p);
   $("profileContent")
     .querySelectorAll("[data-open-tournament]")

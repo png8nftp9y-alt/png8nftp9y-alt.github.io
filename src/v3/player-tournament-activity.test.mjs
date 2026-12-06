@@ -11,3 +11,52 @@ test('weekly participant filtering uses exact same activity rule without mutatin
 test('real player-list renderer lights only active players and keeps both profile links',()=>{const c=context(),nodes=new Map();c.state.data={players:[{id:'p1',name:'Anna'},{id:'p2',name:'Berta'}],tournaments:[t,{...t,playerId:'p2'}],matches:[m()]};Object.assign(c,{$:id=>{if(!nodes.has(id))nodes.set(id,{});return nodes.get(id)},active:()=>true,readablePerson:v=>v,esc:v=>String(v||''),displayPlayerClub:()=>'',playerHasFitpMembership:()=>false,foreignPlayerCountryLabel:()=>'',initials:()=> 'AA',playerRemovalMode:false,document:{querySelectorAll:()=>[]}});const a=source.indexOf('function renderPlayers()'),b=source.indexOf('\nfunction ',a+10);vm.runInContext(source.slice(a,b),c);c.renderPlayers();const html=nodes.get('playersList').innerHTML;assert.match(html,/data-profile="p1"><div class="avatar">/);assert.match(html,/data-profile="p2"><div class="avatar avatarCompeting"/);});
 test('mixed doubles remains independent and same-day main-draw loss supersedes qualifying win',()=>{const c=context();assert.equal(c.playerTournamentInProgress(t,[m({event:'GD14'}),m({event:'XD14',status:'scheduled',outcomeConfirmed:false})],'2026-12-08'),true);assert.equal(c.playerTournamentInProgress(t,[m({event:'GS14 Qualifying',round:'Final',won:true}),m()],'2026-12-08'),false);});
 test('participant-specific doubles draw confirmation keeps avatar on before the first doubles match exists',()=>{const c=context();assert.equal(c.playerTournamentInProgress({...t,event:'GD14 Main Draw'},[m()],'2026-12-08'),true);assert.equal(c.playerTournamentInProgress({...t,event:'GS14 Main Draw'},[m()],'2026-12-08'),false);});
+
+test('yellow activity styling belongs only to home player tiles and has no halo',()=>{
+ const css=readFileSync(new URL('../../v3.css',import.meta.url),'utf8');
+ assert.match(css,/#playersList \.avatar\.avatarCompeting\{box-shadow:none!important;background:#ffe98a!important/);
+ assert.ok(source.includes('<div class="avatar big">${initials(p.name)}</div>'));
+ assert.doesNotMatch(source,/avatar big\$\{activeTournamentPlayers/);
+});
+
+test('all personal FITP registrations use the same activity and weekly rule regardless of player or group',()=>{
+ const c=context();
+ for(const playerId of ['arbitrary-added-player','main-player','other-player']){
+  const row={...t,playerId,circuit:'fitp',drawConfirmed:false,entryStatus:'iscritto',status:'detected'};
+  assert.equal(c.playerTournamentInProgress(row,[],'2026-12-08'),true);
+  assert.equal(c.playerTournamentInProgress({...row,entryStatus:' ISCRITTO '},[],'2026-12-08'),true);
+  assert.equal(c.playerTournamentInProgress(row,[],'2026-12-06'),false);
+  assert.equal(c.playerTournamentInProgress(row,[],'2026-12-14'),false);
+  assert.equal(c.playerTournamentInProgress({...row,status:'withdrawn'},[],'2026-12-08'),false);
+  assert.equal(c.playerTournamentInProgress({...row,cancelled:true},[],'2026-12-08'),false);
+  const loss=m({playerId,circuit:'fitp'});
+  assert.equal(c.playerTournamentInProgress(row,[loss],'2026-12-08'),false);
+  assert.equal(c.playerTournamentInProgress(row,[{...loss,outcomeConfirmed:false}],'2026-12-08'),true);
+  const doubles=m({playerId,circuit:'fitp',event:'Doubles',matchType:'doubles',date:'2026-12-10',status:'scheduled',outcomeConfirmed:false});
+  assert.equal(c.playerTournamentInProgress(row,[loss,doubles],'2026-12-08'),true);
+  c.state.data.matches=[];
+  assert.deepEqual(Array.from(c.weeklyActiveTournament({people:[row]},'2026-12-08').playerIds),[playerId]);
+  c.state.data.matches=[loss];assert.equal(c.weeklyActiveTournament({people:[row]},'2026-12-08'),null);
+ }
+ assert.equal(c.playerTournamentInProgress({...t,drawConfirmed:false,entryStatus:'iscritto',circuit:'tennis-europe'},[],'2026-12-08'),false);
+ assert.equal(c.playerTournamentInProgress({...t,drawConfirmed:false,entryStatus:'iscritto',circuit:'itf'},[],'2026-12-08'),false);
+});
+
+test('ITF and Europe acquired admitted entries light without results; alternate, withdrawn, future and unknown acceptance do not',()=>{
+ const c=context();for(const circuit of ['itf','tennis-europe']){
+  for(const entryStatus of ['iscritto','confirmed_on_acceptance_list','confirmed_on_official_acceptance_list']){
+   for(const acceptanceCode of ['MD','Q','WC','LL']){
+    const row={...t,circuit,drawConfirmed:false,entryStatus,acceptanceCode};
+    assert.equal(c.playerTournamentInProgress(row,[],'2026-12-08'),true);
+    assert.equal(c.playerTournamentInProgress(row,[],'2026-12-06'),false);
+    assert.equal(c.playerTournamentInProgress(row,[],'2026-12-14'),false);
+    const loss=m({circuit});assert.equal(c.playerTournamentInProgress(row,[loss],'2026-12-08'),false);
+    assert.equal(c.playerTournamentInProgress(row,[{...loss,outcomeConfirmed:false}],'2026-12-08'),true);
+    assert.equal(c.playerTournamentInProgress(row,[loss,m({circuit,event:'GD14',date:'2026-12-10',status:'scheduled',outcomeConfirmed:false})],'2026-12-08'),true);
+    c.state.data.matches=[];assert.equal(c.weeklyActiveTournament({people:[row]},'2026-12-08').people.length,1);
+    c.state.data.matches=[loss];assert.equal(c.weeklyActiveTournament({people:[row]},'2026-12-08'),null);
+   }
+   for(const acceptanceCode of ['A','W',''])assert.equal(c.playerTournamentInProgress({...t,circuit,drawConfirmed:false,entryStatus,acceptanceCode},[],'2026-12-08'),false);
+  }
+ }
+});

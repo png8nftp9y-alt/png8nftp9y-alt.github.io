@@ -114,7 +114,21 @@ try{
   assert.equal(await page.locator('#weeklyAgendaContent .weeklyTournament').count(),1,'doubles returns tournament to weekly summary');
   assert.deepEqual(await page.locator('#weeklyAgendaContent .weeklyTournament span:last-child b').allTextContents(),[players[0].name],'only still-competing participant is listed');
   assert.equal(await page.locator('#playersList [data-profile="layout-a"] .avatarCompeting').evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(255, 233, 138)','same yellow as ongoing tournament');
-  await page.evaluate(original=>{state.data.matches=original;renderPlayers();renderWeeklyAgenda();},activityMatches);
+  assert.equal(await page.locator('#playersList [data-profile="layout-a"] .avatarCompeting').evaluate(el=>getComputedStyle(el).boxShadow),'none','no activity halo');
+  const activityTournaments=await page.evaluate(()=>state.data.tournaments);
+  for(const circuit of ['fitp','itf','tennis-europe']){
+   await page.evaluate(circuit=>{
+    state.data.matches=[];
+    state.data.tournaments=state.data.tournaments.map(t=>({...t,circuit,drawConfirmed:false,entryStatus:circuit==='fitp'?'iscritto':'confirmed_on_official_acceptance_list',acceptanceCode:circuit==='fitp'?'':'MD'}));
+    renderPlayers();renderWeeklyAgenda();
+   },circuit);
+   assert.equal(await page.locator('#playersList .avatarCompeting').count(),3,circuit+': acquired registration without results lights every player in both groups');
+   assert.equal(await page.locator('#weeklyAgendaContent .weeklyTournament').count(),1,circuit+': weekly summary uses the same rule');
+  }
+  await page.evaluate(()=>renderProfile('layout-a'));
+  assert.equal(await page.locator('.profileHero .avatarCompeting').count(),0,'profile avatar retains original appearance');
+  await page.evaluate(original=>{state.data.tournaments=original;},activityTournaments);
+  await page.evaluate(original=>{state.data.matches=original;renderHome();renderPlayers();renderWeeklyAgenda();},activityMatches);
   for(const mode of ['chronological','tournament'])for(const width of [320,375,390,650,768,900,1000,1280,1440]){
    await page.setViewportSize({width,height:1000});
    await page.evaluate(({matches,mode})=>{state.agenda=new Date(2026,8,21,12);state.agendaMode=mode;state.data.agenda=matches;state.selected=new Set(matches.map(m=>m.playerId));renderAgenda();},{matches,mode});
