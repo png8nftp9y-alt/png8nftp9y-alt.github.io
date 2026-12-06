@@ -1,0 +1,56 @@
+name: Court Watch Tennis Europe draw designations archive
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: Continuous resumes missing history and revisits current/future events; backfill rechecks all
+        type: choice
+        options: [continuous, backfill]
+        default: continuous
+  schedule:
+    - cron: '8,38 * * * *'
+  push:
+    branches: [main]
+    paths:
+      - 'src/v3/*tennis-europe-designation*.mjs'
+      - '.github/workflows/courtwatch-tennis-europe-designations.yml'
+permissions:
+  contents: read
+concurrency:
+  group: courtwatch-tennis-europe-designations
+  cancel-in-progress: false
+jobs:
+  capture:
+    name: Draw designation shard ${{ matrix.shard }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        shard: [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15]
+    steps:
+      - uses: actions/checkout@v4
+        with: {ref: main, fetch-depth: 1}
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - name: Verify draw scope, historical resume and independent seed/entry fields
+        run: node --test src/v3/tennis-europe-designation-archive.test.mjs
+      - run: python -m pip install --disable-pip-version-check --quiet awscli
+      - name: Capture and verify private persistent archive
+        env:
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_BUCKET: ${{ secrets.R2_BUCKET }}
+          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          AWS_DEFAULT_REGION: auto
+          TE_LABEL_SHARD: ${{ matrix.shard }}
+          TE_LABEL_MODE: ${{ inputs.mode || 'continuous' }}
+        run: node src/v3/acquire-tennis-europe-designations.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: tennis-europe-designations-${{ matrix.shard }}
+          path: dist/v3/tennis-europe-designations/shard-*.json
+          if-no-files-found: warn
+          retention-days: 14
