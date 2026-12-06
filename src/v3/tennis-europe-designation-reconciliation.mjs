@@ -1,14 +1,14 @@
 import {createHash} from 'node:crypto';
 import {inventoryOopPage} from './tennis-europe-oop-completeness.mjs';
 import {tennisEuropeOopDates} from './tennis-europe-source-discovery.mjs';
-import {CUTOFF,VERSION,SOURCE_POLICY,oopDrawId} from './tennis-europe-designation-archive.mjs';
+import {CUTOFF,VERSION,SOURCE_POLICY,oopDrawId,isExcludedTeam} from './tennis-europe-designation-archive.mjs';
 const BASE='https://te.tournamentsoftware.com',hash=s=>createHash('sha256').update(s).digest('hex');
 const clean=s=>String(s||'').replace(/<[^>]+>/g,' ').replace(/&nbsp;|&#160;/g,' ').replace(/&amp;/g,'&').replace(/\s+/g,' ').trim();
 const attribute=(s,k)=>s.match(new RegExp('(?:^|\\s)'+k+'=["\\\']([^"\\\']*)','i'))?.[1]||'';
 // Reconstruct expected fields from original OOP rows, never from saved annotations.
 function sourcePlayers(html,event,issues){
  const result=[],rows=[...html.matchAll(/<div\b[^>]*class=["'](?:[^"']*\s)?match__row(?=\s|["'])[^"']*["'][^>]*>/gi)];
- const markers=s=>[...clean(s).matchAll(/[\[(]\s*(\d{1,2}|Q|LL|WC)\s*[\])]/gi)].map(m=>m[1].toUpperCase());
+ const markers=s=>{const values=[];for(const group of clean(s).matchAll(/\[([^\]]+)\]|\(([^)]+)\)/g))for(const token of (group[1]||group[2]).split(/\s*[,;]\s*/)){const value=token.trim().toUpperCase();if(/^[1-9]\d?$/.test(value)||['Q','LL','WC'].includes(value))values.push(value);}return values;};
  for(let team=0;team<rows.length;team++){
   const row=html.slice(rows[team].index,rows[team+1]?.index||html.length).split(/<div\b[^>]*class=["'][^"']*match__(?:result|footer|btn)/i)[0];
   const links=[...row.matchAll(/<a\b[^>]*data-player-id=["'][^"']+["'][^>]*>[\s\S]*?<\/a>/gi)];
@@ -66,9 +66,11 @@ export function summarizeDesignations({catalog,map,reports,today,now=new Date().
  for(let shard=0;shard<16;shard++)if(!present.has(shard))issues.push({reason:'shard_report_missing',shard});
  if(map.designationInventory!==true||map.status!=='tennis_europe_sharded_tournament_map_complete'||map.coverageFrom>CUTOFF||map.coverageUntil<'2099-12-31'||map.errors?.length)issues.push({reason:'full_range_official_inventory_not_verified',coverageFrom:map.coverageFrom});
  if(!map.generatedAt||Date.parse(now)-Date.parse(map.generatedAt)>24*3600000||!Number.isFinite(Date.parse(map.generatedAt)))issues.push({reason:'official_inventory_stale_or_undated'});
- const expected=new Map(Object.values(catalog).filter(t=>t.endDate>=CUTOFF).map(t=>[t.competitionId,t]));for(const t of map.tournaments||[])if(t.endDate>=CUTOFF)expected.set(t.competitionId,t);
+ const discovered=new Map(Object.values(catalog).map(t=>[t.competitionId,t]));for(const t of map.tournaments||[])discovered.set(t.competitionId,t);
+ const excludedTeams=[...discovered.values()].filter(t=>t.endDate>=CUTOFF&&isExcludedTeam(t)).map(t=>({competitionId:t.competitionId,tournamentName:t.tournamentName}));
+ const expected=new Map([...discovered.values()].filter(t=>t.endDate>=CUTOFF&&!isExcludedTeam(t)).map(t=>[t.competitionId,t]));
  if(!expected.size)issues.push({reason:'empty_expected_inventory'});
- const counts={tournamentsExpected:expected.size,tournamentsVerified:0,awaitingPublication:0,notYetRead:0,incomplete:0,stale:0,source:{Q:0,LL:0,WC:0,seed:0},stored:{Q:0,LL:0,WC:0,seed:0},oopDaysExpected:0,oopDaysStored:0,oopCardsExpected:0,oopCardsStored:0,participantsExpected:0,participantsStored:0};
+ const counts={excludedTeamTournaments:excludedTeams.length,tournamentsExpected:expected.size,tournamentsVerified:0,awaitingPublication:0,notYetRead:0,incomplete:0,stale:0,source:{Q:0,LL:0,WC:0,seed:0},stored:{Q:0,LL:0,WC:0,seed:0},oopDaysExpected:0,oopDaysStored:0,oopCardsExpected:0,oopCardsStored:0,participantsExpected:0,participantsStored:0};
  for(const [id,t] of expected){
   const record=records.get(id),audit=record?.reconciliation;
   if(!record){missing.push(id);continue;}
@@ -81,5 +83,5 @@ export function summarizeDesignations({catalog,map,reports,today,now=new Date().
  }
  counts.awaitingPublication=pending.length;counts.notYetRead=missing.length;counts.incomplete=failed.length;counts.stale=stale.length;
  const complete=issues.length===0&&!missing.length&&!failed.length&&!stale.length&&counts.tournamentsVerified+pending.length===expected.size;
- return {version:VERSION,sourcePolicy:SOURCE_POLICY,cutoff:CUTOFF,generatedAt:now,status:complete?'verified_published_sources':'incomplete',counts,issues,missing,failed,stale,awaitingPublication:pending,limitation:'Verifies only labels published in discovered OOP dates/cards against the independently discovered tournament inventory. Draws and seed/acceptance lists never supply labels; future unpublished OOP remain pending.'};
+ return {version:VERSION,sourcePolicy:SOURCE_POLICY,cutoff:CUTOFF,generatedAt:now,status:complete?'verified_published_sources':'incomplete',counts,issues,missing,failed,stale,awaitingPublication:pending,excludedTeams,limitation:'Verifies only labels published in discovered OOP dates/cards against the independently discovered tournament inventory. Draws and seed/acceptance lists never supply labels; future unpublished OOP remain pending.'};
 }

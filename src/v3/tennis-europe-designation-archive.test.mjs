@@ -42,3 +42,27 @@ test('HTTP layer refuses direct non-OOP sources and redirects before following t
  try{await assert.rejects(get('https://te.tournamentsoftware.com/sport/seeds.aspx?id='+id),/non_oop_source_forbidden/);assert.equal(calls.length,0);await assert.rejects(get(base),/non_oop_redirect_forbidden/);assert.deepEqual(calls,[base]);}
  finally{globalThis.fetch=original;}
 });
+
+test('compound OOP blocks keep the seed and separate entry type without mapping QA to Q',()=>{
+ for(const [suffix,seed,entryType] of [['[4, QA]',4,''],['[3, DA]',3,''],['[2, Q]',2,'Q'],['[5, LL]',5,'LL'],['[WC, 8]',8,'WC']]){
+  const p=parseDesignationLink(`<a data-player-id="7"><span class="nav-link__value">Mario Rossi ${suffix}</span></a>`);assert.equal(p.name,'Mario Rossi');assert.equal(p.seed,seed);assert.equal(p.entryType,entryType);
+ }
+});
+test('real Montenegro OOP compound annotation [4, QA] is a qualifying seed, not a main-draw Q',async()=>{
+ const x=JSON.parse(await fs.readFile(new URL('./fixtures/oop-real-cards/montenegro-0.json',import.meta.url),'utf8'));
+ const p=parseOopDesignations(x.evidenceHtml,x.competitionId,x.date,x.sourceUrl).cards.flatMap(c=>c.players).find(p=>p.name==='Dimitrije SEKULIC');assert(p);assert.equal(p.seed,4);assert.equal(p.entryType,'');
+});
+test('team competitions are excluded while an individual Winter Cup remains eligible',async()=>{
+ const {isExcludedTeam}=await import('./tennis-europe-designation-archive.mjs');
+ assert(isExcludedTeam({tournamentName:'Zone B B12 2026 Tennis Europe Winter Cups by Dunlop'}));assert(isExcludedTeam({tournamentName:'Lampo Trophy'}));assert(!isExcludedTeam({tournamentName:'Tsaghkadzor Winter Cup'}));
+ const items={a:{competitionId:'a',tournamentName:'Zone A B14 Tennis Europe Summer Cups',endDate:'2026-07-01'},b:{competitionId:'b',tournamentName:'Tsaghkadzor Winter Cup',endDate:'2026-02-01'}};
+ assert.deepEqual(tournamentQueue(items,'2026-12-06',{}, {total:1}).map(t=>t.competitionId),['b']);
+});
+test('old captured original OOP can be reparsed without network and corrupted cache is rejected',async()=>{
+ const {cachedOopDocuments,canReparseArchivedOop}=await import('./tennis-europe-designation-cache.mjs'),{gzipSync}=await import('node:zlib'),{createHash}=await import('node:crypto');
+ const raw=await acquireTournamentDesignations(tournament,network({[base+'/20260101']:card(2,'BS14 - Boys Singles 14 Qualifying','Mario Rossi [4, QA]')}).get,'2026-12-06');raw.version=2;
+ const body=gzipSync(JSON.stringify(raw)),old={version:2,status:'captured',sourcePolicy:'oop_only',sha256:createHash('sha256').update(body).digest('hex')};
+ assert(canReparseArchivedOop(old,tournament,'2026-12-06'));assert(!canReparseArchivedOop(old,{...tournament,endDate:'2026-12-08'},'2026-12-06'));
+ const source=cachedOopDocuments(old,body,id),reparsed=await acquireTournamentDesignations(tournament,source,'2026-12-06');assert.equal(reparsed.pages[0].cards[0].players[0].seed,4);assert.equal(reparsed.pages[0].cards[0].players[0].entryType,'');
+ assert.throws(()=>cachedOopDocuments(old,Buffer.from('bad'),id),/checksum/);assert.throws(()=>cachedOopDocuments(old,body,'wrong-id'),/scope/);
+});
