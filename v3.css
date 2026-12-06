@@ -724,3 +724,6 @@ button,a,[role="link"],summary{touch-action:manipulation}
 .agendaMatchRow .agendaItem.federalCampParticipants{grid-template-columns:minmax(0,1fr);min-height:160px;gap:0;padding:8px 15px;align-items:center}
 .federalCampParticipants .agendaMatchBody{padding:0}
 .federalCampParticipants .calendarEventParticipantLine{padding:0;min-height:24px}
+
+/* Static yellow tournament activity glow; no blinking or size change. */
+.avatar.avatarCompeting{box-shadow:0 0 0 3px #ffe98a,0 0 18px 4px #ffe98a80!important;background:#ffe98a!important;color:#232323!important}

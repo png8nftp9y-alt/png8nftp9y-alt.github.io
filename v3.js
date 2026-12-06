@@ -2566,6 +2566,8 @@ function renderWeeklyAgenda() {
     first = iso(start),
     last = iso(end),
     tournaments = groups(false)
+      .map(tournament=>weeklyActiveTournament(tournament))
+      .filter(Boolean)
       .filter((tournament) => overlap(tournament, first, last))
       .sort(
         (a, b) =>
@@ -3109,7 +3111,60 @@ function togglePlayerRemovalMode() {
   renderPlayers();
 }
 
+// Shared presentation state: no source rows are removed or rewritten.
+function playerTournamentInProgress(t, matches = [], today = iso(new Date())) {
+  const day=v=>{const d=String(v||'').slice(0,10);return /^\d{4}-\d{2}-\d{2}$/.test(d)&&Number.isFinite(Date.parse(d+'T00:00:00Z'))&&new Date(d+'T00:00:00Z').toISOString().slice(0,10)===d?d:'';};
+  const start=day(t.qualificationStartDate||t.startDate||t.officialStartDate),end=day(t.endDate||t.officialEndDate||t.startDate);
+  if(t.manualEvent||!start||!end||!day(today)||today<start||today>end||tournamentCancelled(t))return false;
+  const code=String(t.acceptanceCode||'').toUpperCase();
+  if(/withdrawn|excluded|removed|ritirat/i.test([t.status,t.entryStatus].join(' '))||/^W(?:-|$)/.test(code))return false;
+  const identity=x=>String(x.competitionId||x.tournamentId||'').toUpperCase();
+  const rows=matches.filter(m=>m.playerId===t.playerId&&circuit(m)===circuit(t)&&identity(t)&&identity(m)===identity(t)&&!m.manualEvent&&!/pending_official|order_of_play_pending/.test(String(m.status||'')));
+  const verified=t.drawConfirmed===true||/draw_confirmed|official_draw|confirmed_in_official_draw|entry_confirmed|participation_confirmed/i.test([t.calendarState,t.entryStatus].join(' '))||rows.length>0;
+  if(!verified)return false;
+  if(!rows.length)return true;
+  const disciplines=new Map();
+  for(const m of rows){
+    const text=String(m.event||m.draw||'').toUpperCase(),doubles=m.matchType==='doubles'||(m.partners||[]).length>0||/\b(?:[BGMWX]?D\d*|DOUBLES|DOPPIO)\b|\b[BGMWX]D\d|(?:^|-)D(?:-|$)/.test(text),singles=m.matchType==='singles'||/\b(?:[BGMW]?S\d*|SINGLES|SINGOL[OE])\b|\b[BGMW]S\d|(?:^|-)S(?:-|$)/.test(text);
+    // Unknown or undated evidence cannot certify an elimination.
+    if((!doubles&&!singles)||!day(m.date))return true;
+    const age=(text.match(/(?:[BGMWX][SD]|UNDER\s*|U)(\d{2})\b/)||[])[1]||'';
+    const key=(doubles?(/\bXD|MIXED|MIST/.test(text)?'XD':'D'):'S')+age,list=disciplines.get(key)||[];list.push(m);disciplines.set(key,list);
+  }
+  // A participant-specific confirmed event can precede its first scheduled match.
+  if(t.drawConfirmed===true&&t.event){
+    const event=String(t.event).toUpperCase(),isD=/\b[BGMWX]?D\d|DOUBLES|DOPPIO/.test(event),isS=/\b[BGMW]?S\d|SINGLES|SINGOL/.test(event),age=(event.match(/(?:[BGMWX][SD]|UNDER\s*|U)(\d{2})\b/)||[])[1]||'';
+    const key=(isD?(/\bXD|MIXED|MIST/.test(event)?'XD':'D'):'S')+age;
+    if((isD||isS)&&!disciplines.has(key))return true;
+  }
+  for(const list of disciplines.values()){
+    const rank=m=>{const v=String(m.round||'').toUpperCase().trim();if(/^(F|FINAL|FINALE|FINALS)$/.test(v))return 100;if(/SEMI|^SF$/.test(v))return 90;if(/QUART|^QF$/.test(v))return 80;const n=v.match(/(?:ROUND OF |^R)(\d+)/);return n?70-Math.log2(Number(n[1])):0;};
+    const qualifier=m=>/QUALIF|(?:^|[-\s])QUAL(?:$|[-\s])|^Q\d/i.test([m.event,m.draw,m.round].join(' '));
+    const ordered=[...list].sort((a,b)=>day(b.date).localeCompare(day(a.date))||Number(qualifier(a))-Number(qualifier(b))||rank(b)-rank(a));
+    const last=ordered[0],status=String(last.status||'').toLowerCase(),round=String(last.round||'').trim();
+    if(day(last.date)>today||last.roundRobin||/round\s*robin|girone|group|pool|(?:^|-)RR(?:-|$)/i.test([last.event,last.draw,last.round,last.format].join(' ')))return true;
+    if(last.outcomeConfirmed!==true||typeof last.won!=='boolean'||!/^(completed|finished|played|retired|walkover|w\/?o)$/.test(status)||!round)return true;
+    // A win only closes participation in a final; qualifying wins can lead to the main draw.
+    const qualifying=qualifier(last);
+    if(last.won!==false&&!(last.won===true&&!qualifying&&/^(f|final|finale|finals)$/i.test(round)))return true;
+    // Contradictory final outcomes on the same day are not an elimination proof.
+    if(ordered.some(m=>day(m.date)===day(last.date)&&rank(m)===rank(last)&&m.outcomeConfirmed===true&&typeof m.won==='boolean'&&m.won!==last.won))return true;
+  }
+  return false;
+}
+function activeTournamentPlayers(today = iso(new Date())) {
+  const matches=state.data.matches||[];
+  return new Set((state.data.tournaments||[]).filter(t=>playerTournamentInProgress(t,matches,today)).map(t=>t.playerId));
+}
+function weeklyActiveTournament(tournament, today = iso(new Date())) {
+  if(tournament.manualEvent)return tournament;
+  const people=(tournament.people||[]).filter(person=>playerTournamentInProgress(person,state.data.matches||[],today));
+  if(!people.length)return null;
+  return {...tournament,people,playerIds:people.map(p=>p.playerId),players:people.map(p=>p.calendarListLabel?`${p.playerName} ${p.calendarListLabel}`:p.playerName)};
+}
+
 function renderPlayers() {
+  const competingPlayers=activeTournamentPlayers();
   const compareNames = new Intl.Collator("it", {sensitivity: "base"}).compare;
   const tournamentCounts = new Map();
   for (const tournament of state.data.tournaments || []) {
@@ -3125,7 +3180,7 @@ function renderPlayers() {
         club = esc(displayPlayerClub(p.club) || (playerHasFitpMembership(p) ? "Tesseramento da completare" : "")),
         card = p.membershipCard ? `tessera ${p.membershipCard}` : "",
         nation = esc(foreignPlayerCountryLabel(p));
-      return `<div class="playerRow" role="link" tabindex="0" data-profile="${esc(p.id)}"><div class="avatar">${initials(p.name)}</div><div><strong>${esc(readablePerson(p.name))}</strong><small>${[club, esc(card), nation, p.membershipPending ? "Caricamento tornei…" : n ? `${n} ${n === 1 ? "torneo" : "tornei"} monitorati` : "Nessun torneo monitorato"].filter(Boolean).join(" · ")}</small></div>${playerRemovalMode ? `<button type="button" class="playerRowRemove btn" data-remove-player="${esc(p.id)}" aria-label="Rimuovi ${esc(readablePerson(p.name))}">Rimuovi</button>` : "<i>›</i>"}</div>`;
+      return `<div class="playerRow" role="link" tabindex="0" data-profile="${esc(p.id)}"><div class="avatar${competingPlayers.has(p.id) ? ' avatarCompeting' : ''}"${competingPlayers.has(p.id) ? ' title="In gara in un torneo" aria-label="In gara in un torneo"' : ''}>${initials(p.name)}</div><div><strong>${esc(readablePerson(p.name))}</strong><small>${[club, esc(card), nation, p.membershipPending ? "Caricamento tornei…" : n ? `${n} ${n === 1 ? "torneo" : "tornei"} monitorati` : "Nessun torneo monitorato"].filter(Boolean).join(" · ")}</small></div>${playerRemovalMode ? `<button type="button" class="playerRowRemove btn" data-remove-player="${esc(p.id)}" aria-label="Rimuovi ${esc(readablePerson(p.name))}">Rimuovi</button>` : "<i>›</i>"}</div>`;
     })
     .join("") || '<div class="empty">Nessun giocatore. Premi + per aggiungerne uno.</div>';
   document.querySelectorAll("[data-profile]").forEach(
@@ -4234,7 +4289,7 @@ function renderProfile(id) {
     })
     .join("");
   updateMatchContent($("profileContent"),
-    `<div class="card profileHero"><div class="avatar big">${initials(p.name)}</div><div><div class="playerNameWithCircuits"><h2>${esc(readablePerson(p.name))}</h2><span class="playerCircuitProfiles">${playerCircuitLinksHtml(p.circuitProfiles||[])}</span></div><p>${[personalPlayerAffiliationHtml(p), playerBirthLabel(p) ? esc(playerBirthLabel(p)) : ""].filter(Boolean).join(" · ")}${p.membershipCard ? " · tessera " + esc(p.membershipCard) : ""}${playerRankingSummary(p)}</p></div></div><div class="card profileTournamentList"><div class="cardHead"><h3>Tornei</h3><span>${byTournament.size}</span></div>${sections || playerTournamentsEmptyHtml(id)}</div>`);
+    `<div class="card profileHero"><div class="avatar big${activeTournamentPlayers().has(p.id) ? ' avatarCompeting' : ''}"${activeTournamentPlayers().has(p.id) ? ' title="In gara in un torneo" aria-label="In gara in un torneo"' : ''}>${initials(p.name)}</div><div><div class="playerNameWithCircuits"><h2>${esc(readablePerson(p.name))}</h2><span class="playerCircuitProfiles">${playerCircuitLinksHtml(p.circuitProfiles||[])}</span></div><p>${[personalPlayerAffiliationHtml(p), playerBirthLabel(p) ? esc(playerBirthLabel(p)) : ""].filter(Boolean).join(" · ")}${p.membershipCard ? " · tessera " + esc(p.membershipCard) : ""}${playerRankingSummary(p)}</p></div></div><div class="card profileTournamentList"><div class="cardHead"><h3>Tornei</h3><span>${byTournament.size}</span></div>${sections || playerTournamentsEmptyHtml(id)}</div>`);
   loadCurrentPlayerRanking(p);
   $("profileContent")
     .querySelectorAll("[data-open-tournament]")
