@@ -33,11 +33,11 @@ for(const file of ['discover-itf-acceptance-shard.mjs','retry-itf-acceptance-sha
  const ctx={playerFromApi,itfAcceptanceRanking,itfAcceptanceRankingStatus};vm.createContext(ctx);vm.runInContext(source.slice(start,end),ctx);
  const players=[{playerId:'800000001',givenName:'Ranked',familyName:'Player',juniorRanking:'469'},{playerId:'800000002',givenName:'Unranked',familyName:'Player',juniorRanking:'N/R'},{playerId:'800000003',givenName:'Unknown',familyName:'Player'},{playerId:'800000004',givenName:'Empty',familyName:'Player',juniorRanking:''}];
  const participants=Array.from(ctx.rows([{playerTypeDesc:'Girls',entryClassifications:[{entryClassificationCode:'M',entries:players.map((p,i)=>({positionDisplay:String(i+1),players:[p]}))}]}]),r=>({...r,competitionId:id}));
- assert.deepEqual(participants.map(p=>p.acceptanceRankingStatus),['ranked','unranked','unavailable','unavailable']);
+ assert.deepEqual(participants.map(p=>p.acceptanceRankingStatus),['ranked','unranked','error','unranked']);
  const [{document}]=buildItfAcceptanceArchives({participants});
  assert.equal(document.entries.find(e=>e.name==='Unranked Player').rankingStatus,'unranked');
  const {acceptanceListHtml}=await import('../../cloudflare/app-api/lib/itf-acceptance-list.mjs');const html=acceptanceListHtml(document,'girls');
- for(const [name,rank] of [['Ranked','469'],['Unranked','-'],['Unknown',''],['Empty','']])assert.ok(html.includes(`<td>${name} Player</td><td>—</td><td>${rank}</td>`));
+ for(const [name,rank] of [['Ranked','469'],['Unranked','-'],['Unknown','N/A'],['Empty','-']])assert.ok(html.includes(`<td>${name} Player</td><td>—</td><td>${rank}</td>`));
 });
 test('unranked-only changes invalidate the participant cache signature',()=>{
  const s=fs.readFileSync(new URL('./merge-itf-acceptance-shards.mjs',import.meta.url),'utf8'),start=s.indexOf('const signature ='),end=s.indexOf('const changed =',start),ctx={};vm.createContext(ctx);vm.runInContext(s.slice(start,end)+'globalThis.signature=signature;',ctx);
@@ -55,7 +55,7 @@ test('ranking errors differ from unranked and historical missing data',()=>{
 for(const file of ['discover-itf-acceptance-shard.mjs','retry-itf-acceptance-shard.mjs'])test(file+' preserves all four ranking states to HTML',async()=>{
  const source=fs.readFileSync(new URL(file,import.meta.url),'utf8'),start=source.indexOf('function rows(json) {'),end=source.indexOf('\nasync function ',start);
  const ctx={playerFromApi,itfAcceptanceRanking,itfAcceptanceRankingStatus};vm.createContext(ctx);vm.runInContext(source.slice(start,end),ctx);
- const specs=[['Numeric','469','ranked','469'],['NoRank','-','unranked','-'],['Error','N/A','error','N/A'],['Missing',undefined,'unavailable',''],['Malformed','oops','error','N/A']];
+ const specs=[['Numeric','469','ranked','469'],['NoRank','-','unranked','-'],['Error','N/A','error','N/A'],['Missing',undefined,'error','N/A'],['Malformed','oops','error','N/A']];
  const players=specs.map(([name,value],i)=>({playerId:'80000000'+i,givenName:name,familyName:'Player',...(value===undefined?{}:{juniorRanking:value})}));
  const participants=Array.from(ctx.rows([{playerTypeDesc:'Girls',entryClassifications:[{entryClassificationCode:'M',entries:players.map((p,i)=>({positionDisplay:String(i+1),players:[p]}))}]}]),r=>({...r,competitionId:id}));
  assert.deepEqual(participants.map(p=>p.acceptanceRankingStatus),specs.map(s=>s[2]));
@@ -65,4 +65,22 @@ for(const file of ['discover-itf-acceptance-shard.mjs','retry-itf-acceptance-sha
   const row=document.entries.find(e=>e.name===name+' Player');assert.equal(row.rankingStatus,['unranked','error'].includes(status)?status:undefined);
   assert.ok(html.includes(`<td>${name} Player</td><td>—</td><td>${label}</td>`));
  }
+});
+
+test('only fresh acquisition can distinguish official empty rank from historical missing data',()=>{
+ for(const value of [null,'','  ',0,'0']){
+  assert.equal(itfAcceptanceRankingStatus({juniorRanking:value}),'unavailable');
+  assert.equal(itfAcceptanceRankingStatus({juniorRanking:value},{acquired:true}),'unranked');
+ }
+ assert.equal(itfAcceptanceRankingStatus({}),'unavailable');
+ assert.equal(itfAcceptanceRankingStatus({},{acquired:true}),'error');
+ assert.equal(itfAcceptanceRankingStatus({juniorRanking:undefined},{acquired:true}),'error');
+ assert.equal(itfAcceptanceRankingStatus({juniorRanking:'',acceptanceRanking:50},{acquired:true}),'ranked');
+ assert.equal(itfAcceptanceRankingStatus({juniorRanking:'N/A'},{acquired:true}),'error');
+});
+test('archive preserves new unranked and error states while legacy nulls remain blank',async()=>{
+ const participants=[{name:'Historical',acceptanceRanking:null},{name:'Acquired empty',acceptanceRanking:null,acceptanceRankingStatus:itfAcceptanceRankingStatus({juniorRanking:''},{acquired:true})},{name:'Acquired invalid',acceptanceRanking:null,acceptanceRankingStatus:itfAcceptanceRankingStatus({},{acquired:true})}].map(p=>({...p,competitionId:id,gender:'Girls',acceptanceCode:'MD'}));
+ const [{document}]=buildItfAcceptanceArchives({participants});
+ const {acceptanceListHtml}=await import('../../cloudflare/app-api/lib/itf-acceptance-list.mjs');const html=acceptanceListHtml(document,'girls');
+ for(const [name,label] of [['Historical',''],['Acquired empty','-'],['Acquired invalid','N/A']])assert.ok(html.includes(`<td>${name}</td><td>—</td><td>${label}</td>`));
 });

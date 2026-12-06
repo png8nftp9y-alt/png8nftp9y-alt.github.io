@@ -8,7 +8,7 @@ export function itfAcceptanceRanking(player={}){
 }
 
 // Keep historical missing data separate from source unranked and retrieval errors.
-export function itfAcceptanceRankingStatus(player={}){
+export function itfAcceptanceRankingStatus(player={},{acquired=false}={}){
  if(itfAcceptanceRanking(player)!==null)return 'ranked';
  if(['unranked','error','unavailable'].includes(player.acceptanceRankingStatus))return player.acceptanceRankingStatus;
  const values=[player.juniorRanking,player.acceptanceRanking,player.singlesRank,player.rank];
@@ -17,5 +17,11 @@ export function itfAcceptanceRankingStatus(player={}){
  if(present.some(v=>typeof v==='string'&&/^(?:N\s*\/\s*R|NR|UNRANKED|NOT RANKED|[-–—])$/i.test(v.trim())))return 'unranked';
  // A nonempty value that cannot be parsed is a ranking acquisition error.
  if(present.some(v=>v!==0&&v!=='0'))return 'error';
+ // Only the acquisition boundary may interpret an official empty ranking field.
+ // Historical caches have lost that evidence and must remain blank.
+ if(acquired){
+  if(Object.hasOwn(player,'juniorRanking')&&(player.juniorRanking===null||typeof player.juniorRanking==='string'&&player.juniorRanking.trim()===''||player.juniorRanking===0||player.juniorRanking==='0'))return 'unranked';
+  return 'error';
+ }
  return 'unavailable';
 }

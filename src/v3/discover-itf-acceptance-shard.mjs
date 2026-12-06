@@ -88,7 +88,7 @@ function rows(json) {
             out.push({
               ...p,
               acceptanceRanking: itfAcceptanceRanking(rawPlayer),
-              acceptanceRankingStatus: itfAcceptanceRankingStatus(rawPlayer),
+              acceptanceRankingStatus: itfAcceptanceRankingStatus(rawPlayer,{acquired:true}),
               singlesRank: itfAcceptanceRanking(rawPlayer),
               country: p.nationalityCode,
               worldTennisId: p.id,
