@@ -42,6 +42,9 @@ test('the real audit snapshot uses inventory levels for storage and forecasts fo
  assert.equal(ctx.result.d1.storage.status,'green');assert.equal(ctx.result.r2.storage.status,'green');
  assert.equal(ctx.result.d1.rowsRead.projected,442095960);assert.equal(ctx.result.d1.rowsWritten.projected,505920);
  assert.equal(ctx.result.workers.requests.projected,5952);assert.equal(ctx.result.r2.operationClasses.classB.projected,229152);
+ ctx.r2Structure={success:false,reason:'list_failed'};
+ vm.runInContext(audit.slice(start,end).replace('const snapshot=','globalThis.failedSnapshot='),ctx);
+ assert.equal(ctx.failedSnapshot.r2.storage.total,null);assert.equal(ctx.failedSnapshot.r2.storage.status,'unavailable');
 });
 function renderer(){
  const ctx={storageUsageMetric,esc:x=>String(x??''),tone:x=>x==='green'?'ok':x==='red'?'bad':'warn'};
@@ -78,4 +81,19 @@ test('R2 genuine class overages remain visible and old mixed snapshots cannot cl
  assert.match(legacy,/Ripartizione non disponibile/);assert.ok(!legacy.includes('pill bad'));
  const rows=r2UsageRows({operationClasses:usage},(label,metric)=>label+':'+metric.status,'2026-10-17');
  assert.match(rows,/Class A:red/);assert.match(rows,/Class B:red/);
+});
+
+test('unavailable storage is neither zero nor green; valid zero remains green',()=>{
+ for(const v of [null,undefined,NaN,-1]){
+  const metric=storageUsageMetric(v,10e9);assert.equal(metric.total,null);assert.equal(metric.status,'unavailable');
+  const row=renderer()('R2 storage',metric,null,' B','storage');assert.match(row,/Dato non disponibile/);assert.doesNotMatch(row,/pill ok|0% occupato/);
+ }
+ assert.equal(storageUsageMetric(0,10e9).total,0);assert.equal(storageUsageMetric(0,10e9).status,'green');
+ const oldSnapshot=renderer()('R2 storage',null,null,' B','storage');assert.match(oldSnapshot,/Dato non disponibile/);
+});
+test('real Admin rows mask a legacy false-zero R2 snapshot whose inventory failed',()=>{
+ const line=worker.split('\n').find(line=>line.includes('const usageRows=cloudflareUsage?'));
+ const render=new Function('cloudflareUsage','usageMetricRow','usageToday','r2UsageRows','observabilityUsageRows','esc',line+';return usageRows;');
+ const html=render({r2:{structure:{success:false},storage:{total:0,limit:10e9,status:'green'}}},renderer(),()=>null,()=>'',()=>'',x=>x);
+ assert.match(html,/<b>R2 storage<\/b>/);assert.match(html,/Dato non disponibile/);assert.doesNotMatch(html,/pill ok|0% occupato/);
 });

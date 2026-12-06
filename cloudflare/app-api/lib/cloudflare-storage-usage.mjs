@@ -1,6 +1,7 @@
 // Storage is a current level, not a counter accumulated during the billing cycle.
 export function storageUsageMetric(value, limit) {
-  const total = Number(value || 0);
+  if(value==null||!Number.isFinite(Number(value))||Number(value)<0)return {kind:'storage',available:false,total:null,limit,utilization:null,projected:null,projectedUtilization:null,last24hBudget:null,dailyAverage:null,status:'unavailable'};
+  const total = Number(value);
   const utilization = total / limit;
   return {
     kind: 'storage', total, limit, utilization,
