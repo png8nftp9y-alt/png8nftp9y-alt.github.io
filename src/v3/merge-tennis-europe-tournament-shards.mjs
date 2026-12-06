@@ -64,7 +64,8 @@ for (const t of tournaments) {
   if (category) t.tournamentCategory = category;
 }
 if(!Object.keys(categoriesByCompetitionId).length)errors.push({type:'official_tournament_categories_missing'});
-const out={categoriesByCompetitionId,version:'cw-v3-agenda-first',generatedAt:NOW,status:errors.length?'tennis_europe_sharded_tournament_merge_blocked':'tennis_europe_sharded_tournament_map_complete',source:'Merged overlapping Tennis Europe rolling time shards; each cycle is compared with the previous valid map on their common interval. Regressions preserve the last known good map.',coverageMode:'rolling_window_with_permanent_database_and_cross_cycle_continuity',coverageFrom:FROM,coverageUntil:UNTIL,shards,tournamentsFound:tournaments.length,genericTitleCount:generic,incompleteMetadataCount:incomplete,continuity,tournaments,errors};
+const designationInventory=files.length===4&&(await Promise.all(files.map(f=>readJson(`${dir}/${f}`,{})))).every(d=>d.inventoryOnly===true);
+const out={designationInventory,categoriesByCompetitionId,version:'cw-v3-agenda-first',generatedAt:NOW,status:errors.length?'tennis_europe_sharded_tournament_merge_blocked':'tennis_europe_sharded_tournament_map_complete',source:'Merged overlapping Tennis Europe rolling time shards; each cycle is compared with the previous valid map on their common interval. Regressions preserve the last known good map.',coverageMode:'rolling_window_with_permanent_database_and_cross_cycle_continuity',coverageFrom:FROM,coverageUntil:UNTIL,shards,tournamentsFound:tournaments.length,genericTitleCount:generic,incompleteMetadataCount:incomplete,continuity,tournaments,errors};
 await writeJson('dist/v3/source_tennis_europe_tournaments_sharded.json',out);
 await writeJson('dist/v3/source_tennis_europe_tournaments_sharded_audit.json',{...out,tournaments:tournaments.slice(0,300)});
 console.log(JSON.stringify({...out,tournaments:undefined},null,2));
