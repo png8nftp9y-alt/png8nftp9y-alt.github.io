@@ -1,6 +1,6 @@
 {
   "version": 16,
-  "generatedAt": "2026-12-06T10:37:26.802Z",
+  "generatedAt": "2026-12-06T10:55:33.745Z",
   "status": "itf_t_minus_one_technical_pending",
   "summary": {
     "mode": "live_t_minus_1_historical_acquisition",
@@ -20,16 +20,16 @@
     "newDeclaredButUnused": 0,
     "newPolicyResolutions": 0,
     "retrySections": 4,
-    "technicalErrorSections": 4,
+    "technicalErrorSections": 0,
     "missingArtifactSections": 0,
-    "notPublishedOrIncompleteSections": 0,
+    "notPublishedOrIncompleteSections": 4,
     "confirmedInDraw": 0,
     "removedByReliableDrawAbsence": 0,
     "globalCompleteTournaments": 652,
     "globalCancelledNoDraws": 13,
     "globalPendingTotal": 54,
-    "globalPendingTechnical": 34,
-    "globalPendingPublication": 20,
+    "globalPendingTechnical": 35,
+    "globalPendingPublication": 19,
     "technicalPendingCompetitionIds": [
       "J-J100-AUT-2026-002",
       "J-J100-ALG-2026-001",
@@ -64,7 +64,8 @@
       "J-J100-TUR-2026-006",
       "J-J100-USA-2026-002",
       "J-J100-USA-2026-004",
-      "J-J60-ZIM-2026-002"
+      "J-J100-LAT-2026-004",
+      "J-J30-MEX-2026-013"
     ],
     "publicationPendingCompetitionIds": [
       "J-J30-DOM-2026-001",
@@ -80,13 +81,12 @@
       "J-J100-RSA-2026-001",
       "J-J100-SWE-2026-002",
       "J-J30-BRN-2026-004",
-      "J-J100-LAT-2026-004",
       "J-J30-CHI-2026-004",
-      "J-J30-MEX-2026-013",
       "J-J30-NCA-2026-001",
       "J-J30-NEP-2026-005",
       "J-J30-REU-2026-001",
-      "J-J500-USA-2026-001"
+      "J-J500-USA-2026-001",
+      "J-J60-ZIM-2026-002"
     ]
   },
   "audit": [
@@ -153,8 +153,8 @@
             {
               "event": "B-S-M-KO",
               "players": 0,
-              "error": "GetDrawsheet_incapsula_challenge",
-              "failureType": "technical_error",
+              "error": "draw_not_published_or_incomplete",
+              "failureType": "not_published_or_incomplete",
               "resolved": false
             }
           ]
@@ -179,8 +179,8 @@
             {
               "event": "B-D-M-KO",
               "players": 0,
-              "error": "GetDrawsheet_incapsula_challenge",
-              "failureType": "technical_error",
+              "error": "draw_not_published_or_incomplete",
+              "failureType": "not_published_or_incomplete",
               "resolved": false
             }
           ]
@@ -192,8 +192,8 @@
             {
               "event": "G-S-M-KO",
               "players": 0,
-              "error": "GetDrawsheet_incapsula_challenge",
-              "failureType": "technical_error",
+              "error": "draw_not_published_or_incomplete",
+              "failureType": "not_published_or_incomplete",
               "resolved": false
             }
           ]
@@ -218,14 +218,14 @@
             {
               "event": "G-D-M-KO",
               "players": 0,
-              "error": "GetDrawsheet_incapsula_challenge",
-              "failureType": "technical_error",
+              "error": "draw_not_published_or_incomplete",
+              "failureType": "not_published_or_incomplete",
               "resolved": false
             }
           ]
         }
       ],
-      "eventFailure": "GetDrawsheet_incapsula_challenge | GetDrawsheet_incapsula_challenge | GetDrawsheet_incapsula_challenge | GetDrawsheet_incapsula_challenge"
+      "eventFailure": null
     }
   ]
 }
