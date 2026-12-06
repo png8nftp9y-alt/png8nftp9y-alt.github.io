@@ -15,6 +15,8 @@ const browser=await engine.launch({headless:true,executablePath:engine===chromiu
 try{
  for(const group of ['main','others']){
   const page=await browser.newPage();const errors=[];page.on('pageerror',e=>errors.push(String(e)));
+  // The fixture is a September tournament: activity assertions must use its date.
+  await page.clock.install({time:new Date('2026-09-21T12:00:00Z')});
   await page.addInitScript(()=>{window.setInterval=()=>0;});
   await page.route('**/*',async route=>{
    const url=new URL(route.request().url()),name=url.pathname.split('/').pop();
@@ -95,6 +97,24 @@ try{
    assert.equal(await page.locator('#dailyAgenda .agendaItem').count(),3);
    await page.locator('#agendaDemographicFilter summary').click();
   }
+  // Verify the shared avatar/weekly state against real DOM, including later doubles evidence.
+  const activityMatches=await page.evaluate(()=>state.data.matches);
+  await page.evaluate(()=>{
+   state.data.matches=state.data.matches.map(m=>({...m,status:'completed',outcomeConfirmed:true,won:false}));
+   renderPlayers();renderWeeklyAgenda();
+  });
+  assert.equal(await page.locator('#playersList .avatarCompeting').count(),0,'all verified disciplines lost: avatars off');
+  assert.equal(await page.locator('#weeklyAgendaContent .weeklyTournament').count(),0,'no active player: tournament leaves weekly summary');
+  await page.evaluate(()=>{
+   const single=state.data.matches.find(m=>m.playerId==='layout-a');
+   state.data.matches.push({...single,id:'layout-later-doubles',date:'2026-09-24',event:'GD14 - Girls Doubles 14 Main Draw',matchType:'doubles',status:'scheduled',outcomeConfirmed:false,won:undefined});
+   renderPlayers();renderWeeklyAgenda();
+  });
+  assert.equal(await page.locator('#playersList [data-profile="layout-a"] .avatarCompeting').count(),1,'verified future doubles relights avatar');
+  assert.equal(await page.locator('#weeklyAgendaContent .weeklyTournament').count(),1,'doubles returns tournament to weekly summary');
+  assert.deepEqual(await page.locator('#weeklyAgendaContent .weeklyTournament span:last-child b').allTextContents(),[players[0].name],'only still-competing participant is listed');
+  assert.equal(await page.locator('#playersList [data-profile="layout-a"] .avatarCompeting').evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(255, 233, 138)','same yellow as ongoing tournament');
+  await page.evaluate(original=>{state.data.matches=original;renderPlayers();renderWeeklyAgenda();},activityMatches);
   for(const mode of ['chronological','tournament'])for(const width of [320,375,390,650,768,900,1000,1280,1440]){
    await page.setViewportSize({width,height:1000});
    await page.evaluate(({matches,mode})=>{state.agenda=new Date(2026,8,21,12);state.agendaMode=mode;state.data.agenda=matches;state.selected=new Set(matches.map(m=>m.playerId));renderAgenda();},{matches,mode});
