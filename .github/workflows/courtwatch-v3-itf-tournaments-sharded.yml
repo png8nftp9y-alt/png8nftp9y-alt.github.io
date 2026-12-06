@@ -27,7 +27,7 @@ jobs:
             return data.created_at;
       - uses: actions/setup-node@v4
         with: {node-version: '22'}
-      - run: node --test src/v3/itf-calendar-window.test.mjs tools/tests/select-itf-map-artifacts.test.mjs
+      - run: node --test src/v3/itf-calendar-window.test.mjs tools/tests/select-itf-map-artifacts.test.mjs src/v3/itf-calendar-retry.test.mjs
       - id: source
         run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
   shard:
