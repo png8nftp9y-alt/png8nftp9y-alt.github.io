@@ -12110,3 +12110,7 @@ Validation: 21 focused tests passed, including SQLite with real migration, index
 ITF discovery 2026-12-06T15:47:25.496Z: 7 newly discovered future tournaments; Meta ordinary only for new IDs; incomplete queue preserved.
 
 ITF Meta ordinary 2026-12-06T15:48:55.380Z: attempted 7, acquired 7, ordinary 0, extraordinary 1. Partial metadata preserved; official D1 sync follows.
+
+
+## 2026-12-06 — Mappa ITF una volta al giorno alle 09:37 italiane
+Richiesta: un avvio giornaliero affidato a un timer esterno alle code cron di GitHub. Cloudflare watchdog avvia la mappa alle 09:37 Europe/Rome: due tick UTC 07:37/08:37 con verifica del fuso selezionano una sola fascia valida in estate/inverno. Manutenzione esistente ogni 10 minuti recupera gli avvii mancati dopo la fascia. Nessun secondo avvio se esiste un run della giornata creato dopo le 09:37, anche fallito; run attivi e pause manuali bloccano duplicati. Rimosso cron GitHub della mappa; avvio manuale conservato. Deploy watchdog automatico al push e test inclusi nel deploy. Validazione: 35 test watchdog superati, inclusi estate/inverno, recupero, duplicati e pause; wrangler deploy --dry-run superato. Limiti: necessita deploy watchdog verde, token GitHub valido e disponibilita dei servizi; le code GitHub possono ritardare esecuzione dopo dispatch. Nessuna garanzia di partenza al secondo.

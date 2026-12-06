@@ -1,8 +1,7 @@
 name: Court Watch v3 ITF global tournament map
 on:
   workflow_dispatch:
-  schedule:
-    - cron: '37 */6 * * *'
+  # Daily 09:37 Europe/Rome dispatch is owned by the Cloudflare watchdog.
 
 permissions: {contents: write, actions: write}
 concurrency: {group: courtwatch-v3-itf-map,cancel-in-progress: false}

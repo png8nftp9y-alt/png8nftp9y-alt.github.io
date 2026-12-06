@@ -4,6 +4,7 @@ const API_BASE = `https://api.github.com/repos/${REPOSITORY}`;
 
 const MAINTENANCE_CRON = "3,13,23,33,43,53 * * * *";
 const LIVE_GROUPS = new Map([
+  ["37 7,8 * * *", new Set(["itf-map-daily"])],
   ["15 2 * * *", new Set(["fitp-catalog"])],
   ["17 4 * * *", new Set(["d1-daily-verification"])],
   ["12,27,42,57 * * * *", new Set(["d1"])],
@@ -16,6 +17,7 @@ const LIVE_GROUPS = new Map([
 const LIVE_IDS = new Set([...LIVE_GROUPS.values()].flatMap((ids) => [...ids]));
 
 const TARGETS = [
+  {id:"itf-map-daily",workflow:"courtwatch-v3-itf-tournaments-sharded.yml"},
   {
     id: "fitp-catalog",
     workflow: "courtwatch-v3-fitp-tournaments-sharded.yml",
@@ -141,6 +143,7 @@ async function dispatch(target, env) {
 }
 
 async function checkTarget(target, env, now) {
+  if(target.id==="itf-map-daily")return checkDailyItfMap(target,env,now);
   const [runs, source] = await Promise.all([latestRuns(target, env), sourceIsStale(target, now)]);
   const state = runState(target, runs, now);
   const stale = source
@@ -156,6 +159,7 @@ async function checkTarget(target, env, now) {
 }
 
 async function checkLiveSchedule(target, env, scheduledTime) {
+  if(target.id==="itf-map-daily")return checkDailyItfMap(target,env,scheduledTime);
   // Ordinary Monday/Tuesday starts remain owned by the existing GitHub cron.
   const at = new Date(scheduledTime);
   if (target.id === "itf-junior-recovery" && [1,2].includes(at.getUTCDay()) && at.getUTCHours() === 18) return {id: target.id, action: "ordinary_slot"};
@@ -178,6 +182,24 @@ async function checkLiveSchedule(target, env, scheduledTime) {
   return { id: target.id, action: sent ? "dispatched" : "paused", slotStart: new Date(slotStart).toISOString() };
 }
 
+// A single daily ITF map slot in Rome; maintenance catches missed dispatches.
+export function itfMapSlot(now){
+  const parts=Object.fromEntries(new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Rome',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(new Date(now)).map(p=>[p.type,p.value]));
+  const day=`${parts.year}-${parts.month}-${parts.day}`;
+  return {day,due:Number(parts.hour)*60+Number(parts.minute)>=9*60+37};
+}
+async function checkDailyItfMap(target,env,now){
+  const slot=itfMapSlot(now);
+  if(!slot.due)return {id:target.id,action:'before_daily_slot'};
+  const runs=await latestRuns(target,env);
+  const active=runs.find(run=>run.status!=='completed');
+  if(active)return {id:target.id,action:'active',runId:active.id};
+  const started=runs.find(run=>Number.isFinite(Date.parse(run.created_at))&&itfMapSlot(Date.parse(run.created_at)).day===slot.day&&itfMapSlot(Date.parse(run.created_at)).due);
+  if(started)return {id:target.id,action:'already_started',runId:started.id};
+  const sent=await dispatch(target,env);
+  return {id:target.id,action:sent?'dispatched':'paused',day:slot.day};
+}
+
 async function runWatchdog(env, controller) {
   if (!env.COURTWATCH_GITHUB_TOKEN) throw new Error("Missing COURTWATCH_GITHUB_TOKEN");
   const now = Date.now();
@@ -186,7 +208,7 @@ async function runWatchdog(env, controller) {
   if (!liveTick && controller.cron !== MAINTENANCE_CRON) return [];
   const targets = liveTick
     ? TARGETS.filter((target) => liveIds.has(target.id))
-    : TARGETS.filter((target) => (!LIVE_IDS.has(target.id) || target.id === "fitp-catalog"));
+    : TARGETS.filter((target) => (!LIVE_IDS.has(target.id) || target.id === "fitp-catalog" || target.id === "itf-map-daily"));
   const settled = await Promise.allSettled(targets.map((target) =>
     liveTick ? checkLiveSchedule(target, env, controller.scheduledTime) : checkTarget(target, env, now),
   ));
