@@ -1,0 +1,43 @@
+name: Court Watch opponent profiles R2 archive
+# D1_READ_ONLY: guarded. Manual copy only, no removal or application cutover.
+on:
+  workflow_dispatch:
+    inputs:
+      reset:
+        description: Rescan all current rows instead of resuming an incomplete pass
+        type: boolean
+        default: false
+permissions:
+  contents: read
+concurrency:
+  group: courtwatch-opponent-profiles-r2-archive
+  cancel-in-progress: false
+  queue: single
+jobs:
+  archive:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+    env:
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+      R2_BUCKET: ${{ secrets.R2_BUCKET }}
+      R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+      R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+      OPPONENT_ARCHIVE_RESET: ${{ inputs.reset }}
+    steps:
+      - uses: actions/checkout@v4
+        with: {ref: main, fetch-depth: 1}
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - name: Test profile copies, checkpoint recovery and read-only boundary
+        run: node --test cloudflare/app-api/test/opponent-profile-r2-archive.test.mjs cloudflare/app-api/test/runtime-archive-d1-query.test.mjs cloudflare/app-api/test/private-r2-client.test.mjs
+      - name: Copy opponent profiles and verify complete R2 contents
+        run: node cloudflare/app-api/scripts/archive-opponent-profiles-r2.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: opponent-profiles-r2-archive
+          path: opponent-profiles-r2-report.json
+          if-no-files-found: warn
+          retention-days: 30
