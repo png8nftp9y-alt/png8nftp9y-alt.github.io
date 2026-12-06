@@ -12108,3 +12108,5 @@ Checkpoint in a dedicated R2 prefix advances only after the entire batch has ver
 Validation: 21 focused tests passed, including SQLite with real migration, indexed composite pagination and boundary/empty cases, exact Unicode payload/timestamp preservation, immutable updates, unchanged D1 rows, replay without object rewrites, corrupt identity/hash/JSON, missing readback, checkpoint-write failure, interrupted resume, explicit reset, corrupt checkpoints, manual trigger/read-only boundary and existing D1/R2 transient transport tests. Policy and release guard are checked before publication by the installer. No live copy or production mutation performed during preparation.
 
 ITF discovery 2026-12-06T15:47:25.496Z: 7 newly discovered future tournaments; Meta ordinary only for new IDs; incomplete queue preserved.
+
+ITF Meta ordinary 2026-12-06T15:48:55.380Z: attempted 7, acquired 7, ordinary 0, extraordinary 1. Partial metadata preserved; official D1 sync follows.
