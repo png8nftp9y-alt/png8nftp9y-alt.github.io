@@ -2,7 +2,7 @@ import {createHash} from 'node:crypto';
 import {tennisEuropeOopDates} from './tennis-europe-source-discovery.mjs';
 import {inventoryOopPage} from './tennis-europe-oop-completeness.mjs';
 export const CUTOFF='2025-12-18';
-export const VERSION=2;
+export const VERSION=3;
 export const SOURCE_POLICY='oop_only';
 const BASE='https://te.tournamentsoftware.com';
 const hash=value=>createHash('sha256').update(value).digest('hex');
@@ -12,10 +12,22 @@ const attr=(source,name)=>decode(source.match(new RegExp('(?:^|\\s)'+name+'=["\\
 export function oopDrawId(url,id){
  try{const u=new URL(url,BASE);if(u.origin!==BASE)return'';const m=u.pathname.match(/^\/tournament\/([^/]+)\/draw\/(\d+)\/?$/i);if(m&&m[1].toUpperCase()===id.toUpperCase())return String(+m[2]);if(/^\/sport\/draw(?:\.aspx)?$/i.test(u.pathname)&&u.searchParams.get('id')?.toUpperCase()===id.toUpperCase()&&/^\d+$/.test(u.searchParams.get('draw')||''))return String(+u.searchParams.get('draw'));return'';}catch{return'';}
 }
+
+export function isExcludedTeam(tournament){
+ return tournament.teamCompetition===true||String(tournament.eventType||'').toLowerCase()==='team'||/\b(?:winter|summer)\s+cups\b|\blampo\s+trophy\b|\bteam championships?\b|\bjunior davis cup\b|\bjunior billie jean king cup\b/i.test(tournament.tournamentName||'');
+}
+// OOP prints mixed blocks such as [4, QA] and [3, DA]. QA/DA are not Q.
+export function oopMarkers(value){
+ return [...text(value).matchAll(/[\[(]([^\[\]()]+)[\])]/g)].flatMap(match=>match[1].split(/[,;]/).map(v=>v.trim().toUpperCase())).filter(v=>/^(?:[1-9]\d?|Q|LL|WC)$/.test(v));
+}
+function stripOopCodes(value){
+ return text(value).replace(/\s*[\[(]([^\[\]()]+)[\])]/g,(whole,body)=>{const tokens=body.split(/[,;]/).map(v=>v.trim().toUpperCase());return tokens.length&&tokens.every(v=>/^(?:[1-9]\d?|Q|LL|WC|DA|QA|SE|JE|SA|ALT)$/.test(v))?'':whole;}).trim();
+}
+
 export function parseDesignationLink(link) {
   const open = link.slice(0, link.indexOf('>') + 1);
   const nameHtml = link.match(/<span\b[^>]*class=["'][^"']*nav-link__value[^"']*["'][^>]*>([\s\S]*?)<\/span>/i)?.[1] || link;
-  const visible = text(link), markers = [...visible.matchAll(/[\[(]\s*(\d{1,2}|Q|LL|WC)\s*[\])]/gi)].map(m => m[1].toUpperCase());
+  const visible = text(link), markers = oopMarkers(link);
   const seedAttr = attr(open, 'data-seed') || attr(open, 'data-seeding');
   const entryAttr = (attr(open, 'data-entry-type') || attr(open, 'data-entry')).toUpperCase();
   const seeds = [...new Set([...markers.filter(m => /^\d+$/.test(m)), ...(/^\d{1,2}$/.test(seedAttr) ? [seedAttr] : [])].map(Number))];
@@ -23,13 +35,13 @@ export function parseDesignationLink(link) {
   const href = attr(open, 'href');
   let id = attr(open, 'data-player-id');
   if (!id && href) {try { id = new URL(href, BASE).searchParams.get('player') || ''; } catch {}}
-  const name = text(nameHtml).replace(/\s*[\[(]\s*(?:\d{1,2}|Q|LL|WC)\s*[\])]/gi, '').trim();
+  const name = stripOopCodes(nameHtml);
   return {id, name, nationality:attr(open, 'data-nationality-id'), seed:seeds[0] || null, entryType:types[0] || '', conflict:seeds.length > 1 || types.length > 1, sourceText:visible};
 }
 
 
 export function tournamentQueue(catalog,today,previous={}, {mode='continuous',shard=0,total=16}={}){
- return Object.values(catalog).filter(t=>/^\d{4}-\d{2}-\d{2}$/.test(t.endDate||'')&&t.endDate>=CUTOFF).sort((a,b)=>a.competitionId.localeCompare(b.competitionId)).filter(t=>parseInt(hash(t.competitionId.toUpperCase()).slice(0,8),16)%total===shard).filter(t=>{const old=previous[t.competitionId];return mode==='backfill'||t.endDate>=today||old?.version!==VERSION||old?.sourcePolicy!==SOURCE_POLICY||old?.status!=='captured'||old?.reconciliation?.status!=='verified';}).sort((a,b)=>String(previous[a.competitionId]?.checkedAt||'').localeCompare(String(previous[b.competitionId]?.checkedAt||''))||a.competitionId.localeCompare(b.competitionId));
+ return Object.values(catalog).filter(t=>!isExcludedTeam(t)&&/^\d{4}-\d{2}-\d{2}$/.test(t.endDate||'')&&t.endDate>=CUTOFF).sort((a,b)=>a.competitionId.localeCompare(b.competitionId)).filter(t=>parseInt(hash(t.competitionId.toUpperCase()).slice(0,8),16)%total===shard).filter(t=>{const old=previous[t.competitionId];return mode==='backfill'||t.endDate>=today||old?.version!==VERSION||old?.sourcePolicy!==SOURCE_POLICY||old?.status!=='captured'||old?.reconciliation?.status!=='verified';}).sort((a,b)=>Number(previous[b.competitionId]?.version===2&&previous[b.competitionId]?.status==='captured'&&b.endDate<today)-Number(previous[a.competitionId]?.version===2&&previous[a.competitionId]?.status==='captured'&&a.endDate<today)||String(previous[a.competitionId]?.checkedAt||'').localeCompare(String(previous[b.competitionId]?.checkedAt||''))||a.competitionId.localeCompare(b.competitionId));
 }
 // Draw URLs label the OOP card's scope. They are never downloaded.
 export function parseOopDesignationCard(card){
@@ -41,7 +53,7 @@ export function parseOopDesignationCard(card){
  for(let index=0;index<rows.length;index++){
   const row=source.slice(rows[index].index,rows[index+1]?.index||source.length).split(/<div\b[^>]*class=["'][^"']*match__(?:result|footer|btn)/i)[0];
   const links=[...row.matchAll(/<a\b[^>]*data-player-id=["'][^"']+["'][^>]*>[\s\S]*?<\/a>/gi)],members=links.map(link=>parseDesignationLink(link[0]));
-  const markers=[...text(row).matchAll(/[\[(]\s*(\d{1,2}|Q|LL|WC)\s*[\])]/gi)].map(m=>m[1].toUpperCase());scopedMarkers+=markers.length;
+  const markers=oopMarkers(row);scopedMarkers+=markers.length;
   const seedAttr=Number(attr(rows[index][0],'data-seed')||attr(rows[index][0],'data-seeding'));
   const entryAttr=(attr(rows[index][0],'data-entry-type')||attr(rows[index][0],'data-entry')).toUpperCase();
   const seeds=[...new Set([...markers.filter(v=>/^\d+$/.test(v)).map(Number),...members.map(p=>p.seed).filter(Boolean),...(seedAttr>0?[seedAttr]:[])])];
@@ -54,7 +66,7 @@ export function parseOopDesignationCard(card){
    players.push({...p,seed:p.seed||(shared?seeds[0]:null)||null,entryType:p.entryType||(shared?types[0]:'')||'',teamIndex:index,evidenceHtml:links[i][0],teamEvidenceHtml:row});
   }
  }
- const markerCount=[...text(source).matchAll(/[\[(]\s*(\d{1,2}|Q|LL|WC)\s*[\])]/gi)].length;
+ const markerCount=oopMarkers(source).length;
  if(markerCount>scopedMarkers)issues.push({reason:'oop_marker_scope_unverified'});
  if(allLinks.length!==players.length)issues.push({reason:'oop_participant_rows_not_fully_parsed',links:allLinks.length,parsed:players.length});
  const drawId=oopDrawId(card.drawUrl,card.competitionId);if(!drawId||!card.event)issues.push({reason:'oop_draw_scope_missing'});

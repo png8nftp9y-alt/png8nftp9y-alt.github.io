@@ -33,3 +33,13 @@ test('independent inventory includes an explicit search beyond the ordinary two-
  const windows=new Function('FROM','UNTIL','WINDOW_STEP_DAYS','WINDOW_DAYS','INVENTORY_ONLY','addDays','iso',body+';return allWindows();')('2025-11-18','2028-12-05',72,93,true,(d,n)=>new Date(d.getTime()+n*86400000),d=>d.toISOString().slice(0,10));
  assert.equal(windows[0].start,'2025-11-18');assert.deepEqual(windows.at(-1),{index:windows.length-1,start:'2028-12-06',end:'2099-12-31'});
 });
+
+test('raw compound annotations are independently reconciled and removal of seed 4 is detected',async()=>{
+ const {card}=await import('./tennis-europe-designation-fixture.mjs');
+ const s=await acquireTournamentDesignations(tournament,network({[base+'/20260101']:card(2,'BS14 - Boys Singles 14 Qualifying','Mario Rossi [4, QA]')}).get,today);
+ assert.equal(reconcileDesignations(s).status,'verified');s.pages[0].cards[0].players[0].seed=null;const audit=reconcileDesignations(s);assert.equal(audit.status,'incomplete');assert(audit.issues.some(i=>i.reason==='oop_designation_mismatch'&&i.expected.seed===4));
+});
+test('excluded team tournaments do not enter the expected total or block completion',async()=>{
+ const x=await full();x.map.tournaments.push({competitionId:'TEAM',tournamentName:'Zone B G14 Tennis Europe Winter Cups',startDate:'2026-02-01',endDate:'2026-02-08'});
+ const a=summarizeDesignations(x);assert.equal(a.status,'verified_published_sources');assert.equal(a.counts.tournamentsExpected,1);assert.equal(a.counts.excludedTeamTournaments,1);assert.equal(a.excludedTeams[0].competitionId,'TEAM');
+});
