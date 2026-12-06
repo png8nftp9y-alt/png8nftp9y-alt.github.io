@@ -1,7 +1,7 @@
 {
-  "version": 7,
-  "generatedAt": "2026-12-06T01:16:27.157Z",
-  "status": "itf_draw_target_database_complete",
+  "version": 6,
+  "generatedAt": "2026-12-06T01:23:12.782Z",
+  "status": "itf_live_state_database_complete",
   "rule": "Retain official acceptance; inspect draws only for monitored players found in acceptance; withdrawn removes immediately.",
   "targetCount": 10,
   "targets": {
@@ -1078602,7 +1078602,7 @@
       "startDate": "2026-12-07",
       "endDate": "2026-12-12",
       "decision": "pending",
-      "checkedAt": "2026-12-06T01:06:45.452Z",
+      "checkedAt": "2026-12-06T01:23:08.879Z",
       "playersFound": 0,
       "declaredSections": 6,
       "acquiredSections": 2,
@@ -1079167,7 +1079167,7 @@
       "startDate": "2026-12-07",
       "endDate": "2026-12-12",
       "decision": "pending",
-      "checkedAt": "2026-12-06T01:06:46.057Z",
+      "checkedAt": "2026-12-06T01:23:09.463Z",
       "playersFound": 0,
       "declaredSections": 6,
       "acquiredSections": 2,
@@ -1079682,7 +1079682,7 @@
       "startDate": "2026-12-07",
       "endDate": "2026-12-13",
       "decision": "pending",
-      "checkedAt": "2026-12-06T01:06:46.679Z",
+      "checkedAt": "2026-12-06T01:23:10.024Z",
       "playersFound": 0,
       "declaredSections": 6,
       "acquiredSections": 2,
@@ -1079872,14 +1079872,14 @@
             {
               "event": "G-D-M-KO",
               "players": 0,
-              "error": "GetDrawsheet_incapsula_challenge",
-              "failureType": "technical_error",
+              "error": "draw_not_published_or_incomplete",
+              "failureType": "not_published_or_incomplete",
               "resolved": false
             }
           ]
         }
       ],
-      "eventFailure": "GetDrawsheet_incapsula_challenge",
+      "eventFailure": null,
       "eventCache": {
         "B-S-Q-KO": {
           "family": "B-S-Q",
@@ -1080177,17 +1080177,379 @@
       "startDate": "2026-12-07",
       "endDate": "2026-12-12",
       "decision": "pending",
-      "checkedAt": "2026-12-06T01:06:47.272Z",
+      "checkedAt": "2026-12-06T01:23:10.573Z",
       "playersFound": 0,
-      "declaredSections": 0,
-      "acquiredSections": 0,
+      "declaredSections": 5,
+      "acquiredSections": 1,
       "unusedAlternativeSections": 0,
-      "resolvedSections": 0,
-      "missingSections": 0,
-      "eventInventory": [],
-      "families": [],
+      "resolvedSections": 1,
+      "missingSections": 4,
+      "eventInventory": [
+        {
+          "event": "B-S-M-KO",
+          "family": "B-S-M",
+          "combo": {
+            "competitionId": "J-J30-NCA-2026-001",
+            "event": "B-S-M-KO",
+            "tournamentId": 1100204797,
+            "tourType": "N",
+            "weekNumber": 0,
+            "playerTypeCode": "B",
+            "matchTypeCode": "S",
+            "eventClassificationCode": "M",
+            "drawsheetStructureCode": "KO",
+            "sourceUrl": "https://www.itftennis.com/en/tournament/j30-managua/nca/2026/j-j30-nca-2026-001/",
+            "family": "B-S-M",
+            "structure": "KO"
+          }
+        },
+        {
+          "event": "B-S-Q-KO",
+          "family": "B-S-Q",
+          "combo": {
+            "competitionId": "J-J30-NCA-2026-001",
+            "event": "B-S-Q-KO",
+            "tournamentId": 1100204797,
+            "tourType": "N",
+            "weekNumber": 0,
+            "playerTypeCode": "B",
+            "matchTypeCode": "S",
+            "eventClassificationCode": "Q",
+            "drawsheetStructureCode": "KO",
+            "sourceUrl": "https://www.itftennis.com/en/tournament/j30-managua/nca/2026/j-j30-nca-2026-001/",
+            "family": "B-S-Q",
+            "structure": "KO"
+          }
+        },
+        {
+          "event": "B-D-M-KO",
+          "family": "B-D-M",
+          "combo": {
+            "competitionId": "J-J30-NCA-2026-001",
+            "event": "B-D-M-KO",
+            "tournamentId": 1100204797,
+            "tourType": "N",
+            "weekNumber": 0,
+            "playerTypeCode": "B",
+            "matchTypeCode": "D",
+            "eventClassificationCode": "M",
+            "drawsheetStructureCode": "KO",
+            "sourceUrl": "https://www.itftennis.com/en/tournament/j30-managua/nca/2026/j-j30-nca-2026-001/",
+            "family": "B-D-M",
+            "structure": "KO"
+          }
+        },
+        {
+          "event": "G-S-M-KO",
+          "family": "G-S-M",
+          "combo": {
+            "competitionId": "J-J30-NCA-2026-001",
+            "event": "G-S-M-KO",
+            "tournamentId": 1100204797,
+            "tourType": "N",
+            "weekNumber": 0,
+            "playerTypeCode": "G",
+            "matchTypeCode": "S",
+            "eventClassificationCode": "M",
+            "drawsheetStructureCode": "KO",
+            "sourceUrl": "https://www.itftennis.com/en/tournament/j30-managua/nca/2026/j-j30-nca-2026-001/",
+            "family": "G-S-M",
+            "structure": "KO"
+          }
+        },
+        {
+          "event": "G-D-M-KO",
+          "family": "G-D-M",
+          "combo": {
+            "competitionId": "J-J30-NCA-2026-001",
+            "event": "G-D-M-KO",
+            "tournamentId": 1100204797,
+            "tourType": "N",
+            "weekNumber": 0,
+            "playerTypeCode": "G",
+            "matchTypeCode": "D",
+            "eventClassificationCode": "M",
+            "drawsheetStructureCode": "KO",
+            "sourceUrl": "https://www.itftennis.com/en/tournament/j30-managua/nca/2026/j-j30-nca-2026-001/",
+            "family": "G-D-M",
+            "structure": "KO"
+          }
+        }
+      ],
+      "families": [
+        {
+          "family": "B-S-M",
+          "populated": false,
+          "events": [
+            {
+              "event": "B-S-M-KO",
+              "players": 0,
+              "error": "draw_not_published_or_incomplete",
+              "failureType": "not_published_or_incomplete",
+              "resolved": false
+            }
+          ]
+        },
+        {
+          "family": "B-S-Q",
+          "populated": true,
+          "events": [
+            {
+              "event": "B-S-Q-KO",
+              "players": 19,
+              "error": null,
+              "failureType": null,
+              "resolved": true
+            }
+          ]
+        },
+        {
+          "family": "B-D-M",
+          "populated": false,
+          "events": [
+            {
+              "event": "B-D-M-KO",
+              "players": 0,
+              "error": "draw_not_published_or_incomplete",
+              "failureType": "not_published_or_incomplete",
+              "resolved": false
+            }
+          ]
+        },
+        {
+          "family": "G-S-M",
+          "populated": false,
+          "events": [
+            {
+              "event": "G-S-M-KO",
+              "players": 0,
+              "error": "draw_not_published_or_incomplete",
+              "failureType": "not_published_or_incomplete",
+              "resolved": false
+            }
+          ]
+        },
+        {
+          "family": "G-D-M",
+          "populated": false,
+          "events": [
+            {
+              "event": "G-D-M-KO",
+              "players": 0,
+              "error": "draw_not_published_or_incomplete",
+              "failureType": "not_published_or_incomplete",
+              "resolved": false
+            }
+          ]
+        }
+      ],
       "eventFailure": null,
-      "eventCache": {}
+      "eventCache": {
+        "B-S-Q-KO": {
+          "family": "B-S-Q",
+          "populated": true,
+          "terminalAlternative": false,
+          "players": [
+            {
+              "id": "800693460",
+              "name": "Hridhay Hridhay",
+              "givenName": "Hridhay",
+              "familyName": "Hridhay",
+              "nationalityCode": "IND",
+              "profileLink": "/en/players/hridhay-hridhay/800693460/ind/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800835479",
+              "name": "Yoan Gagnon",
+              "givenName": "Yoan",
+              "familyName": "Gagnon",
+              "nationalityCode": "CAN",
+              "profileLink": "/en/players/yoan-gagnon/800835479/can/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800842372",
+              "name": "Carlos Daniel Barahona Urquia",
+              "givenName": "Carlos Daniel",
+              "familyName": "Barahona Urquia",
+              "nationalityCode": "HON",
+              "profileLink": "/en/players/carlos-daniel-barahona-urquia/800842372/hon/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800861233",
+              "name": "Pradyun Sai Kondaveeti",
+              "givenName": "Pradyun Sai",
+              "familyName": "Kondaveeti",
+              "nationalityCode": "USA",
+              "profileLink": "/en/players/pradyun-sai-kondaveeti/800861233/usa/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800745841",
+              "name": "Jacobo Baracaldo",
+              "givenName": "Jacobo",
+              "familyName": "Baracaldo",
+              "nationalityCode": "COL",
+              "profileLink": "/en/players/jacobo-baracaldo/800745841/col/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800719022",
+              "name": "Diego Ignacio Somoza",
+              "givenName": "Diego Ignacio",
+              "familyName": "Somoza",
+              "nationalityCode": "VEN",
+              "profileLink": "/en/players/diego-ignacio-somoza/800719022/ven/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800795116",
+              "name": "Marvin Remy",
+              "givenName": "Marvin",
+              "familyName": "Remy",
+              "nationalityCode": "USA",
+              "profileLink": "/en/players/marvin-remy/800795116/usa/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800790301",
+              "name": "Manuel Garate Andrade",
+              "givenName": "Manuel",
+              "familyName": "Garate Andrade",
+              "nationalityCode": "ECU",
+              "profileLink": "/en/players/manuel-garate-andrade/800790301/ecu/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800858084",
+              "name": "Keanu Agbulos",
+              "givenName": "Keanu",
+              "familyName": "Agbulos",
+              "nationalityCode": "USA",
+              "profileLink": "/en/players/keanu-agbulos/800858084/usa/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800737179",
+              "name": "Marco Antonio Marques Nunes",
+              "givenName": "Marco Antonio",
+              "familyName": "Marques Nunes",
+              "nationalityCode": "BRA",
+              "profileLink": "/en/players/marco-antonio-marques-nunes/800737179/bra/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800771341",
+              "name": "Nick Tiedemann",
+              "givenName": "Nick",
+              "familyName": "Tiedemann",
+              "nationalityCode": "GER",
+              "profileLink": "/en/players/nick-tiedemann/800771341/ger/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800873633",
+              "name": "Dallas Manolache",
+              "givenName": "Dallas",
+              "familyName": "Manolache",
+              "nationalityCode": "USA",
+              "profileLink": "/en/players/dallas-manolache/800873633/usa/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800826971",
+              "name": "Alexis Garant",
+              "givenName": "Alexis",
+              "familyName": "Garant",
+              "nationalityCode": "CAN",
+              "profileLink": "/en/players/alexis-garant/800826971/can/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800834248",
+              "name": "Henry Martin",
+              "givenName": "Henry",
+              "familyName": "Martin",
+              "nationalityCode": "USA",
+              "profileLink": "/en/players/henry-martin/800834248/usa/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800874053",
+              "name": "Casper Brian Sztabzyb",
+              "givenName": "Casper Brian",
+              "familyName": "Sztabzyb",
+              "nationalityCode": "CAN",
+              "profileLink": "/en/players/casper-brian-sztabzyb/800874053/can/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800773480",
+              "name": "Humberto Javier Colmenarez Lobo",
+              "givenName": "Humberto Javier",
+              "familyName": "Colmenarez Lobo",
+              "nationalityCode": "VEN",
+              "profileLink": "/en/players/humberto-javier-colmenarez-lobo/800773480/ven/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800803002",
+              "name": "Antonie Yamin",
+              "givenName": "Antonie",
+              "familyName": "Yamin",
+              "nationalityCode": "VEN",
+              "profileLink": "/en/players/antonie-yamin/800803002/ven/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800813850",
+              "name": "Carter Smallwood",
+              "givenName": "Carter",
+              "familyName": "Smallwood",
+              "nationalityCode": "USA",
+              "profileLink": "/en/players/carter-smallwood/800813850/usa/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800879437",
+              "name": "Daniel Morell",
+              "givenName": "Daniel",
+              "familyName": "Morell",
+              "nationalityCode": "MEX",
+              "profileLink": "/en/players/daniel-morell/800879437/mex/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            }
+          ],
+          "storedAt": "2026-12-06T01:23:10.573Z",
+          "acquisitionProof": {
+            "criterion": "Artefatto acquisito e non vuoto, senza controllo righe/BYE; tutti i gironi RR dichiarati acquisiti; singolare main draw KO escluso nella stessa famiglia RR.",
+            "complete": true,
+            "taskId": "J-J30-NCA-2026-001__B-S-Q-KO",
+            "storedAt": "2026-12-06T01:23:10.573Z"
+          }
+        }
+      }
     },
     "J-J30-NEP-2026-005": {
       "competitionId": "J-J30-NEP-2026-005",
@@ -1080195,7 +1080557,7 @@
       "startDate": "2026-12-07",
       "endDate": "2026-12-12",
       "decision": "pending",
-      "checkedAt": "2026-12-06T01:06:47.896Z",
+      "checkedAt": "2026-12-06T01:23:11.125Z",
       "playersFound": 0,
       "declaredSections": 5,
       "acquiredSections": 1,
@@ -1080595,7 +1080957,7 @@
       "startDate": "2026-12-07",
       "endDate": "2026-12-12",
       "decision": "pending",
-      "checkedAt": "2026-12-06T01:06:48.447Z",
+      "checkedAt": "2026-12-06T01:23:11.669Z",
       "playersFound": 0,
       "declaredSections": 6,
       "acquiredSections": 1,
@@ -1080996,7 +1081358,7 @@
       "startDate": "2026-12-07",
       "endDate": "2026-12-13",
       "decision": "pending",
-      "checkedAt": "2026-12-06T01:06:49.001Z",
+      "checkedAt": "2026-12-06T01:23:12.225Z",
       "playersFound": 0,
       "declaredSections": 6,
       "acquiredSections": 2,
@@ -1082511,7 +1082873,7 @@
       "startDate": "2026-12-07",
       "endDate": "2026-12-12",
       "decision": "pending",
-      "checkedAt": "2026-12-06T01:06:49.517Z",
+      "checkedAt": "2026-12-06T01:23:12.782Z",
       "playersFound": 0,
       "declaredSections": 6,
       "acquiredSections": 2,
