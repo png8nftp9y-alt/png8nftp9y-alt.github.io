@@ -81,15 +81,88 @@ async function jsonFetch(url, init = {}) {
   return response.json();
 }
 
-// Quarantine only the verified GitHub zero-job queue incident. Real queued writers
-// still block dispatch; an unavailable jobs API fails closed in runWatchdog.
+// Only immutable incident IDs rejected by cancel AND force-cancel (HTTP 409).
+// Never infer a phantom from age alone. Fresh jobs verification is mandatory.
+const QUEUE_INCIDENTS = [
+  {
+    "id": 47900118515,
+    "name": "Court Watch Tennis Europe OOP and results live",
+    "workflow_id": 346026581,
+    "created_at": "2026-12-07T19:20:32Z",
+    "target": "tennis-europe-oop"
+  },
+  {
+    "id": 47899889743,
+    "name": "Court Watch acquired player search index",
+    "workflow_id": 377954613,
+    "created_at": "2026-12-07T19:17:09Z",
+    "target": "acquired-search"
+  },
+  {
+    "id": 47899890134,
+    "name": "Court Watch ITF Junior rankings",
+    "workflow_id": 419152580,
+    "created_at": "2026-12-07T19:17:09Z",
+    "target": "itf-junior-recovery"
+  },
+  {
+    "id": 47899786358,
+    "name": "Court Watch v3 ITF known labels fast",
+    "workflow_id": 344257856,
+    "created_at": "2026-12-07T19:15:19Z",
+    "target": "itf-known-labels"
+  },
+  {
+    "id": 47899786119,
+    "name": "Court Watch v3 ITF acceptance discovery 42d",
+    "workflow_id": 341604274,
+    "created_at": "2026-12-07T19:15:19Z",
+    "target": "itf-acceptance-42d"
+  },
+  {
+    "id": 47899708607,
+    "name": "Court Watch v3 ITF T-1 complete draws",
+    "workflow_id": 344258130,
+    "created_at": "2026-12-07T19:14:06Z",
+    "target": "itf-t-minus-one"
+  },
+  {
+    "id": 47899521129,
+    "name": "Court Watch Cloudflare D1 and app API",
+    "workflow_id": 345481055,
+    "created_at": "2026-12-07T19:12:14Z",
+    "target": "d1"
+  },
+  {
+    "id": 37655517484,
+    "name": "Court Watch Cloudflare D1 and app API",
+    "workflow_id": 345481055,
+    "created_at": "2026-10-07T16:54:44Z",
+    "target": "d1"
+  },
+  {
+    "id": 35662602222,
+    "name": "Court Watch v3 FITP player entries",
+    "workflow_id": 329960816,
+    "created_at": "2026-09-21T22:25:40Z",
+    "target": "fitp"
+  }
+];
 export async function excludeKnownStuckD1Run(target, runs, readJobs) {
-  const stuck = runs.find((run) => target.id === "d1" && Number(run.id) === 46317860308 && run.status === "queued");
-  if (!stuck) return runs;
-  const data = await readJobs(stuck.id);
-  if (data?.total_count !== 0 || !Array.isArray(data.jobs) || data.jobs.length !== 0) return runs;
-  console.warn("D1_KNOWN_ZERO_JOB_RUN_QUARANTINED runId=" + stuck.id);
-  return runs.filter((run) => run !== stuck);
+  const kept = [];
+  for (const run of runs) {
+    const legacy = target.id === 'd1' && Number(run.id) === 46317860308;
+    const incident = QUEUE_INCIDENTS.find(item => item.target === target.id &&
+      item.id === Number(run.id) && item.workflow_id === Number(run.workflow_id) &&
+      item.created_at === run.created_at && item.name === run.name);
+    if (run.status !== 'queued' || (!legacy && !incident)) { kept.push(run); continue; }
+    const data = await readJobs(run.id);
+    if (data?.total_count !== 0 || !Array.isArray(data.jobs) || data.jobs.length !== 0) {
+      kept.push(run); continue;
+    }
+    console.warn('KNOWN_ZERO_JOB_RUN_QUARANTINED target=' + target.id + ' runId=' + run.id);
+  }
+  return kept;
 }
 
 async function latestRuns(target, env) {
