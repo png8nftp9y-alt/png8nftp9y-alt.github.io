@@ -7,6 +7,10 @@ on:
         type: choice
         options: [continuous, backfill]
         default: continuous
+      target_date:
+        description: Coverage target YYYY-MM-DD; blank starts with today in Europe/Rome
+        type: string
+        default: ''
   schedule:
     - cron: '8,38 * * * *'
   push:
@@ -21,7 +25,22 @@ concurrency:
   group: courtwatch-tennis-europe-designations
   cancel-in-progress: false
 jobs:
+  recovery-target:
+    runs-on: ubuntu-24.04
+    outputs:
+      target_date: ${{ steps.target.outputs.target_date }}
+    steps:
+      - uses: actions/checkout@v4
+        with: {ref: "${{ github.sha }}", fetch-depth: 1}
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - run: node --test src/v3/tennis-europe-designation-recovery.test.mjs
+      - id: target
+        env:
+          TE_LABEL_TARGET_DATE: ${{ inputs.target_date || '' }}
+        run: node src/v3/tennis-europe-designation-recovery.mjs target
   inventory:
+    needs: recovery-target
     name: Independent official inventory ${{ matrix.region }}
     runs-on: ubuntu-24.04
     timeout-minutes: 30
@@ -65,7 +84,7 @@ jobs:
           path: dist/v3/source_tennis_europe_tournaments_sharded.json
           if-no-files-found: error
   capture:
-    needs: inventory-merge
+    needs: [recovery-target, inventory-merge]
     name: OOP designation shard ${{ matrix.shard }}
     runs-on: ubuntu-24.04
     timeout-minutes: 45
@@ -95,6 +114,7 @@ jobs:
           AWS_DEFAULT_REGION: auto
           TE_LABEL_SHARD: ${{ matrix.shard }}
           TE_LABEL_MODE: ${{ inputs.mode || 'continuous' }}
+          TE_LABEL_TARGET_DATE: ${{ needs.recovery-target.outputs.target_date }}
         run: node src/v3/acquire-tennis-europe-designations.mjs
       - uses: actions/upload-artifact@v4
         if: always()
@@ -105,7 +125,7 @@ jobs:
           retention-days: 14
   completeness:
     name: Reconcile published OOP and all sixteen shards
-    needs: [inventory-merge, capture]
+    needs: [recovery-target, inventory-merge, capture]
     if: always()
     runs-on: ubuntu-24.04
     steps:
@@ -125,6 +145,8 @@ jobs:
           name: designation-required-inventory
           path: dist/v3
       - name: Require complete official inventory and matching source labels
+        env:
+          TE_LABEL_TARGET_DATE: ${{ needs.recovery-target.outputs.target_date }}
         run: node src/v3/audit-tennis-europe-designations.mjs
       - uses: actions/upload-artifact@v4
         if: always()
@@ -132,4 +154,34 @@ jobs:
           name: tennis-europe-designations-completeness
           path: dist/v3/tennis-europe-designations/completeness.json
           if-no-files-found: error
+          retention-days: 30
+  continue-recovery:
+    name: Continue automatically until target coverage is verified
+    needs: [recovery-target, completeness]
+    if: always() && needs.recovery-target.result == 'success'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      actions: write
+    steps:
+      - uses: actions/checkout@v4
+        with: {ref: "${{ github.sha }}", fetch-depth: 1}
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          name: tennis-europe-designations-completeness
+          path: dist/v3/tennis-europe-designations
+      - name: Dispatch successor from the existing R2 checkpoints, or stop when complete
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TE_LABEL_TARGET_DATE: ${{ needs.recovery-target.outputs.target_date }}
+        run: node src/v3/tennis-europe-designation-recovery.mjs continue
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: tennis-europe-designations-continuation
+          path: dist/v3/tennis-europe-designations/continuation.json
+          if-no-files-found: warn
           retention-days: 30

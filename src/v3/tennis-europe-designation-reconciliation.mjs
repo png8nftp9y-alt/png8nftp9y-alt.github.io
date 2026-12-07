@@ -23,12 +23,13 @@ function sourcePlayers(html,event,issues){
 }
 export function reconcileDesignations(snapshot){
  const issues=[],counts={oopDaysExpected:0,oopDaysStored:snapshot.pages?.length||0,oopCardsExpected:0,oopCardsStored:0,participantsExpected:0,participantsStored:0,source:{Q:0,LL:0,WC:0,seed:0},stored:{Q:0,LL:0,WC:0,seed:0}};
- const result=status=>({version:VERSION,sourcePolicy:SOURCE_POLICY,status,counts,issues});
+ const result=status=>({version:VERSION,sourcePolicy:SOURCE_POLICY,throughDate:snapshot.throughDate||null,status,counts,issues});
  if(snapshot.sourcePolicy!==SOURCE_POLICY)issues.push({reason:'non_oop_source_policy'});
  const docs=snapshot.documents||[],listingUrl=`${BASE}/tournament/${snapshot.competitionId}/matches`;
  for(const doc of docs){if(doc.sha256!==hash(doc.html||''))issues.push({reason:'oop_document_hash_mismatch',url:doc.url});if(doc.url!==listingUrl&&!new RegExp('^'+listingUrl+'/20\\d{6}$','i').test(doc.url))issues.push({reason:'non_oop_document',url:doc.url});}
  const listing=docs.find(d=>d.url===listingUrl);if(!listing)issues.push({reason:'oop_listing_missing'});
- const expectedDates=listing?tennisEuropeOopDates(listing.html).filter(d=>d>=CUTOFF.replaceAll('-','')):[];counts.oopDaysExpected=expectedDates.length;
+ const expectedDates=listing?tennisEuropeOopDates(listing.html).filter(d=>d>=CUTOFF.replaceAll('-','')&&(!snapshot.throughDate||d<=snapshot.throughDate.replaceAll('-',''))):[];counts.oopDaysExpected=expectedDates.length;
+ if(snapshot.status==='not_published_through_target'){const dates=listing?tennisEuropeOopDates(listing.html):[];if(!snapshot.throughDate||!dates.length||dates.some(d=>d<=snapshot.throughDate.replaceAll('-','')))issues.push({reason:'oop_target_publication_state_unverified'});return result(issues.length?'incomplete':'not_published_through_target');}
  if(snapshot.status==='awaiting_publication'){if(!listing||!/\bNo matches found\b/i.test(clean(listing.html))||expectedDates.length)issues.push({reason:'oop_unpublished_state_unverified'});return result(issues.length?'incomplete':'awaiting_publication');}
  if(!expectedDates.length)issues.push({reason:'oop_date_inventory_unverified'});
  const actualDates=(snapshot.pages||[]).map(p=>p.date);if(new Set(actualDates).size!==actualDates.length)issues.push({reason:'duplicate_oop_day'});
@@ -75,8 +76,8 @@ export function summarizeDesignations({catalog,map,reports,today,now=new Date().
   const record=records.get(id),audit=record?.reconciliation;
   if(!record){missing.push(id);continue;}
   if(t.endDate>=today&&(!Number.isFinite(Date.parse(record.checkedAt))||Date.parse(now)-Date.parse(record.checkedAt)>24*3600000)){stale.push(id);continue;}
-  if(record.sourcePolicy===SOURCE_POLICY&&record.status==='awaiting_publication'&&audit?.status==='awaiting_publication'&&audit.version===VERSION&&!audit.issues?.length&&t.startDate>today){pending.push(id);continue;}
-  if(record.sourcePolicy!==SOURCE_POLICY||audit?.sourcePolicy!==SOURCE_POLICY||audit?.status!=='verified'||audit.version!==VERSION||record.status!=='captured'||audit.issues?.length){failed.push({competitionId:id,issues:audit?.issues||record.issues||[{reason:'reconciliation_missing'}]});continue;}
+  if(record.sourcePolicy===SOURCE_POLICY&&record.throughDate===today&&['awaiting_publication','not_published_through_target'].includes(record.status)&&audit?.status===record.status&&audit.version===VERSION&&!audit.issues?.length&&(record.status==='not_published_through_target'||t.startDate>today)){pending.push(id);continue;}
+  if(!record.throughDate||(record.throughDate<today&&t.endDate>record.throughDate)||record.sourcePolicy!==SOURCE_POLICY||audit?.sourcePolicy!==SOURCE_POLICY||audit?.status!=='verified'||audit.version!==VERSION||record.status!=='captured'||audit.issues?.length){failed.push({competitionId:id,issues:audit?.issues||record.issues||[{reason:'reconciliation_missing'}]});continue;}
   counts.tournamentsVerified++;
   for(const kind of ['source','stored'])for(const label of ['Q','LL','WC','seed'])counts[kind][label]+=audit.counts[kind][label];
   for(const key of ['oopDaysExpected','oopDaysStored','oopCardsExpected','oopCardsStored','participantsExpected','participantsStored'])counts[key]+=audit.counts[key];

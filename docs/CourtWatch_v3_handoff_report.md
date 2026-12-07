@@ -1,3 +1,11 @@
+## 2026-12-07 — Tennis Europe OOP recovery through a pinned target date
+
+Reason: scheduled runs alone did not guarantee uninterrupted historical recovery. Each incomplete audit now dispatches a successor automatically, reusing R2 checkpoints, with the original Europe/Rome target date propagated across midnight. A verified, internally consistent report is required to stop. Missing reports and acquisition errors continue recovery; dispatch retries and the existing cron remain available. Actions write permission is limited to the continuation job; workflow concurrency serializes runs.
+
+Schema 4 bounds acquisition and independent reconciliation to published OOP days from 2025-12-18 through the target date. Later OOP dates do not block this recovery. Existing schema 2/3 historical raw archives are hash-checked and reparsed without unnecessary source requests. No team competitions, frontend changes, or integration into ordinary OOP Europe. Q/LL and draw-specific seeds remain sourced exclusively from OOP.
+
+Validation: 78 targeted Node tests passed (recovery, archive, reconciliation, source discovery, round-robin endpoint); metadata verification, JavaScript syntax and diff checks passed. Production coverage must still be verified after publication; unavailable or unverifiable source inventories remain incomplete and are retried, never certified as complete. GitHub/API outages can delay successors; cron remains a fallback.
+
 ## 2026-12-06 — OOP Europe: teste di serie nei blocchi composti, squadre escluse
 
 Richiesta: gare a squadre fuori dal perimetro per ora; risolvere teste di serie solo OOP; integrazione futura nel run OOP Europe ordinario rimandata. Diagnosi del primo run 47699521817: 122 tornei verificati dal precedente controllo, 57 OOP futuri non pubblicati, 649 da leggere e 13 incomplete (tutte Winter/Summer Cups a squadre bloccate da redirect). Q1996 e LL159 acquisiti, ma seed0. La fixture ufficiale montenegro-0 contiene Dimitrije SEKULIC [4, QA]: i parser precedenti riconoscevano soltanto blocchi singoli [4], non i blocchi composti [4, QA] o [3, DA]. Entrambe le letture concordavano quindi erroneamente sullo zero.
