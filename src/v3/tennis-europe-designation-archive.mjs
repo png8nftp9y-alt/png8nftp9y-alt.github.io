@@ -2,7 +2,7 @@ import {createHash} from 'node:crypto';
 import {tennisEuropeOopDates} from './tennis-europe-source-discovery.mjs';
 import {inventoryOopPage} from './tennis-europe-oop-completeness.mjs';
 export const CUTOFF='2025-12-18';
-export const VERSION=3;
+export const VERSION=4;
 export const SOURCE_POLICY='oop_only';
 const BASE='https://te.tournamentsoftware.com';
 const hash=value=>createHash('sha256').update(value).digest('hex');
@@ -41,7 +41,7 @@ export function parseDesignationLink(link) {
 
 
 export function tournamentQueue(catalog,today,previous={}, {mode='continuous',shard=0,total=16}={}){
- return Object.values(catalog).filter(t=>!isExcludedTeam(t)&&/^\d{4}-\d{2}-\d{2}$/.test(t.endDate||'')&&t.endDate>=CUTOFF).sort((a,b)=>a.competitionId.localeCompare(b.competitionId)).filter(t=>parseInt(hash(t.competitionId.toUpperCase()).slice(0,8),16)%total===shard).filter(t=>{const old=previous[t.competitionId];return mode==='backfill'||t.endDate>=today||old?.version!==VERSION||old?.sourcePolicy!==SOURCE_POLICY||old?.status!=='captured'||old?.reconciliation?.status!=='verified';}).sort((a,b)=>Number(previous[b.competitionId]?.version===2&&previous[b.competitionId]?.status==='captured'&&b.endDate<today)-Number(previous[a.competitionId]?.version===2&&previous[a.competitionId]?.status==='captured'&&a.endDate<today)||String(previous[a.competitionId]?.checkedAt||'').localeCompare(String(previous[b.competitionId]?.checkedAt||''))||a.competitionId.localeCompare(b.competitionId));
+ return Object.values(catalog).filter(t=>!isExcludedTeam(t)&&/^\d{4}-\d{2}-\d{2}$/.test(t.endDate||'')&&t.endDate>=CUTOFF).sort((a,b)=>a.competitionId.localeCompare(b.competitionId)).filter(t=>parseInt(hash(t.competitionId.toUpperCase()).slice(0,8),16)%total===shard).filter(t=>{const old=previous[t.competitionId];return mode==='backfill'||t.endDate>=today||old?.version!==VERSION||!old?.throughDate||(old.throughDate<today&&t.endDate>old.throughDate)||old?.sourcePolicy!==SOURCE_POLICY||old?.status!=='captured'||old?.reconciliation?.status!=='verified';}).sort((a,b)=>Number([2,3].includes(previous[b.competitionId]?.version)&&previous[b.competitionId]?.status==='captured'&&b.endDate<today)-Number([2,3].includes(previous[a.competitionId]?.version)&&previous[a.competitionId]?.status==='captured'&&a.endDate<today)||String(previous[a.competitionId]?.checkedAt||'').localeCompare(String(previous[b.competitionId]?.checkedAt||''))||a.competitionId.localeCompare(b.competitionId));
 }
 // Draw URLs label the OOP card's scope. They are never downloaded.
 export function parseOopDesignationCard(card){
@@ -78,7 +78,7 @@ export function parseOopDesignations(html,competitionId,date,sourceUrl){
  if(/Load more|<form\b[^>]*action=["'][^"']*(?:GetMatchesContent|pageNum=)/i.test(html))issues.push({reason:'oop_pagination_unverified'});
  return {date,sourceUrl,sourceHash:hash(html),sourceHtml:html,explicitEmpty:inventory.explicitEmpty,cards,issues};
 }
-export async function acquireTournamentDesignations(tournament,get,today){
+export async function acquireTournamentDesignations(tournament,get,today,{throughDate=''}={}){
  const competitionId=tournament.competitionId,documents=[],pages=[],issues=[];
  const read=async url=>{
   const u=new URL(url),expected=`/tournament/${competitionId}/matches`;
@@ -87,9 +87,9 @@ export async function acquireTournamentDesignations(tournament,get,today){
   documents.push({url:u.href,sha256:hash(html),html});return html;
  };
  const listingUrl=`${BASE}/tournament/${competitionId}/matches`,listing=await read(listingUrl);
- const publishedDates=tennisEuropeOopDates(listing),expectedDates=publishedDates.filter(date=>date>=CUTOFF.replaceAll('-',''));
- const result={version:VERSION,sourcePolicy:SOURCE_POLICY,competitionId,tournamentName:tournament.tournamentName,startDate:tournament.startDate,endDate:tournament.endDate,checkedAt:new Date().toISOString(),publishedDates,expectedDates,pages,documents,issues};
- if(!expectedDates.length){if(/\bNo matches found\b/i.test(text(listing))&&tournament.startDate>today)return {...result,status:'awaiting_publication'};issues.push({reason:'oop_date_inventory_unverified',publishedDates});return {...result,status:'incomplete'};}
+ const publishedDates=tennisEuropeOopDates(listing),expectedDates=publishedDates.filter(date=>date>=CUTOFF.replaceAll('-','')&&(!throughDate||date<=throughDate.replaceAll('-','')));
+ const result={version:VERSION,sourcePolicy:SOURCE_POLICY,competitionId,tournamentName:tournament.tournamentName,startDate:tournament.startDate,endDate:tournament.endDate,checkedAt:new Date().toISOString(),throughDate:throughDate||null,publishedDates,expectedDates,pages,documents,issues};
+ if(!expectedDates.length){if(throughDate&&publishedDates.length&&publishedDates.every(date=>date>throughDate.replaceAll('-','')))return {...result,status:'not_published_through_target'};if(/\bNo matches found\b/i.test(text(listing))&&tournament.startDate>today)return {...result,status:'awaiting_publication'};issues.push({reason:'oop_date_inventory_unverified',publishedDates});return {...result,status:'incomplete'};}
  for(const date of expectedDates){const url=`${listingUrl}/${date}`;try{const html=await read(url),page=parseOopDesignations(html,competitionId,date,url);pages.push(page);issues.push(...page.issues.map(i=>({...i,date})));}catch(error){issues.push({reason:'oop_day_acquisition_failed',date,error:String(error.message)});}}
  return {...result,status:issues.length||pages.length!==expectedDates.length?'incomplete':'captured'};
 }

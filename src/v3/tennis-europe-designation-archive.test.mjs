@@ -32,7 +32,7 @@ test('Soul Cup real OOP preserves all 35 cards and qualifiers without supplement
  const html=await fs.readFile(new URL('./fixtures/te-soul-cup-20261123-not-scheduled.html',import.meta.url),'utf8'),p=parseOopDesignations(html,'2BF870B2-F147-411A-9BF7-C68DD148696C','20261123','https://te.tournamentsoftware.com/tournament/2BF870B2-F147-411A-9BF7-C68DD148696C/matches/20261123');assert(p.cards.some(c=>c.players.some(x=>x.name==='Dmitrii FAZYLOV'&&x.entryType==='Q')));assert.equal(p.cards.length,35);assert.deepEqual(p.issues,[]);
 });
 test('cutoff, stable shards, retries and migration reject data enriched outside OOP',()=>{
- const catalog=Object.fromEntries(['old','edge','past','current','future'].map((key,i)=>[key,{competitionId:key,startDate:'2025-12-15',endDate:['2025-12-17','2025-12-18','2026-02-01','2026-12-06','2028-01-01'][i]}])),previous=Object.fromEntries(Object.keys(catalog).map(k=>[k,{version:VERSION,sourcePolicy:SOURCE_POLICY,status:k==='edge'?'incomplete':'captured',reconciliation:{status:'verified'}}]));
+ const catalog=Object.fromEntries(['old','edge','past','current','future'].map((key,i)=>[key,{competitionId:key,startDate:'2025-12-15',endDate:['2025-12-17','2025-12-18','2026-02-01','2026-12-06','2028-01-01'][i]}])),previous=Object.fromEntries(Object.keys(catalog).map(k=>[k,{version:VERSION,sourcePolicy:SOURCE_POLICY,throughDate:'2026-12-06',status:k==='edge'?'incomplete':'captured',reconciliation:{status:'verified'}}]));
  assert.deepEqual(tournamentQueue(catalog,'2026-12-06',previous,{total:1}).map(t=>t.competitionId).sort(),['current','edge','future']);previous.past.sourcePolicy='draw_enriched';assert(tournamentQueue(catalog,'2026-12-06',previous,{total:1}).some(t=>t.competitionId==='past'));const parts=Array.from({length:16},(_,shard)=>tournamentQueue(catalog,'2026-12-06',{}, {shard})).flat();assert.equal(parts.length,4);assert.equal(new Set(parts.map(t=>t.competitionId)).size,4);
 });
 
@@ -65,4 +65,15 @@ test('old captured original OOP can be reparsed without network and corrupted ca
  assert(canReparseArchivedOop(old,tournament,'2026-12-06'));assert(!canReparseArchivedOop(old,{...tournament,endDate:'2026-12-08'},'2026-12-06'));
  const source=cachedOopDocuments(old,body,id),reparsed=await acquireTournamentDesignations(tournament,source,'2026-12-06');assert.equal(reparsed.pages[0].cards[0].players[0].seed,4);assert.equal(reparsed.pages[0].cards[0].players[0].entryType,'');
  assert.throws(()=>cachedOopDocuments(old,Buffer.from('bad'),id),/checksum/);assert.throws(()=>cachedOopDocuments(old,body,'wrong-id'),/scope/);
+});
+
+test('bounded recovery reads every OOP through target but never requests a later day',async()=>{
+ const n=network({[base]:listing(['20261206','20261207','20261208']),[base+'/20261206']:card(1,'BS14 - Main Draw'),[base+'/20261207']:card(1,'BS14 - Main Draw')});
+ const s=await acquireTournamentDesignations({...tournament,startDate:'2026-12-06',endDate:'2026-12-10'},n.get,'2026-12-07',{throughDate:'2026-12-07'});
+ assert.equal(s.status,'captured');assert.deepEqual(s.expectedDates,['20261206','20261207']);assert.equal(s.throughDate,'2026-12-07');assert(!n.calls.some(url=>url.endsWith('20261208')));
+});
+test('OOP published only after target does not block earlier coverage, even if tournament metadata starts today',async()=>{
+ const n=network({[base]:listing(['20261208'])});
+ const s=await acquireTournamentDesignations({...tournament,startDate:'2026-12-07',endDate:'2026-12-10'},n.get,'2026-12-07',{throughDate:'2026-12-07'});
+ assert.equal(s.status,'not_published_through_target');assert.equal(n.calls.length,1);assert.deepEqual(s.pages,[]);
 });

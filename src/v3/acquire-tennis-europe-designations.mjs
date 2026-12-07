@@ -7,10 +7,11 @@ import {gzipSync, gunzipSync} from 'node:zlib';
 import {CUTOFF, VERSION, SOURCE_POLICY, isExcludedTeam, tournamentQueue, acquireTournamentDesignations} from './tennis-europe-designation-archive.mjs';
 import {reconcileDesignations} from './tennis-europe-designation-reconciliation.mjs';
 import {canReparseArchivedOop,cachedOopDocuments} from './tennis-europe-designation-cache.mjs';
+import {resolveRecoveryDate} from './tennis-europe-designation-recovery.mjs';
 import {consent, get} from './tennis-europe-designation-http.mjs';
 const shard=Number(process.env.TE_LABEL_SHARD || 0), total=16, mode=process.env.TE_LABEL_MODE || 'continuous';
 if (!Number.isInteger(shard) || shard < 0 || shard >= total || !['continuous','backfill'].includes(mode)) throw Error('invalid_designation_scope');
-const today=new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Rome',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+const today=resolveRecoveryDate(process.env.TE_LABEL_TARGET_DATE||'');
 const prefix='tennis-europe/oop-designations/v2', indexKey=`${prefix}/shards/${shard}.json`;
 const bucket=process.env.R2_BUCKET, account=process.env.R2_ACCOUNT_ID;
 if(!bucket || !account)throw Error('R2 configuration missing');
@@ -19,7 +20,7 @@ const aws=(args)=>execFileSync('aws',['--endpoint-url',`https://${account}.r2.cl
 const digest=b=>createHash('sha256').update(b).digest('hex');
 const read=async file=>JSON.parse(await fs.readFile(file,'utf8'));
 let previous={version:VERSION, sourcePolicy:SOURCE_POLICY, tournaments:{}};
-try {aws(['s3','cp',`s3://${bucket}/${indexKey}`,path.join(temp,'previous.json'),'--only-show-errors']);previous=await read(path.join(temp,'previous.json')); if(![2,VERSION].includes(previous.version) || previous.sourcePolicy!==SOURCE_POLICY || !previous.tournaments)throw Error('invalid_archive_index');}
+try {aws(['s3','cp',`s3://${bucket}/${indexKey}`,path.join(temp,'previous.json'),'--only-show-errors']);previous=await read(path.join(temp,'previous.json')); if(![2,3,VERSION].includes(previous.version) || previous.sourcePolicy!==SOURCE_POLICY || !previous.tournaments)throw Error('invalid_archive_index');}
 catch(error){if(!/404|NoSuchKey|does not exist|Not Found/.test(String(error.stderr || error.message)))throw error;}
 const catalogue=await read('history/tennis_europe_tournament_catalog.json'), map=await read('dist/v3/source_tennis_europe_tournaments_sharded.json');
 const catalog={...catalogue.tournaments};for(const t of map.tournaments || [])catalog[t.competitionId]={...catalog[t.competitionId],...t};
@@ -41,7 +42,7 @@ for(const tournament of selected){
    const cachedFile=path.join(temp,'cached.gz');aws(['s3','cp',`s3://${bucket}/${oldRecord.key}`,cachedFile,'--only-show-errors']);
    source=cachedOopDocuments(oldRecord,await fs.readFile(cachedFile),id);sourceReadKind='reparsed_original_oop';
   }
-  snapshot=await acquireTournamentDesignations(tournament,source,today);snapshot.sourceReadKind=sourceReadKind;snapshot.sourceFetchedAt=sourceReadKind==='reparsed_original_oop'?oldRecord.checkedAt:snapshot.checkedAt;
+  snapshot=await acquireTournamentDesignations(tournament,source,today,{throughDate:today});snapshot.sourceReadKind=sourceReadKind;snapshot.sourceFetchedAt=sourceReadKind==='reparsed_original_oop'?oldRecord.checkedAt:snapshot.checkedAt;
  }
  catch(error){snapshot={version:VERSION,sourcePolicy:SOURCE_POLICY,competitionId:id,status:'incomplete',checkedAt:new Date().toISOString(),issues:[{reason:'tournament_acquisition_failed',error:String(error.message)}]};}
  snapshot.reconciliation=reconcileDesignations(snapshot);
@@ -56,7 +57,7 @@ for(const tournament of selected){
   if(digest(verified)!==sha256 || JSON.parse(gunzipSync(verified)).competitionId!==id)throw Error('archive_readback_mismatch');
  }
  const old=index.tournaments[id];
- index.tournaments[id]={version:VERSION,sourcePolicy:SOURCE_POLICY,status:snapshot.status,checkedAt:snapshot.checkedAt,sourceReadKind,sourceFetchedAt:snapshot.sourceFetchedAt,startDate:tournament.startDate,endDate:tournament.endDate,key,sha256,oopDays:snapshot.pages?.length||0,oopCards:snapshot.pages?.reduce((n,p)=>n+p.cards.length,0)||0,participants:snapshot.pages?.reduce((n,p)=>n+p.cards.reduce((v,c)=>v+c.players.length,0),0)||0,issues:snapshot.issues,reconciliation:snapshot.reconciliation,lastCaptured:snapshot.status==='captured'?{key,sha256,checkedAt:snapshot.checkedAt}:old?.lastCaptured||null};
+ index.tournaments[id]={version:VERSION,sourcePolicy:SOURCE_POLICY,status:snapshot.status,throughDate:snapshot.throughDate,checkedAt:snapshot.checkedAt,sourceReadKind,sourceFetchedAt:snapshot.sourceFetchedAt,startDate:tournament.startDate,endDate:tournament.endDate,key,sha256,oopDays:snapshot.pages?.length||0,oopCards:snapshot.pages?.reduce((n,p)=>n+p.cards.length,0)||0,participants:snapshot.pages?.reduce((n,p)=>n+p.cards.reduce((v,c)=>v+c.players.length,0),0)||0,issues:snapshot.issues,reconciliation:snapshot.reconciliation,lastCaptured:snapshot.status==='captured'?{key,sha256,checkedAt:snapshot.checkedAt}:old?.lastCaptured||null};
  if(snapshot.status==='incomplete')failures.push({competitionId:id,issues:snapshot.issues});
  // Each completed tournament is a durable checkpoint; a later timeout cannot erase this progress.
  const indexFile=path.join(temp,'index.json');await fs.writeFile(indexFile,JSON.stringify(index));
@@ -67,8 +68,8 @@ for(const tournament of selected){
 }
 const remaining=tournamentQueue(catalog,today,index.tournaments,{mode:'continuous',shard,total});
 const scopedRecords=Object.entries(index.tournaments).filter(([id])=>eligibleIds.has(id)).map(([,value])=>value);
-const counts={eligible:eligible.length,due:queue.length,attempted:selected.length,unattemptedThisBatch:Math.max(0,queue.length-selected.length),captured:scopedRecords.filter(t=>t.version===VERSION&&t.status==='captured').length,awaitingPublication:scopedRecords.filter(t=>t.version===VERSION&&t.status==='awaiting_publication').length,incomplete:scopedRecords.filter(t=>t.version===VERSION&&t.status==='incomplete').length,historicalOutstanding:remaining.filter(t=>t.endDate<today).length};
-const report={version:VERSION,sourcePolicy:SOURCE_POLICY,cutoff:CUTOFF,generatedAt:new Date().toISOString(),shard,mode,status:failures.length?'incomplete':counts.historicalOutstanding?'in_progress':'checked',counts,failures,tournaments:index.tournaments};
+const counts={eligible:eligible.length,due:queue.length,attempted:selected.length,unattemptedThisBatch:Math.max(0,queue.length-selected.length),captured:scopedRecords.filter(t=>t.version===VERSION&&t.status==='captured').length,awaitingPublication:scopedRecords.filter(t=>t.version===VERSION&&['awaiting_publication','not_published_through_target'].includes(t.status)).length,incomplete:scopedRecords.filter(t=>t.version===VERSION&&t.status==='incomplete').length,historicalOutstanding:remaining.filter(t=>t.endDate<today).length};
+const report={version:VERSION,sourcePolicy:SOURCE_POLICY,targetDate:today,cutoff:CUTOFF,generatedAt:new Date().toISOString(),shard,mode,status:failures.length?'incomplete':counts.historicalOutstanding?'in_progress':'checked',counts,failures,tournaments:index.tournaments};
 await fs.mkdir('dist/v3/tennis-europe-designations',{recursive:true});
 await fs.writeFile(`dist/v3/tennis-europe-designations/shard-${shard}.json`,JSON.stringify(report,null,2)+'\n');
 console.log(JSON.stringify({...report,tournaments:undefined},null,2));
