@@ -85,3 +85,17 @@ test('an incomplete participant read is retryable on the next page request, not 
  let calls=0;const {ctx}=context(async()=>{calls++;return Response.json({competitionId:id,participantsComplete:false,draws:[draw]});});
  await ctx.loadInlineFitpDrawLinks({competitionId:id});await ctx.loadInlineFitpDrawLinks({competitionId:id});assert.equal(calls,2);
 });
+
+test('Brescia official SM14 archive shows Rizzi only in his verified native phase',async()=>{
+ const fixture=JSON.parse(fs.readFileSync(new URL('../../cloudflare/app-api/test/fixtures/fitp-brescia-rizzi-draw.json',import.meta.url),'utf8'));
+ const {loadFitpDrawLinks}=await import('../../cloudflare/app-api/lib/fitp-draw-links.mjs');
+ const {publishFitpDrawArchive}=await import('../../cloudflare/app-api/lib/fitp-draw-archive-publish.mjs');
+ const {readFitpDrawArchive}=await import('../../cloudflare/app-api/lib/fitp-draw-archive.mjs');
+ const data=new Map(),archive={get:async k=>data.has(k)?{json:async()=>structuredClone(data.get(k))}:null,put:async(k,v)=>data.set(k,structuredClone(v))};
+ await publishFitpDrawArchive(fixture.CompetitionUid,archive,{load:loadFitpDrawLinks,fetcher:async url=>Response.json(url.endsWith('/dettaglio')?fixture:fixture.phases[new URL(url).searchParams.get('phaseId')])});
+ const {ctx,slot}=context(async()=>Response.json(await readFitpDrawArchive(archive,fixture.CompetitionUid,{withParticipants:true})));
+ ctx.state.data.players=[{id:'p',name:'Giacomo Rizzi',membershipCard:'9067755267'}];
+ const t={competitionId:fixture.CompetitionUid,playerIds:['p'],people:[{playerId:'p',subscriptionRegistrations:[{category:'SM14'}]}]};
+ await ctx.loadInlineFitpDrawLinks(t);
+ assert.match(slot.innerHTML,/SM14 INIZIALE/);assert.match(slot.innerHTML,/B1840F49-A849-4212-B7CF-E227DFE51C93/);assert.doesNotMatch(slot.innerHTML,/SM14 FINALE|EF9C0899-3B5E-4364-A263-D53621C254B7/);
+});

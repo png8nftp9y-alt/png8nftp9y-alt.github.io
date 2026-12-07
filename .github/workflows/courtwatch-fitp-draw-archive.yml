@@ -1,0 +1,41 @@
+name: Court Watch FITP draw archive
+
+on:
+  workflow_dispatch:
+  workflow_run:
+    workflows: [Court Watch v3 FITP player entries]
+    types: [completed]
+    branches: [main]
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/courtwatch-fitp-draw-archive.yml'
+      - 'cloudflare/app-api/lib/fitp-draw-links.mjs'
+      - 'cloudflare/app-api/lib/fitp-draw-archive*.mjs'
+      - 'cloudflare/app-api/scripts/archive-fitp-draw-links.mjs'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: courtwatch-fitp-draw-archive
+  cancel-in-progress: false
+
+jobs:
+  archive:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with: {ref: main}
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - name: Verify private archive and observed draw filters
+        run: node --test cloudflare/app-api/test/fitp-draw-links.test.mjs cloudflare/app-api/test/fitp-draw-archive.test.mjs src/v3/fitp-inline-draw-links.test.mjs
+      - name: Acquire official FITP links and publish verified private snapshots
+        env:
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_BUCKET: ${{ secrets.R2_BUCKET }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+        run: node cloudflare/app-api/scripts/archive-fitp-draw-links.mjs
