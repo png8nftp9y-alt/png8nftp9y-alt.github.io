@@ -71,26 +71,16 @@ test('real Rungg public endpoint needs FITP origin and tolerates noncomparable p
  const ambiguous=fitpDrawParticipants({results:[{partite:[{Nome1:'Mario Rossi',NumeroTessera1:'1',Nome2:'Rossi Mario',NumeroTessera2:'2'}]}]});assert.ok(ambiguous.every(p=>p.nameAmbiguous));
 });
 
-
-test('detail recovers automatically with FITP headers and bounded attempts',async()=>{
- let calls=0,pauses=0;
+test('official detail retains the original request contract before the December 7 changes',async()=>{
+ let calls=0;
  const result=await loadFitpDrawLinks(id,async(url,init)=>{
-  assert.equal(init.headers.Origin,'https://www.fitp.it');assert.match(init.headers.Referer,new RegExp(id));assert.match(init.headers['User-Agent'],/CourtWatch/);
-  return ++calls===1?new Response('',{status:503}):Response.json({CompetitionUid:id,Tournaments:[singles]});
- },{sleep:async ms=>{assert.equal(ms,300);pauses++;}});
- assert.equal(calls,2);assert.equal(pauses,1);assert.equal(result.draws.length,2);
- calls=0;
- await assert.rejects(loadFitpDrawLinks(id,async()=>{calls++;return new Response('',{status:503});},{sleep:async()=>{}}),/http_503/);
- assert.equal(calls,2);
+  calls++;assert.match(url,/\/api\/v3\/puc\/competizione\/dettaglio$/);
+  assert.equal(init.method,'POST');assert.deepEqual(init.headers,{'Content-Type':'application/json',Accept:'application/json'});
+  assert.deepEqual(JSON.parse(init.body),{competitionUid:id});
+  return Response.json({CompetitionUid:id,Tournaments:[singles]});
+ });
+ assert.equal(calls,1);assert.equal(result.draws.length,2);
 });
-test('only failed phases retry; successful empty phase remains certified',async()=>{
- const local={...singles,TournamentId:9123456},counts=new Map();let details=0;
- const result=await loadFitpDrawLinks(id,async url=>{
-  if(url.endsWith('/dettaglio')){details++;return Response.json({Tournaments:[local]});}
-  const phase=new URL(url).searchParams.get('phaseId'),n=(counts.get(phase)||0)+1;counts.set(phase,n);
-  if(phase===p1&&n===1)return new Response('',{status:502});
-  return Response.json({results:[{partite:phase===p1?[{Nome1:'RIZZI GIACOMO',NumeroTessera1:'0679707086'}]:[]}]});
- },{withParticipants:true,sleep:async()=>{}});
- assert.equal(details,1);assert.equal(counts.get(p1),2);assert.equal(counts.get(p2),1);
- assert.equal(result.participantsComplete,true);assert.equal(result.draws[0].participants[0].name,'RIZZI GIACOMO');assert.deepEqual(result.draws[1].participants,[]);
+test('upstream HTTP status remains visible in diagnostics without changing the original request',async()=>{
+ await assert.rejects(loadFitpDrawLinks(id,async()=>new Response('',{status:403})),/fitp_unavailable_http_403/);
 });

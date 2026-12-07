@@ -63,6 +63,6 @@ test('acquired index has only the user-approved hourly schedule and manual entry
  assert.doesNotMatch(header,/^  schedule:/m);assert.match(header,/Dispatched hourly at minute 17/);
  assert.equal((header.match(/cron:/g)||[]).length,0);
  assert.doesNotMatch(header,/^  (workflow_run|push):/m);assert.match(header,/^  workflow_dispatch:/m);
- assert.match(source,/group: courtwatch-acquired-search\n/);assert.match(source,/queue: single/);
+ assert.match(source,/group: courtwatch-acquired-search(?:-recovery-\d{8})?\n/);assert.match(source,/queue: single/);
  assert.match(source,/group: courtwatch-d1-writes\n      cancel-in-progress: false\n      queue: max/);
 });
