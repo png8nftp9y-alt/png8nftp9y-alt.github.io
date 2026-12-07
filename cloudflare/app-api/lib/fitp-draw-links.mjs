@@ -55,7 +55,7 @@ export function fitpDrawParticipants(body){
   for(const person of values)person.nameAmbiguous=values.filter(other=>nameKey(other.name)===nameKey(person.name)).length>1;
   return values;
 }
-export async function loadFitpDrawLinks(competitionId, fetcher=fetch, {withParticipants=false,reuseParticipants=[],sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms))}={}) {
+export async function loadFitpDrawLinks(competitionId, fetcher=fetch, {withParticipants=false,sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms))}={}) {
   if (!GUID.test(competitionId)) {const error=new Error('invalid_fitp_competition_id');error.status=400;throw error;}
   let detail,lastError;
   for(let attempt=0;attempt<2;attempt++){
@@ -78,11 +78,9 @@ export async function loadFitpDrawLinks(competitionId, fetcher=fetch, {withParti
   const ambiguousNames=new Map();
   for(const tournament of detail.Tournaments){const counts=new Map();for(const person of tournament.Participants||[]){const key=nameKey([person.Name,person.Surname].join(' '));if(key)counts.set(key,(counts.get(key)||0)+1);}ambiguousNames.set(String(tournament.TournamentId),new Set([...counts].filter(([,count])=>count>1).map(([key])=>key)));}
   if(withParticipants){
-    const deadline=Date.now()+20000,previous=new Map(reuseParticipants.filter(r=>r.participantsLoaded===true&&!r.participantsStale).map(r=>[r.tournamentId+'|'+r.phaseId,r]));
+    const deadline=Date.now()+20000;
     for(let i=0;i<Math.min(draws.length,48)&&Date.now()<deadline;i+=4)await Promise.all(draws.slice(i,i+4).map(async row=>{
-      const key=row.tournamentId+'|'+row.phaseId,reused=previous.get(key);
-      if(reused){Object.assign(row,{participants:reused.participants.map(person=>({...person,nameAmbiguous:person.nameAmbiguous||ambiguousNames.get(row.tournamentId)?.has(nameKey(person.name))||false})),participantsLoaded:true});return;}
-      const saved=participantCache.get(key);
+      const key=row.tournamentId+'|'+row.phaseId,saved=participantCache.get(key);
       if(saved&&Date.now()-saved.at<300000){Object.assign(row,{participants:saved.participants.map(person=>({...person,nameAmbiguous:person.nameAmbiguous||ambiguousNames.get(row.tournamentId)?.has(nameKey(person.name))||false})),participantsLoaded:true});return;}
       try{
         const query=new URLSearchParams({tournamentId:row.tournamentId,phaseId:row.phaseId});
