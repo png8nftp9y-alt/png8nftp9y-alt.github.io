@@ -2560,8 +2560,20 @@ function agendaMatchRows(matches) {
     return rows;
   });
 }
+function syncWeeklyAgendaVisibility(today = new Date()) {
+  const first = iso(monday(today)), last = iso(add(monday(today), 6)), selected = iso(state.agenda);
+  const visible = selected >= first && selected <= last;
+  $("weeklyAgendaToggle").hidden = !visible;
+  if (!visible) {
+    $("weeklyAgendaPanel").hidden = true;
+    $("weeklyAgendaToggle").setAttribute("aria-expanded", "false");
+    $("weeklyAgendaContent").innerHTML = "";
+  }
+  return visible;
+}
 function renderWeeklyAgenda() {
-  const start = monday(state.agenda),
+  if (!syncWeeklyAgendaVisibility()) return;
+  const start = monday(new Date()),
     end = add(start, 6),
     first = iso(start),
     last = iso(end),
@@ -2659,7 +2671,7 @@ function renderAgenda() {
   $("agendaToday").textContent =
     key === iso(new Date()) ? "Oggi" : agendaBtnFmt(state.agenda);
   $("agendaGoToday").hidden = key === iso(new Date());
-  if (!$("weeklyAgendaPanel").hidden) renderWeeklyAgenda();
+  if (syncWeeklyAgendaVisibility() && !$("weeklyAgendaPanel").hidden) renderWeeklyAgenda();
   if ($("agendaMode")) $("agendaMode").value = state.agendaMode;
   const tournamentGroups = new Map();
   for (const m of items) {
@@ -5896,6 +5908,7 @@ function wire() {
     renderSynchronizedDates();
   };
   $("weeklyAgendaToggle").onclick = () => {
+    if (!syncWeeklyAgendaVisibility()) return;
     const panel = $("weeklyAgendaPanel"),
       opening = panel.hidden;
     if (opening && state.data) renderWeeklyAgenda();

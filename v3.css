@@ -727,3 +727,6 @@ button,a,[role="link"],summary{touch-action:manipulation}
 
 /* Static yellow tournament activity glow; no blinking or size change. */
 #playersList .avatar.avatarCompeting{box-shadow:none!important;background:#ffe98a!important;color:#232323!important}
+
+/* Current-week summary control must disappear outside the current week. */
+.weeklyAgendaToggle[hidden]{display:none}
