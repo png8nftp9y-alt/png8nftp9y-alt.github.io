@@ -1,0 +1,34 @@
+name: Court Watch repair stuck queue 20261207
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/courtwatch-repair-stuck-queue-20261207.yml'
+      - 'tools/queue-repair-20261207/**'
+permissions:
+  contents: read
+  actions: write
+concurrency:
+  group: courtwatch-repair-stuck-queue-20261207
+  cancel-in-progress: false
+jobs:
+  repair:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verify cancellation safeguards
+        run: python3 -m unittest discover -s tools/queue-repair-20261207 -p 'test_*.py'
+      - name: Repair reviewed unstarted runs and verify outcome
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 tools/queue-repair-20261207/repair.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: github-stuck-queue-20261207
+          path: artifacts/github-queue-repair-20261207/
+          if-no-files-found: warn
+          retention-days: 14
