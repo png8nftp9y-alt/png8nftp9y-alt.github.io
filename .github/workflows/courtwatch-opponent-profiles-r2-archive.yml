@@ -30,9 +30,9 @@ jobs:
         with: {ref: main, fetch-depth: 1}
       - uses: actions/setup-node@v4
         with: {node-version: '22'}
-      - name: Test profile copies, checkpoint recovery and read-only boundary
+      - name: Test parallel copies, persistent retry queue and checkpoint recovery
         run: node --test cloudflare/app-api/test/opponent-profile-r2-archive.test.mjs cloudflare/app-api/test/runtime-archive-d1-query.test.mjs cloudflare/app-api/test/private-r2-client.test.mjs
-      - name: Copy opponent profiles and verify complete R2 contents
+      - name: Copy four profiles concurrently, retry failures and verify R2 contents
         run: node cloudflare/app-api/scripts/archive-opponent-profiles-r2.mjs
       - uses: actions/upload-artifact@v4
         if: always()

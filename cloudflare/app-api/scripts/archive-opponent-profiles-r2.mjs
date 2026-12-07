@@ -13,5 +13,6 @@ try{
  const query=createReadOnlyD1Client(runtimeArchiveD1Query({account,token,id:OPPONENT_ARCHIVE_DATABASE,metrics})).query;
  const result=await runOpponentArchive({query,archive:privateR2Client(),reset:process.env.OPPONENT_ARCHIVE_RESET==='true',onProgress:async progress=>{Object.assign(report,progress);await save();}});
  Object.assign(report,result);
+ if(result.status!=='verified_copy_pass')process.exitCode=1;
 }catch(error){report.status='failed';report.error=error.message;process.exitCode=1;}
 finally{report.finishedAt=new Date().toISOString();await save();}
