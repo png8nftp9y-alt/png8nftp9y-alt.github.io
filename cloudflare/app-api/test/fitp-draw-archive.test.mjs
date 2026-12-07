@@ -69,3 +69,14 @@ test('reused phase evidence respects new homonym ambiguity in current FITP detai
  const result=await loadFitpDrawLinks(id,async()=>Response.json({CompetitionUid:id,Tournaments:[{TournamentId:213466,TournamentDescription:row.category,Gender:'M',IsDoubleTournament:false,Participants:[{Name:'Giacomo',Surname:'Rizzi'},{Name:'Giacomo',Surname:'Rizzi'}],Sections:[{SectionCode:phase,CompetitionId:id}]}]}),{withParticipants:true,reuseParticipants:[row]});
  assert.equal(result.draws[0].participants[0].nameAmbiguous,true);
 });
+
+test('explicit acquired replacement suppresses obsolete catalogue ID and publishes its history alias',async()=>{
+ const old='90E94D6F-AB16-4845-BC02-4124DC4E15D4';
+ const tournaments=[{circuit:'fitp',competitionId:old,sourceCompetitionId:id,startDate:'2026-12-01',endDate:'2026-12-08'},{circuit:'fitp',competitionId:id,startDate:'2026-12-01',endDate:'2026-12-08'},{circuit:'fitp',competitionId:old,startDate:'2026-12-01',endDate:'2026-12-12'}];
+ const plan=planFitpDrawArchive(tournaments,{},new Date('2026-12-07T19:00:00Z'));assert.equal(plan.known,1);assert.deepEqual(plan.selected.map(t=>t.competitionId),[id]);assert.deepEqual(plan.selected[0].archiveAliases,[old]);
+ assert.equal(planFitpDrawArchive(tournaments,{[id]:{complete:true,checkedAt:'2026-12-07T18:59:00Z'}},new Date('2026-12-07T19:00:00Z')).selected.length,1,'new history aliases must publish even when native snapshot is fresh');
+ const store=memory();let loaded=[];
+ await publishFitpDrawArchive(id,store,{load:async native=>{loaded.push(native);return doc()},aliases:[old]});
+ assert.deepEqual(loaded,[id]);const result=await readFitpDrawArchive(store,old,{withParticipants:true});assert.equal(result.competitionId,old);assert.equal(result.draws[0].url,row.url);
+ let options;await runFitpDrawArchive({archive:memory(),tournaments,publish:async(native,archive,opt)=>{assert.equal(native,id);options=opt;return{complete:true,checkedAt:new Date().toISOString()}}});assert.deepEqual(options.aliases,[old]);
+});
