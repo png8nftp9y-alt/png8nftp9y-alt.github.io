@@ -21,8 +21,9 @@ on:
       - '.github/workflows/courtwatch-tennis-europe-designations.yml'
 permissions:
   contents: read
+  actions: read
 concurrency:
-  group: courtwatch-tennis-europe-designations
+  group: courtwatch-tennis-europe-designations-recovery-20261207
   cancel-in-progress: false
 jobs:
   recovery-target:
@@ -34,7 +35,11 @@ jobs:
         with: {ref: "${{ github.sha }}", fetch-depth: 1}
       - uses: actions/setup-node@v4
         with: {node-version: '22'}
-      - run: node --test src/v3/tennis-europe-designation-recovery.test.mjs
+      - name: Verify old queue incident before recovery
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node tools/verified-queue-recovery-20261207.mjs oop
+      - run: node --test src/v3/tennis-europe-designation-recovery.test.mjs tools/tests/verified-queue-recovery-20261207.test.mjs
       - id: target
         env:
           TE_LABEL_TARGET_DATE: ${{ inputs.target_date || '' }}

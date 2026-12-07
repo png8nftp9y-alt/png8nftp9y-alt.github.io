@@ -12,7 +12,7 @@ test('hourly indexing retains manual recovery, removes producer fanout and seria
   assert.doesNotMatch(workflow, /workflow_run/);
   assert.doesNotMatch(triggers, /\n  push:/);
   assert.match(workflow, /queue: single/);
-  assert.match(workflow, /group: courtwatch-acquired-search\n/);
+  assert.match(workflow, /group: courtwatch-acquired-search-recovery-20261207\n/);
   assert.match(triggers, /workflow_dispatch:/);
   assert.match(triggers, /repair_missing_profiles:/);
   assert.match(triggers, /allow_bulk_identity_writes:/);

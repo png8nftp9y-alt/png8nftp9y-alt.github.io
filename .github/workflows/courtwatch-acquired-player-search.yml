@@ -13,8 +13,9 @@ on:
   # Dispatched hourly at minute 17 by the existing Cloudflare watchdog.
 permissions:
   contents: read
+  actions: read
 concurrency:
-  group: courtwatch-acquired-search
+  group: courtwatch-acquired-search-recovery-20261207
   cancel-in-progress: false
   queue: single
 jobs:
@@ -30,9 +31,13 @@ jobs:
         run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
       - uses: actions/setup-node@v4
         with: {node-version: '22'}
+      - name: Verify old queue incident before recovery
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node tools/verified-queue-recovery-20261207.mjs index
       - name: Check source outside the D1 writer queue
         run: |
-          node --test test/courtwatch-acquired-player-search.test.mjs
+          node --test test/courtwatch-acquired-player-search.test.mjs tools/tests/verified-queue-recovery-20261207.test.mjs
           (cd cloudflare/app-api && node --test test/itf-draw-document-reader.test.mjs test/identity-review-queue.test.mjs test/acquired-player-index.test.mjs test/sync-acquired-player-search.test.mjs test/player-identity-mapping.test.mjs test/player-profile-evidence.test.mjs test/player-identity-write-budget.test.mjs test/player-native-profile-recovery.test.mjs test/europe-match-profile-recovery.test.mjs test/circuit-native-source-recovery.test.mjs test/sync-new-fitp-player-metadata.test.mjs)
   index:
     needs: check-source
@@ -64,7 +69,7 @@ jobs:
           cd "$GITHUB_WORKSPACE"
           git fetch --no-tags --depth=1 origin "$CHECKED_SHA"
           if ! git diff --quiet "$CHECKED_SHA" HEAD -- cloudflare/app-api src/v3 tools/tests test .github/workflows; then
-            node --test test/courtwatch-acquired-player-search.test.mjs
+            node --test test/courtwatch-acquired-player-search.test.mjs tools/tests/verified-queue-recovery-20261207.test.mjs
             (cd cloudflare/app-api && node --test test/itf-draw-document-reader.test.mjs test/identity-review-queue.test.mjs test/acquired-player-index.test.mjs test/sync-acquired-player-search.test.mjs test/player-identity-mapping.test.mjs test/player-profile-evidence.test.mjs test/player-identity-write-budget.test.mjs test/player-native-profile-recovery.test.mjs test/europe-match-profile-recovery.test.mjs test/circuit-native-source-recovery.test.mjs test/sync-new-fitp-player-metadata.test.mjs)
           fi
       - name: Configure database and apply additive migrations
