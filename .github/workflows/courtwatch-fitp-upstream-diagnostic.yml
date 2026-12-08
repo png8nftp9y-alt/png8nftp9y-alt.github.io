@@ -1,0 +1,27 @@
+name: Court Watch isolated FITP upstream diagnostic
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/workflows/courtwatch-fitp-upstream-diagnostic.yml'
+      - 'tools/*fitp-upstream-probe*'
+permissions:
+  contents: read
+jobs:
+  probe:
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'diagnostic/fitp-live-upstream-20261208'
+    runs-on: ubuntu-latest
+    timeout-minutes: 7
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - name: Verify bounded diagnostic and no raw response logging
+        run: node --test tools/fitp-upstream-probe.test.mjs
+      - name: Install existing locked Wrangler
+        run: npm ci --prefix cloudflare/app-api
+      - name: Compare original FITP request directly and in isolated Cloudflare preview
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+        run: node tools/run-fitp-upstream-probe.mjs
