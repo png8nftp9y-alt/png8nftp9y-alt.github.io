@@ -33,9 +33,10 @@ test('an already queued successor is reused; another workflow does not suppress 
  const a=await continueRecovery({report:r,targetDate:target,runId:1,sourceSha:'code',listQueued:async()=>[{id:2,status:'queued',head_sha:'code',path:'.github/workflows/'+WORKFLOW}],dispatch:async()=>calls++});assert.equal(a.alreadyQueued,true);assert.equal(calls,0);
  await continueRecovery({report:r,targetDate:target,runId:1,sourceSha:'code',listQueued:async()=>[{id:2,status:'queued',head_sha:'code',path:'.github/workflows/another.yml'}],dispatch:async()=>calls++});assert.equal(calls,1);
 });
-test('workflow continues after the failing completeness gate with scoped Actions permission',async()=>{
+test('retired workflow has no automatic acquisition or continuation',async()=>{
  const source=await fs.readFile(new URL('../../.github/workflows/courtwatch-tennis-europe-designations.yml',import.meta.url),'utf8');
- assert(source.includes('target_date:'));assert(source.includes('  continue-recovery:'));assert(source.includes("if: always() && needs.recovery-target.result == 'success'"));assert(source.includes('actions: write'));assert(source.includes('TE_LABEL_TARGET_DATE: ${{ needs.recovery-target.outputs.target_date }}'));
+ assert(!source.includes('schedule:'));assert(!source.includes('  capture:'));assert(!source.includes('  continue-recovery:'));
+ assert(source.includes('retire-recovery:'));assert(source.includes('actions: write'));
  assert(source.includes('cancel-in-progress: false'));
 });
 

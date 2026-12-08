@@ -1,3 +1,13 @@
+## 2026-12-08 — Move Q / LL / WC / seeds into ordinary OOP live
+
+The live engine now captures label evidence from exactly the OOP listing and daily HTML it already downloads. No seed-list or acceptance-list requests enrich labels; draw reads remain for existing result/walkover recovery only. Seed and entryType remain independent and scoped by competition, day, draw ID, event, round and card participants. Qualifying seeds cannot leak into main draw or doubles; shared doubles seeds and candidate opponents are covered. The capture uses the historical OOP parser plus independent source reconciliation. Published future OOP days are captured immediately. The live date now follows Europe/Rome.
+
+Each green live capture produces a raw-evidence designation artifact and publishes immutable gzip objects with hash readback under the existing private designation archive prefix. Dedicated per-tournament live pointers preserve all historical shard indexes and previous objects, including after tournaments leave the rolling live window. Failed capture/readback cannot advance a verified archive pointer. No frontend formatting change is included.
+
+The standalone OOP-only workflow has no schedule, capture matrix, inventory re-download or self-continuation. Its retirement handler waits for a successful OOP live run with the new archive verification step before cancelling superseded standalone runs and disabling its workflow through the Actions API. The historical 527 verified tournaments remain preserved; the six empty/cancelled events confirmed by the user remain evidence in the old reports, not newly certified as acquired.
+
+Validation: 188 targeted Node tests passed across live labels, historical parser/reconciliation, OOP completeness and pending slots, real OOP HTML, R2 policy/readback, result/walkover recovery, retirement, source discovery and queue recovery. Metadata verification, workflow YAML parsing and diff checks passed. First production live archive publication and automatic retirement must be confirmed after the user publishes this commit.
+
 ## 2026-12-07 — Tennis Europe OOP recovery through a pinned target date
 
 Reason: scheduled runs alone did not guarantee uninterrupted historical recovery. Each incomplete audit now dispatches a successor automatically, reusing R2 checkpoints, with the original Europe/Rome target date propagated across midnight. A verified, internally consistent report is required to stop. Missing reports and acquisition errors continue recovery; dispatch retries and the existing cron remain available. Actions write permission is limited to the continuation job; workflow concurrency serializes runs.

@@ -1,192 +1,58 @@
 name: Court Watch Tennis Europe OOP-only designations archive
+# Retired: daily acquisition now belongs to courtwatch-tennis-europe-oop-live.yml.
 on:
   workflow_dispatch:
     inputs:
       mode:
-        description: Continuous resumes missing history and revisits current/future events; backfill rechecks all
-        type: choice
-        options: [continuous, backfill]
+        type: string
         default: continuous
       target_date:
-        description: Coverage target YYYY-MM-DD; blank starts with today in Europe/Rome
         type: string
         default: ''
-  schedule:
-    - cron: '8,38 * * * *'
+  workflow_run:
+    workflows: ['Court Watch Tennis Europe OOP and results live']
+    types: [completed]
   push:
     branches: [main]
     paths:
-      - 'src/v3/*tennis-europe-designation*.mjs'
-      - 'src/v3/discover-tennis-europe-tournaments-shard.mjs'
       - '.github/workflows/courtwatch-tennis-europe-designations.yml'
 permissions:
   contents: read
-  actions: read
+  actions: write
 concurrency:
-  group: courtwatch-tennis-europe-designations-recovery-20261207
+  group: courtwatch-tennis-europe-designations-retired
   cancel-in-progress: false
 jobs:
-  recovery-target:
+  retire-recovery:
     runs-on: ubuntu-24.04
-    outputs:
-      target_date: ${{ steps.target.outputs.target_date }}
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     steps:
-      - uses: actions/checkout@v4
-        with: {ref: "${{ github.sha }}", fetch-depth: 1}
-      - uses: actions/setup-node@v4
-        with: {node-version: '22'}
-      - name: Verify old queue incident before recovery
+      - name: Require a green live run with verified label archive before stopping old runs
+        id: live
         env:
           GH_TOKEN: ${{ github.token }}
-        run: node tools/verified-queue-recovery-20261207.mjs oop
-      - run: node --test src/v3/tennis-europe-designation-recovery.test.mjs tools/tests/verified-queue-recovery-20261207.test.mjs
-      - id: target
-        env:
-          TE_LABEL_TARGET_DATE: ${{ inputs.target_date || '' }}
-        run: node src/v3/tennis-europe-designation-recovery.mjs target
-  inventory:
-    needs: recovery-target
-    name: Independent official inventory ${{ matrix.region }}
-    runs-on: ubuntu-24.04
-    timeout-minutes: 30
-    strategy:
-      fail-fast: false
-      max-parallel: 2
-      matrix:
-        region: [core, west, east, north]
-    steps:
-      - uses: actions/checkout@v4
-        with: {ref: "${{ github.sha }}", fetch-depth: 1}
-      - uses: actions/setup-node@v4
-        with: {node-version: '22'}
-      - name: Discover required events from official search, independently of our catalogue
-        env:
-          TE_SHARD: ${{ matrix.region }}
-          TE_INVENTORY_ONLY: '1'
-        run: node src/v3/discover-tennis-europe-tournaments-shard.mjs
-      - uses: actions/upload-artifact@v4
-        with:
-          name: designation-inventory-${{ matrix.region }}
-          path: dist/v3/shards/tennis-europe/tournaments-*.json
-          if-no-files-found: error
-  inventory-merge:
-    needs: inventory
-    runs-on: ubuntu-24.04
-    steps:
-      - uses: actions/checkout@v4
-        with: {ref: "${{ github.sha }}", fetch-depth: 1}
-      - uses: actions/setup-node@v4
-        with: {node-version: '22'}
-      - uses: actions/download-artifact@v4
-        with:
-          pattern: designation-inventory-*
-          path: dist/v3/shards/tennis-europe
-          merge-multiple: true
-      - run: node src/v3/merge-tennis-europe-tournament-shards.mjs
-      - uses: actions/upload-artifact@v4
-        with:
-          name: designation-required-inventory
-          path: dist/v3/source_tennis_europe_tournaments_sharded.json
-          if-no-files-found: error
-  capture:
-    needs: [recovery-target, inventory-merge]
-    name: OOP designation shard ${{ matrix.shard }}
-    runs-on: ubuntu-24.04
-    timeout-minutes: 45
-    strategy:
-      fail-fast: false
-      max-parallel: 4
-      matrix:
-        shard: [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15]
-    steps:
-      - uses: actions/checkout@v4
-        with: {ref: "${{ github.sha }}", fetch-depth: 1}
-      - uses: actions/setup-node@v4
-        with: {node-version: '22'}
-      - name: Verify OOP-only scope, resume and independent seed/entry fields
-        run: node --test src/v3/tennis-europe-designation-archive.test.mjs src/v3/tennis-europe-designation-reconciliation.test.mjs
-      - run: python -m pip install --disable-pip-version-check --quiet awscli
-      - uses: actions/download-artifact@v4
-        with:
-          name: designation-required-inventory
-          path: dist/v3
-      - name: Capture and verify private persistent archive
-        env:
-          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
-          R2_BUCKET: ${{ secrets.R2_BUCKET }}
-          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
-          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
-          AWS_DEFAULT_REGION: auto
-          TE_LABEL_SHARD: ${{ matrix.shard }}
-          TE_LABEL_MODE: ${{ inputs.mode || 'continuous' }}
-          TE_LABEL_TARGET_DATE: ${{ needs.recovery-target.outputs.target_date }}
-        run: node src/v3/acquire-tennis-europe-designations.mjs
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: tennis-europe-designations-${{ matrix.shard }}
-          path: dist/v3/tennis-europe-designations/shard-*.json
-          if-no-files-found: warn
-          retention-days: 14
-  completeness:
-    name: Reconcile published OOP and all sixteen shards
-    needs: [recovery-target, inventory-merge, capture]
-    if: always()
-    runs-on: ubuntu-24.04
-    steps:
-      - uses: actions/checkout@v4
-        with: {ref: "${{ github.sha }}", fetch-depth: 1}
-      - uses: actions/setup-node@v4
-        with: {node-version: '22'}
-      - uses: actions/download-artifact@v4
-        continue-on-error: true
-        with:
-          pattern: tennis-europe-designations-*
-          path: dist/v3/tennis-europe-designations
-          merge-multiple: true
-      - uses: actions/download-artifact@v4
-        continue-on-error: true
-        with:
-          name: designation-required-inventory
-          path: dist/v3
-      - name: Require complete official inventory and matching source labels
-        env:
-          TE_LABEL_TARGET_DATE: ${{ needs.recovery-target.outputs.target_date }}
-        run: node src/v3/audit-tennis-europe-designations.mjs
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: tennis-europe-designations-completeness
-          path: dist/v3/tennis-europe-designations/completeness.json
-          if-no-files-found: error
-          retention-days: 30
-  continue-recovery:
-    name: Continue automatically until target coverage is verified
-    needs: [recovery-target, completeness]
-    if: always() && needs.recovery-target.result == 'success'
-    runs-on: ubuntu-24.04
-    permissions:
-      contents: read
-      actions: write
-    steps:
-      - uses: actions/checkout@v4
-        with: {ref: "${{ github.sha }}", fetch-depth: 1}
-      - uses: actions/setup-node@v4
-        with: {node-version: '22'}
-      - uses: actions/download-artifact@v4
-        continue-on-error: true
-        with:
-          name: tennis-europe-designations-completeness
-          path: dist/v3/tennis-europe-designations
-      - name: Dispatch successor from the existing R2 checkpoints, or stop when complete
+        run: |
+          live=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/courtwatch-tennis-europe-oop-live.yml/runs?status=success&branch=main&per_page=1" --jq '.workflow_runs[0].id // empty')
+          ready=0
+          if [ -n "$live" ]; then
+            ready=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$live/jobs?per_page=100" --jq '[.jobs[].steps[]? | select(.name == "Archive verified live OOP labels with readback" and .conclusion == "success")] | length')
+          fi
+          echo "ready=$ready" >> "$GITHUB_OUTPUT"
+          if [ "$ready" = 0 ]; then
+            echo 'Waiting for the first green OOP live run with label archive verification. Historical R2 data preserved.' >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - name: Stop superseded OOP-only runs and keep R2 history
+        if: steps.live.outputs.ready != '0'
         env:
           GH_TOKEN: ${{ github.token }}
-          TE_LABEL_TARGET_DATE: ${{ needs.recovery-target.outputs.target_date }}
-        run: node src/v3/tennis-europe-designation-recovery.mjs continue
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: tennis-europe-designations-continuation
-          path: dist/v3/tennis-europe-designations/continuation.json
-          if-no-files-found: warn
-          retention-days: 30
+        run: |
+          for state in queued in_progress waiting pending requested; do
+            gh api "repos/$GITHUB_REPOSITORY/actions/workflows/courtwatch-tennis-europe-designations.yml/runs?status=$state&per_page=100" \
+              --jq '.workflow_runs[].id' | while read -r run; do
+                if [ "$run" != "$GITHUB_RUN_ID" ]; then
+                  gh api --method POST "repos/$GITHUB_REPOSITORY/actions/runs/$run/cancel"
+                fi
+              done
+          done
+          gh api --method PUT "repos/$GITHUB_REPOSITORY/actions/workflows/courtwatch-tennis-europe-designations.yml/disable"
+          echo 'OOP-only recovery retired. Labels are acquired and archived by OOP live. Historical R2 objects are preserved.' >> "$GITHUB_STEP_SUMMARY"
