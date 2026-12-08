@@ -18,8 +18,8 @@ jobs:
         with: {node-version: '22'}
       - name: Verify bounded diagnostic and no raw response logging
         run: node --test tools/fitp-upstream-probe.test.mjs
-      - name: Install existing locked Wrangler
-        run: npm ci --prefix cloudflare/app-api
+      - name: Install pinned diagnostic Wrangler
+        run: npm install --prefix cloudflare/app-api --no-save --package-lock=false wrangler@4.171.1
       - name: Compare original FITP request directly and in isolated Cloudflare preview
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
