@@ -17,13 +17,13 @@ test('API errors stop, completed/deleted incidents do not block and unknown lane
  assert.equal((await verify('index',async()=>({...lanes.index,status:'completed'}))).state,'completed');
  await assert.rejects(verify('other',async()=>null),/unknown/);
 });
-test('only outer lanes rotate, the shared D1 writer lease and OOP resume remain',async()=>{
+test('OOP recovery is retired while the shared D1 writer lease remains',async()=>{
  const read=name=>fs.readFile(new URL('../../.github/workflows/'+name,import.meta.url),'utf8');
  const oop=await read('courtwatch-tennis-europe-designations.yml'),index=await read('courtwatch-acquired-player-search.yml');
- assert.match(oop,/group: courtwatch-tennis-europe-designations-recovery-20261207/);
+ assert.match(oop,/group: courtwatch-tennis-europe-designations-retired/);
  assert.match(index,/group: courtwatch-acquired-search-recovery-20261207/);
  assert.match(index,/group: courtwatch-d1-writes\n      cancel-in-progress: false\n      queue: max/);
- assert.match(oop,/TE_LABEL_MODE: \$\{\{ inputs.mode \|\| 'continuous' \}\}/);
- assert.match(oop,/tennis-europe-designation-recovery.mjs continue/);
- for(const [text,lane] of [[oop,'oop'],[index,'index']]){assert.ok(text.includes('verified-queue-recovery-20261207.mjs '+lane));assert.match(text,/actions: read/);}
+ assert.match(oop,/retire-recovery:/);
+ assert.doesNotMatch(oop,/schedule:|continue-recovery:/);
+ assert.ok(index.includes('verified-queue-recovery-20261207.mjs index'));assert.match(index,/actions: read/);
 });
