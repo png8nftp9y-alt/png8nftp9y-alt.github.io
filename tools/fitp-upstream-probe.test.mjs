@@ -12,3 +12,8 @@ test('preview has no arbitrary fetch target or accepted tournament ID',async()=>
  assert.equal((await worker.fetch(new Request('https://probe.test/?case=unknown'))).status,400);
  assert.equal((await (await worker.fetch(new Request('https://probe.test/health'))).json()).probe,'fitp-upstream-v1');
 });
+
+test('403 excerpt is bounded and removes HTML, emails, addresses and long tokens',async()=>{
+ const result=await inspectFitp(cases.agrate,async()=>new Response('<p>Forbidden a@example.test 192.0.2.1 '+ 'x'.repeat(50)+'</p>'+ 'z '.repeat(400),{status:403,headers:{'content-type':'text/html'}}));
+ assert.ok(result.errorExcerpt.length<=400);assert.doesNotMatch(result.errorExcerpt,/@|192\.0\.2\.1|<p>|x{32}/);
+});
