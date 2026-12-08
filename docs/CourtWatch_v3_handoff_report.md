@@ -12240,3 +12240,5 @@ Restore the original loader implementation from that commit: detail POST Content
 Validation: 30 focused FITP/frontend/authenticated route tests pass. Broader engine check initially failed because its hardcoded Index concurrency name had not followed the separately published dated recovery group. Updated only that assertion to accept the original name or a dated recovery suffix, preserving all trigger/queue checks and changing no workflow. All 36 loader/frontend/authenticated route/engine tests then pass; syntax, diff and release guard checked, installer tested with isolated local remote including repeated invocation. The original selective Brescia failure and whether added headers caused the later broader failure remain unproven until the original request is deployed and both tournaments are checked. Do not report external 403 as fixed based on unit tests alone.
 
 ITF discovery 2026-12-08T08:54:40.293Z: 7 newly discovered future tournaments; Meta ordinary only for new IDs; incomplete queue preserved.
+
+ITF Meta ordinary 2026-12-08T08:55:40.583Z: attempted 7, acquired 7, ordinary 0, extraordinary 1. Partial metadata preserved; official D1 sync follows.
