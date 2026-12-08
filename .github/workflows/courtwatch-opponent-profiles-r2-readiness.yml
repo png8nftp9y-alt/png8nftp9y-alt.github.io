@@ -1,0 +1,37 @@
+name: Court Watch opponent profiles R2 readiness
+# D1_READ_ONLY: guarded. Manual read-only verification, no writes or removal.
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: courtwatch-opponent-profiles-r2-archive
+  cancel-in-progress: false
+  queue: single
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+    env:
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+      R2_BUCKET: ${{ secrets.R2_BUCKET }}
+      R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+      R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+        with: {ref: main, fetch-depth: 1}
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - name: Test R2 readers and strict reconciliation
+        run: node --test cloudflare/app-api/test/opponent-profile-r2-reader.test.mjs cloudflare/app-api/test/runtime-archive-d1-query.test.mjs cloudflare/app-api/test/private-r2-client.test.mjs
+      - name: Verify every current source profile through the Worker R2 reader
+        run: node cloudflare/app-api/scripts/verify-opponent-profiles-r2.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: opponent-profiles-r2-readiness
+          path: opponent-profiles-r2-readiness.json
+          if-no-files-found: warn
+          retention-days: 30

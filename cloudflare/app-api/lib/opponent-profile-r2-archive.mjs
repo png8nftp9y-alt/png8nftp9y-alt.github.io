@@ -3,19 +3,9 @@ import {createHash} from 'node:crypto';
 import {gzipSync,gunzipSync} from 'node:zlib';
 export const OPPONENT_ARCHIVE_DATABASE='cc3b23ac-7f90-4a4d-9ec3-44f0f22e6fda';
 export const OPPONENT_ARCHIVE_CHECKPOINT='opponent-profiles/v1/progress/archive.json';
-const fields=['circuit','source_player_id','normalized_name','display_name','payload','updated_at'];
+import {assertProfileIdentity as assertIdentity,profileSourceText as sourceText,profileArchiveKey} from './opponent-profile-r2-format.mjs';
+export {profileArchiveKey} from './opponent-profile-r2-format.mjs';
 const sha=text=>createHash('sha256').update(text).digest('hex');
-function assertIdentity(circuit,id){if(typeof circuit!=='string'||!circuit||circuit.length>128||typeof id!=='string'||!id||id.length>1024)throw Error('opponent_archive_identity');}
-export function profileArchiveKey(circuit,id,hash){
- assertIdentity(circuit,id);if(!/^[a-f0-9]{64}$/.test(hash))throw Error('opponent_archive_hash');
- return 'opponent-profiles/v1/'+hash+'/'+encodeURIComponent(circuit)+'/'+encodeURIComponent(id)+'.json';
-}
-function sourceText(row){
- if(!row||fields.some(k=>typeof row[k]!=='string'))throw Error('opponent_archive_row');
- assertIdentity(row.circuit,row.source_player_id);
- const payload=JSON.parse(row.payload);if(!payload||Array.isArray(payload)||typeof payload!=='object')throw Error('opponent_archive_payload');
- return JSON.stringify(Object.fromEntries(fields.map(k=>[k,row[k]])));
-}
 function verify(object,{row,text,hash}){
  if(object?.version!==1||object.table!=='opponent_entry_profiles'||object.circuit!==row.circuit||object.sourcePlayerId!==row.source_player_id||object.sha256!==hash||object.encoding!=='gzip-base64'||object.bytes!==Buffer.byteLength(text)||typeof object.encoded!=='string')throw Error('opponent_archive_object_identity');
  const bytes=gunzipSync(Buffer.from(object.encoded,'base64'),{maxOutputLength:object.bytes+1});

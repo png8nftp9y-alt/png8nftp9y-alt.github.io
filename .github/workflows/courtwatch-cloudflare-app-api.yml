@@ -224,7 +224,7 @@ jobs:
           else
             if [ -n "${GITHUB_ENV:-}" ]; then echo "ITF_ENTRY_RECOVERY_CHANGED=true" >> "$GITHUB_ENV"; fi
             node scripts/export-opponent-entry-state.mjs
-            node scripts/generate-opponent-entry-seed.mjs --from-prepared
+            OPPONENT_PROFILE_R2_WRITE=1 node scripts/generate-opponent-entry-seed.mjs --from-prepared
             for sql_file in seed-opponent-entries/*.sql; do
               echo "Importing $sql_file"
               npx wrangler d1 execute courtwatch-app --remote --config wrangler.generated.jsonc --file "$sql_file"

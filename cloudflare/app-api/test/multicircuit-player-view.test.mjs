@@ -1,3 +1,4 @@
+import {archiveOpponentProfile} from '../lib/opponent-profile-r2-archive.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -49,6 +50,17 @@ test('search opponent and followed snapshot use all three circuits; only opponen
   assert.deepEqual(new Set(snapshot.tournaments.map(t=>t.circuit)),new Set(ids.map(([c])=>c)));
   assert.ok(snapshot.tournaments.every(t=>t.competitionId!=='homonym'));
   assert.ok(opponent.tournaments.every(t=>snapshot.tournaments.some(s=>s.competitionId===t.competitionId&&s.circuit===t.circuit)));
+  const objects=new Map(),reads=[];
+  const archive={get:async key=>{reads.push(key);return objects.has(key)?{json:async()=>JSON.parse(objects.get(key))}:null},put:async(key,value)=>objects.set(key,value)};
+  for(const row of d.execute('SELECT * FROM opponent_entry_profiles'))await archiveOpponentProfile({archive,row});
+  env.ARCHIVE=archive;
+  const r2Opponent=await read('opponent-profile?name=Test%20Player&profileId=selected&asOf=2026-10-11');
+  assert.deepEqual(r2Opponent.tournaments,opponent.tournaments);
+  const r2Snapshot=await read('app-snapshot');assert.deepEqual(r2Snapshot.tournaments,snapshot.tournaments);
+  assert(reads.filter(k=>k.startsWith('opponent-profiles/v1/')).length>=6);
+  const key=[...objects.keys()].find(k=>k.includes('/itf/'));objects.set(key,'{}');
+  const broken=await worker.fetch(new Request('https://example.test/app/api/opponent-profile?name=Test%20Player&profileId=selected&asOf=2026-10-11',{headers}),env);
+  assert.notEqual(broken.status,200,'corrupt R2 must never return a successful D1 fallback');
   assert.equal(d.writes(),afterAddWrites);
  }finally{globalThis.fetch=fetchBefore;d.close()}
 });

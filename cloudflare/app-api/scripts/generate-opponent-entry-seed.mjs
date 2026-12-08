@@ -1,3 +1,5 @@
+import {publishOpponentProfileChanges} from '../lib/opponent-profile-r2-publish.mjs';
+import {privateR2Client} from '../lib/private-r2-client.mjs';
 import {readOpponentEntryStateFile} from '../lib/opponent-entry-state-file.mjs';
 import {mergeItfDrawPresences} from '../../../src/v3/itf-draw-presence-registry.mjs';
 import {itfAlternateDrawDecision} from '../lib/itf-alternate-draw-decision.mjs';
@@ -60,6 +62,11 @@ incoming.push(...current.filter(r=>retainedKeys.has(r.circuit+'|'+r.sourcePlayer
 const plan=buildIncrementalSyncPlan({current,incoming,keyOf:r=>r.circuit+'|'+r.sourcePlayerId,sourceComplete:complete});
 const inserted=plan.inserts.length,changed=plan.updates.length,deleted=plan.deletes.length,delta=plan.writes,maxDelta=remote.length?Math.max(1,Math.min(500,Math.ceil(remote.length*.02))):Number.POSITIVE_INFINITY;
 console.log(JSON.stringify({status:'opponent_entry_delta_checked',remoteProfiles:remote.length,desiredProfiles:rows.length,retainedLegacyAliases:aliases.length,fitp:rows.filter(r=>r.circuit==='fitp').length,itf:rows.filter(r=>r.circuit==='itf').length,inserted,changed,deleted,delta,riskyDelta:deleted,maxDelta:Number.isFinite(maxDelta)?maxDelta:null}));
+if(process.env.OPPONENT_PROFILE_R2_WRITE==='1'){
+ const changedRows=[...plan.inserts,...plan.updates.map(u=>u.after)].map(row=>({circuit:row.circuit,source_player_id:row.sourcePlayerId,normalized_name:row.normalizedName,display_name:row.displayName,payload:row.payload,updated_at:now}));
+ const proof=await publishOpponentProfileChanges(changedRows,{archive:privateR2Client()});
+ console.log('OPPONENT_PROFILE_R2_PUBLISH='+JSON.stringify(proof));
+}
 for(const row of [...plan.inserts,...plan.updates.map(u=>u.after)])sql.push(`INSERT INTO opponent_entry_profiles(circuit,source_player_id,normalized_name,display_name,payload,updated_at) VALUES(${esc(row.circuit)},${esc(row.sourcePlayerId)},${esc(row.normalizedName)},${esc(row.displayName)},${esc(row.payload)},${esc(now)}) ON CONFLICT(circuit,source_player_id) DO UPDATE SET normalized_name=excluded.normalized_name,display_name=excluded.display_name,payload=excluded.payload,updated_at=excluded.updated_at WHERE normalized_name IS NOT excluded.normalized_name OR display_name IS NOT excluded.display_name OR payload IS NOT excluded.payload;`);
 for(const row of plan.deletes)sql.push(`DELETE FROM opponent_entry_profiles WHERE circuit=${esc(row.circuit)} AND source_player_id=${esc(row.sourcePlayerId)};`);
 for(const bucket of remoteState.scopeBuckets||[])sql.push(`INSERT INTO opponent_entry_bucket_checks(circuit,bucket,digest) VALUES(${esc(bucket.circuit)},${bucket.bucket},${esc(bucket.hash)}) ON CONFLICT(circuit,bucket) DO UPDATE SET digest=excluded.digest WHERE digest IS NOT excluded.digest;`);
