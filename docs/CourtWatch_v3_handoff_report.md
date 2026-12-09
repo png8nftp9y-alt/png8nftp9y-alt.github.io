@@ -12270,3 +12270,5 @@ Validation covers exact Node-to-Worker object compatibility and Unicode payload 
 Final validation: full npm run check passed (1164 tests across 21 completed groups; zero failures). The 63 focused migration/transport/policy cases also passed. Local installer publication and identical replay against an isolated remote passed. An outdated four-column opponent identity fixture was expanded to the real six-column source schema; all identity and homonym assertions remain intact. Global D1 policy, release guard and diff checks passed.
 
 ITF discovery 2026-12-09T08:50:50.711Z: 3 newly discovered future tournaments; Meta ordinary only for new IDs; incomplete queue preserved.
+
+ITF Meta ordinary 2026-12-09T08:52:00.400Z: attempted 3, acquired 3, ordinary 0, extraordinary 1. Partial metadata preserved; official D1 sync follows.
