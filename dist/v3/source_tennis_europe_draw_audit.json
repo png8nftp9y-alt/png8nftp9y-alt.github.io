@@ -1,17 +1,17 @@
 {
-  "generatedAt": "2026-12-09T12:08:47.410Z",
+  "generatedAt": "2026-12-09T12:31:12.459Z",
   "today": "2026-12-09",
   "summary": {
-    "appliedAt": "2026-12-09T12:08:47.410Z",
+    "appliedAt": "2026-12-09T12:31:12.459Z",
     "today": "2026-12-09",
     "mode": "live_t_minus_1",
     "auditOnly": false,
     "targetPlayerId": null,
     "rule": "From day -1 through tournament end inspect every official singles qualifying, main-draw and round-robin group phase. A player found in any compiled phase stays permanently without an acceptance label. Absence from qualifying alone never removes the player. Removal requires a compiled final singles phase (main draw or groups), no player occurrence in any compiled phase, and no relevant phase still empty, bye-only, missing or unreadable.",
-    "originalEntries": 119,
+    "originalEntries": 120,
     "entriesFound": 48,
     "confirmedInDraw": 0,
-    "removedByReliableDrawAbsence": 71,
+    "removedByReliableDrawAbsence": 72,
     "inconclusiveKept": 1
   },
   "audit": [
@@ -588,6 +588,18 @@
       "decision": "removed_existing_reliable_draw_rejection"
     },
     {
+      "playerId": "noemi-paganini",
+      "competitionId": "00523E1D-06C9-430A-B8B9-851B401381E3",
+      "event": "GS12",
+      "decision": "kept_permanent_positive_draw_confirmation"
+    },
+    {
+      "playerId": "anna-gambarini",
+      "competitionId": "00523E1D-06C9-430A-B8B9-851B401381E3",
+      "event": "GS12",
+      "decision": "kept_permanent_positive_draw_confirmation"
+    },
+    {
       "playerId": "filippo-vitali",
       "competitionId": "00523E1D-06C9-430A-B8B9-851B401381E3",
       "event": "BS12",
@@ -620,6 +632,16 @@
       "tournamentName": "7° MEMORIAL GAIO CAMPORESI",
       "code": "W",
       "event": "BS12",
+      "daysFromStart": 151,
+      "decision": "removed_existing_reliable_draw_rejection"
+    },
+    {
+      "playerId": "camilla-lingeri",
+      "playerName": "Camilla Lingeri",
+      "competitionId": "00523E1D-06C9-430A-B8B9-851B401381E3",
+      "tournamentName": "7° MEMORIAL GAIO CAMPORESI",
+      "code": "W",
+      "event": "GS12",
       "daysFromStart": 151,
       "decision": "removed_existing_reliable_draw_rejection"
     },
@@ -8159,18 +8181,6 @@
           }
         ]
       }
-    },
-    {
-      "playerId": "anna-gambarini",
-      "competitionId": "00523E1D-06C9-430A-B8B9-851B401381E3",
-      "event": "GS12",
-      "decision": "kept_permanent_positive_draw_confirmation"
-    },
-    {
-      "playerId": "noemi-paganini",
-      "competitionId": "00523E1D-06C9-430A-B8B9-851B401381E3",
-      "event": "GS12",
-      "decision": "kept_permanent_positive_draw_confirmation"
     }
   ]
 }
