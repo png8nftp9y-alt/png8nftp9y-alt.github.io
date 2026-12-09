@@ -1,7 +1,7 @@
 {
-  "version": 7,
-  "generatedAt": "2026-12-09T11:01:40.169Z",
-  "status": "itf_draw_target_database_complete",
+  "version": 6,
+  "generatedAt": "2026-12-09T11:11:29.768Z",
+  "status": "itf_live_state_database_complete",
   "rule": "Retain official acceptance; inspect draws only for monitored players found in acceptance; withdrawn removes immediately.",
   "targetCount": 10,
   "targets": {
@@ -1080463,7 +1080463,7 @@
       "startDate": "2026-12-07",
       "endDate": "2026-12-12",
       "decision": "pending",
-      "checkedAt": "2026-12-09T10:56:05.268Z",
+      "checkedAt": "2026-12-09T11:11:27.359Z",
       "playersFound": 0,
       "declaredSections": 6,
       "acquiredSections": 4,
@@ -1081626,7 +1081626,7 @@
       "startDate": "2026-12-07",
       "endDate": "2026-12-13",
       "decision": "pending",
-      "checkedAt": "2026-12-09T10:56:05.903Z",
+      "checkedAt": "2026-12-09T11:11:28.011Z",
       "playersFound": 0,
       "declaredSections": 6,
       "acquiredSections": 2,
@@ -1082121,7 +1082121,7 @@
       "startDate": "2026-12-07",
       "endDate": "2026-12-12",
       "decision": "pending",
-      "checkedAt": "2026-12-09T10:56:06.534Z",
+      "checkedAt": "2026-12-09T11:11:28.603Z",
       "playersFound": 0,
       "declaredSections": 5,
       "acquiredSections": 1,
@@ -1082228,8 +1082228,8 @@
             {
               "event": "B-S-M-KO",
               "players": 0,
-              "error": "GetDrawsheet_incapsula_challenge",
-              "failureType": "technical_error",
+              "error": "draw_not_published_or_incomplete",
+              "failureType": "not_published_or_incomplete",
               "resolved": false
             }
           ]
@@ -1082254,8 +1082254,8 @@
             {
               "event": "B-D-M-KO",
               "players": 0,
-              "error": "GetDrawsheet_incapsula_challenge",
-              "failureType": "technical_error",
+              "error": "draw_not_published_or_incomplete",
+              "failureType": "not_published_or_incomplete",
               "resolved": false
             }
           ]
@@ -1082267,8 +1082267,8 @@
             {
               "event": "G-S-M-KO",
               "players": 0,
-              "error": "GetDrawsheet_incapsula_challenge",
-              "failureType": "technical_error",
+              "error": "draw_not_published_or_incomplete",
+              "failureType": "not_published_or_incomplete",
               "resolved": false
             }
           ]
@@ -1082280,14 +1082280,14 @@
             {
               "event": "G-D-M-KO",
               "players": 0,
-              "error": "GetDrawsheet_incapsula_challenge",
-              "failureType": "technical_error",
+              "error": "draw_not_published_or_incomplete",
+              "failureType": "not_published_or_incomplete",
               "resolved": false
             }
           ]
         }
       ],
-      "eventFailure": "GetDrawsheet_incapsula_challenge | GetDrawsheet_incapsula_challenge | GetDrawsheet_incapsula_challenge | GetDrawsheet_incapsula_challenge",
+      "eventFailure": null,
       "eventCache": {
         "B-S-Q-KO": {
           "family": "B-S-Q",
@@ -1082501,13 +1082501,13 @@
       "startDate": "2026-12-07",
       "endDate": "2026-12-12",
       "decision": "pending",
-      "checkedAt": "2026-12-09T10:56:07.123Z",
+      "checkedAt": "2026-12-09T11:11:29.145Z",
       "playersFound": 0,
       "declaredSections": 5,
-      "acquiredSections": 2,
+      "acquiredSections": 3,
       "unusedAlternativeSections": 0,
-      "resolvedSections": 2,
-      "missingSections": 3,
+      "resolvedSections": 3,
+      "missingSections": 2,
       "eventInventory": [
         {
           "event": "B-S-M-KO",
@@ -1082603,14 +1082603,14 @@
       "families": [
         {
           "family": "B-S-M",
-          "populated": false,
+          "populated": true,
           "events": [
             {
               "event": "B-S-M-KO",
-              "players": 0,
-              "error": "draw_not_published_or_incomplete",
-              "failureType": "not_published_or_incomplete",
-              "resolved": false
+              "players": 8,
+              "error": null,
+              "failureType": null,
+              "resolved": true
             }
           ]
         },
@@ -1083225,6 +1083225,100 @@
             "complete": true,
             "taskId": "J-J30-NEP-2026-005__B-D-M-KO",
             "storedAt": "2026-12-09T10:56:07.123Z"
+          }
+        },
+        "B-S-M-KO": {
+          "family": "B-S-M",
+          "populated": true,
+          "terminalAlternative": false,
+          "players": [
+            {
+              "id": "800688064",
+              "name": "Tejas Ravi",
+              "givenName": "Tejas",
+              "familyName": "Ravi",
+              "nationalityCode": "IND",
+              "profileLink": "/en/players/tejas-ravi/800688064/ind/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800765527",
+              "name": "Hinata Matsumoto",
+              "givenName": "Hinata",
+              "familyName": "Matsumoto",
+              "nationalityCode": "JPN",
+              "profileLink": "/en/players/hinata-matsumoto/800765527/jpn/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800729475",
+              "name": "Justin Chan",
+              "givenName": "Justin",
+              "familyName": "Chan",
+              "nationalityCode": "HKG",
+              "profileLink": "/en/players/justin-chan/800729475/hkg/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800721229",
+              "name": "DHANANJAY TIBREWAL",
+              "givenName": "DHANANJAY",
+              "familyName": "TIBREWAL",
+              "nationalityCode": "IND",
+              "profileLink": "/en/players/dhananjay-tibrewal/800721229/ind/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800843308",
+              "name": "Karan B Thapa",
+              "givenName": "Karan B",
+              "familyName": "Thapa",
+              "nationalityCode": "NEP",
+              "profileLink": "/en/players/karan-b-thapa/800843308/nep/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800710052",
+              "name": "Daksh Deepak Patil",
+              "givenName": "Daksh Deepak",
+              "familyName": "Patil",
+              "nationalityCode": "IND",
+              "profileLink": "/en/players/daksh-deepak-patil/800710052/ind/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800739636",
+              "name": "Paranjay Siwach Paranjay",
+              "givenName": "Paranjay Siwach",
+              "familyName": "Paranjay",
+              "nationalityCode": "IND",
+              "profileLink": "/en/players/paranjay-siwach-paranjay/800739636/ind/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800648150",
+              "name": "Petr Lifanov",
+              "givenName": "Petr",
+              "familyName": "Lifanov",
+              "nationalityCode": "RUS",
+              "profileLink": "/en/players/petr-lifanov/800648150/rus/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            }
+          ],
+          "storedAt": "2026-12-09T11:11:29.145Z",
+          "acquisitionProof": {
+            "criterion": "Artefatto acquisito e non vuoto, senza controllo righe/BYE; tutti i gironi RR dichiarati acquisiti; singolare main draw KO escluso nella stessa famiglia RR.",
+            "complete": true,
+            "taskId": "J-J30-NEP-2026-005__B-S-M-KO",
+            "storedAt": "2026-12-09T11:11:29.145Z"
           }
         }
       }
@@ -1088866,7 +1088960,7 @@
       "startDate": "2026-12-07",
       "endDate": "2026-12-12",
       "decision": "pending",
-      "checkedAt": "2026-12-09T10:56:07.694Z",
+      "checkedAt": "2026-12-09T11:11:29.768Z",
       "playersFound": 0,
       "declaredSections": 6,
       "acquiredSections": 2,
