@@ -1,7 +1,7 @@
 {
-  "version": 7,
-  "generatedAt": "2026-12-10T00:01:42.492Z",
-  "status": "itf_draw_target_database_complete",
+  "version": 6,
+  "generatedAt": "2026-12-10T00:04:31.503Z",
+  "status": "itf_live_state_database_complete",
   "rule": "Retain official acceptance; inspect draws only for monitored players found in acceptance; withdrawn removes immediately.",
   "targetCount": 10,
   "targets": {
@@ -1083065,7 +1083065,7 @@
       "startDate": "2026-12-07",
       "endDate": "2026-12-12",
       "decision": "pending",
-      "checkedAt": "2026-12-09T23:52:40.286Z",
+      "checkedAt": "2026-12-10T00:04:31.503Z",
       "playersFound": 0,
       "declaredSections": 5,
       "acquiredSections": 4,
@@ -1083211,8 +1083211,8 @@
             {
               "event": "G-S-M-KO",
               "players": 0,
-              "error": "GetDrawsheet_incapsula_challenge",
-              "failureType": "technical_error",
+              "error": "draw_not_published_or_incomplete",
+              "failureType": "not_published_or_incomplete",
               "resolved": false
             }
           ]
@@ -1083231,7 +1083231,7 @@
           ]
         }
       ],
-      "eventFailure": "GetDrawsheet_incapsula_challenge",
+      "eventFailure": null,
       "eventCache": {
         "B-S-Q-KO": {
           "family": "B-S-Q",
