@@ -12272,3 +12272,5 @@ Final validation: full npm run check passed (1164 tests across 21 completed grou
 ITF discovery 2026-12-09T08:50:50.711Z: 3 newly discovered future tournaments; Meta ordinary only for new IDs; incomplete queue preserved.
 
 ITF Meta ordinary 2026-12-09T08:52:00.400Z: attempted 3, acquired 3, ordinary 0, extraordinary 1. Partial metadata preserved; official D1 sync follows.
+
+ITF discovery 2026-12-10T08:51:52.470Z: 3 newly discovered future tournaments; Meta ordinary only for new IDs; incomplete queue preserved.
