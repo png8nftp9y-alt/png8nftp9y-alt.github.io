@@ -1,7 +1,7 @@
 {
   "version": "cw-v3-fitp-entry-cache-v1",
-  "generatedAt": "2026-12-10T21:43:43.055Z",
-  "status": "fitp_entries_complete_from_cache_with_retained_refresh_errors",
+  "generatedAt": "2026-12-10T21:49:50.286Z",
+  "status": "fitp_entries_complete_from_versioned_participant_cache",
   "source": "Validated provincial FITP catalog plus permanent official P.U.C. participant snapshots. Active/future tournaments refresh every run; concluded tournaments remain queryable for future player onboarding.",
   "coverageFrom": "2025-12-18",
   "tournamentsInput": 7281,
@@ -10,11 +10,11 @@
   "participantSnapshots": 7281,
   "participantSnapshotsRefreshed": 0,
   "participantSnapshotsReused": 7281,
-  "refreshQueue": 1,
+  "refreshQueue": 0,
   "fullScan": false,
   "concurrency": 20,
-  "participantsScanned": 529995,
-  "participantsWithCard": 529995,
+  "participantsScanned": 529986,
+  "participantsWithCard": 529986,
   "entriesFound": 423,
   "playersWithEntries": 23,
   "homonymRejected": 1,
@@ -54,20 +54,6 @@
   "byDiscoveryMethod": {
     "fitp_permanent_tournament_archive_versioned_participant_cache_card_strict": 423
   },
-  "errors": [
-    {
-      "competitionId": "9889A0AE-EAA7-4039-88DE-348B939FEEF9",
-      "tournamentName": "LOMB. 1424 TOP TENNIS TEAM 360 - RODEO RIVALTA GREEN VILLAGE - LIM 4.NC - 4.1 SM/SF",
-      "retainedPreviousCache": true,
-      "error": "fitp_participant_response_invalid"
-    }
-  ],
-  "refreshErrors": [
-    {
-      "competitionId": "9889A0AE-EAA7-4039-88DE-348B939FEEF9",
-      "tournamentName": "LOMB. 1424 TOP TENNIS TEAM 360 - RODEO RIVALTA GREEN VILLAGE - LIM 4.NC - 4.1 SM/SF",
-      "retainedPreviousCache": true,
-      "error": "fitp_participant_response_invalid"
-    }
-  ]
+  "errors": [],
+  "refreshErrors": []
 }
