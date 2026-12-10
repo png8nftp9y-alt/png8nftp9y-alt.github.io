@@ -1,10 +1,10 @@
 {
   "version": 5,
-  "generatedAt": "2026-12-10T22:46:14.344Z",
-  "today": "2026-12-10",
-  "windowEnd": "2026-12-13",
+  "generatedAt": "2026-12-10T23:02:20.604Z",
+  "today": "2026-12-11",
+  "windowEnd": "2026-12-14",
   "criterion": "Artefatto acquisito e non vuoto, senza controllo righe/BYE; tutti i gironi RR dichiarati acquisiti; singolare main draw KO escluso nella stessa famiglia RR.",
-  "readyForT1": true,
+  "readyForT1": false,
   "activation": "prepared_only",
   "coverage": {
     "catalogChecked": 1287,
@@ -16,12 +16,12 @@
     "declaredDraws": 6071,
     "acquiredDraws": 6071,
     "missingDraws": 0,
-    "actionableUnverifiable": 0,
-    "futureUnverifiable": 210,
+    "actionableUnverifiable": 2,
+    "futureUnverifiable": 208,
     "ordinary": {
-      "total": 0,
+      "total": 2,
       "missingDraws": 0,
-      "inventoryRequired": 0
+      "inventoryRequired": 2
     },
     "extraordinaryA": {
       "total": 0,
@@ -34,9 +34,9 @@
       "inventoryRequired": 0
     },
     "waiting": {
-      "total": 210,
+      "total": 208,
       "missingDraws": 0,
-      "inventoryRequired": 210
+      "inventoryRequired": 208
     },
     "blocked": {
       "total": 0,
@@ -45,12 +45,47 @@
     }
   },
   "ordinary": {
-    "tournaments": [],
-    "total": 0,
+    "tournaments": [
+      {
+        "competitionId": "J-J30-CHI-2026-005",
+        "tournamentName": "J30 Santiago",
+        "startDate": "2026-12-14",
+        "endDate": "2026-12-20",
+        "status": "inventory_empty",
+        "inventoryError": "empty_inventory",
+        "knownDraws": null,
+        "acquiredDraws": null,
+        "missingDraws": null,
+        "missingEvents": [],
+        "resolvedEvents": [],
+        "needsInventory": true,
+        "checkedAt": "2026-12-10T23:00:53.300Z",
+        "eligibleFrom": "2026-12-13"
+      },
+      {
+        "competitionId": "J-J30-NCA-2026-005",
+        "tournamentName": "J30 Managua",
+        "startDate": "2026-12-14",
+        "endDate": "2026-12-19",
+        "status": "inventory_empty",
+        "inventoryError": "empty_inventory",
+        "knownDraws": null,
+        "acquiredDraws": null,
+        "missingDraws": null,
+        "missingEvents": [],
+        "resolvedEvents": [],
+        "needsInventory": true,
+        "checkedAt": "2026-12-10T23:00:51.153Z",
+        "eligibleFrom": "2026-12-13"
+      }
+    ],
+    "total": 2,
     "missingDraws": 0,
     "acquiredDraws": 0,
     "missingByReason": {},
-    "byStatus": {}
+    "byStatus": {
+      "inventory_empty": 2
+    }
   },
   "extraordinary": {
     "tournaments": [],
@@ -62,38 +97,6 @@
   },
   "waiting": {
     "tournaments": [
-      {
-        "competitionId": "J-J30-CHI-2026-005",
-        "tournamentName": "J30 Santiago",
-        "startDate": "2026-12-14",
-        "endDate": "2026-12-20",
-        "status": "inventory_required",
-        "inventoryError": null,
-        "knownDraws": null,
-        "acquiredDraws": null,
-        "missingDraws": null,
-        "missingEvents": [],
-        "resolvedEvents": [],
-        "needsInventory": true,
-        "checkedAt": "2026-10-01T21:21:46.918Z",
-        "eligibleFrom": "2026-12-13"
-      },
-      {
-        "competitionId": "J-J30-NCA-2026-005",
-        "tournamentName": "J30 Managua",
-        "startDate": "2026-12-14",
-        "endDate": "2026-12-19",
-        "status": "inventory_required",
-        "inventoryError": null,
-        "knownDraws": null,
-        "acquiredDraws": null,
-        "missingDraws": null,
-        "missingEvents": [],
-        "resolvedEvents": [],
-        "needsInventory": true,
-        "checkedAt": "2026-10-01T21:21:46.918Z",
-        "eligibleFrom": "2026-12-13"
-      },
       {
         "competitionId": "J-J60-BEL-2026-004",
         "tournamentName": "J60 Arlon",
@@ -3423,19 +3426,19 @@
         "eligibleFrom": "2027-10-24"
       }
     ],
-    "total": 210,
+    "total": 208,
     "missingDraws": 0,
     "acquiredDraws": 0,
     "missingByReason": {},
     "byStatus": {
-      "inventory_required": 210
+      "inventory_required": 208
     }
   },
   "audit": {
-    "urgentUnverifiable": 0,
+    "urgentUnverifiable": 2,
     "concludedUnverifiable": 0,
-    "actionableUnverifiable": 0,
-    "futureUnverifiable": 210,
+    "actionableUnverifiable": 2,
+    "futureUnverifiable": 208,
     "blocked": 0
   }
 }
