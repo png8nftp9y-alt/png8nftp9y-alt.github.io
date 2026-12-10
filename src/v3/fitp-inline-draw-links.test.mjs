@@ -85,3 +85,10 @@ test('an incomplete participant read is retryable on the next page request, not 
  let calls=0;const {ctx}=context(async()=>{calls++;return Response.json({competitionId:id,participantsComplete:false,draws:[draw]});});
  await ctx.loadInlineFitpDrawLinks({competitionId:id});await ctx.loadInlineFitpDrawLinks({competitionId:id});assert.equal(calls,2);
 });
+test('compact associations authorize only the selected entry card, never category guesses',()=>{
+ const {ctx}=context();ctx.state.data.players=[{id:'one',name:'Giacomo Rizzi',membershipCard:'9067755267'},{id:'two',name:'Other Person',membershipCard:'1111111111'}];
+ const t={competitionId:id,playerIds:['one'],people:[{playerId:'one',subscriptionRegistrations:[{category:'Doppio Femminile Under 14'}]}]};
+ const rows=[{...draw,playerCards:['9067755267']},{...draw,url:draw.url.replace('222','333'),playerCards:['1111111111']}];
+ assert.equal(ctx.fitpObservedDrawRows(t,rows).length,1);assert.equal(ctx.fitpObservedDrawRows(t,rows)[0].url,draw.url);
+ ctx.state.data.players[0].membershipCard='';ctx.state.data.players[0].circuitProfiles=[{circuit:'fitp',profileId:'9067755267'}];assert.equal(ctx.fitpObservedDrawRows(t,rows).length,1);
+});

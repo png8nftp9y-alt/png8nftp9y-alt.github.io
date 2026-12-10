@@ -6726,6 +6726,7 @@ function fitpObservedDrawRows(t, rows) {
   const players=(state.data?.players||[]).filter(player=>ids.has(String(player.id)));
   const people=Array.isArray(t.people)?t.people:[];
   return rows.filter(row=>{
+    if(Array.isArray(row.playerCards))return players.some(player=>[player.membershipCard,...(player.circuitProfiles||[]).filter(p=>p.circuit==='fitp').map(p=>p.profileId),...people.filter(p=>String(p.playerId)===String(player.id)).map(p=>p.membershipCard)].filter(Boolean).some(card=>row.playerCards.includes(String(card))));
     if(row.participantsLoaded!==true)return selected.has(row);
     return (row.participants||[]).some(participant=>players.some(player=>{
       const cards=[player.membershipCard,...people.filter(p=>String(p.playerId)===String(player.id)).map(p=>p.membershipCard)].filter(Boolean).map(String);

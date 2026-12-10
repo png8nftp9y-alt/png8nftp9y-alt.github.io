@@ -13,6 +13,8 @@ on:
     branches: [main]
     paths:
       - 'players.json'
+      - 'cloudflare/app-api/scripts/publish-fitp-draw-links-lite.mjs'
+      - 'cloudflare/app-api/lib/fitp-draw-links-lite*.mjs'
       - 'dist/v3/source_fitp_tournaments.json'
       - 'src/v3/discover-fitp.mjs'
       - 'src/v3/entries-engine.mjs'
@@ -79,6 +81,20 @@ jobs:
       - name: Publish verified heavy cache to R2
         if: env.R2_ACTIVE == '1'
         run: bash src/v3/fitp-r2-cache.sh publish
+      - name: Publish compact player-to-draw links
+        id: fitp_draw_links
+        continue-on-error: true
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          CLOUDFLARE_D1_DATABASE_ID: cc3b23ac-7f90-4a4d-9ec3-44f0f22e6fda
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_BUCKET: ${{ secrets.R2_BUCKET }}
+        run: |
+          node --test cloudflare/app-api/test/fitp-draw-links-lite.test.mjs src/v3/fitp-inline-draw-links.test.mjs
+          node cloudflare/app-api/scripts/publish-fitp-draw-links-lite.mjs
       - name: Publish validated player entries atomically
         run: |
           set -euo pipefail
@@ -130,3 +146,6 @@ jobs:
             sleep $((attempt * 2))
           done
           exit 1
+      - name: Report incomplete link acquisition after preserving entry publication
+        if: always() && steps.fitp_draw_links.outcome == 'failure'
+        run: exit 1
