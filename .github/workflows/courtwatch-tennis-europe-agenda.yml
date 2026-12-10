@@ -16,6 +16,9 @@ on:
     paths:
       - 'cloudflare/app-api/scripts/generate-tennis-europe-oop-seed.mjs'
       - 'cloudflare/app-api/scripts/generate-tennis-europe-app-candidates.mjs'
+      - 'src/v3/tennis-europe-agenda-designation-archive.mjs'
+      - 'src/v3/tennis-europe-oop-live-designations.mjs'
+      - 'src/v3/tennis-europe-agenda-labels.test.mjs'
       - 'cloudflare/app-api/scripts/generate-tennis-europe-import-hash.mjs'
       - 'cloudflare/app-api/scripts/import-tennis-europe-query.mjs'
       - 'cloudflare/app-api/scripts/prepare-tennis-europe-delta.mjs'
@@ -119,7 +122,7 @@ jobs:
       - run: npm install
       - name: Check Tennis Europe sources
         run: |
-          node --test test/tennis-europe-query-import.test.mjs test/tennis-europe-historical-sync.test.mjs
+          node --test test/tennis-europe-query-import.test.mjs test/tennis-europe-historical-sync.test.mjs ../../src/v3/tennis-europe-agenda-labels.test.mjs
           node --check scripts/generate-tennis-europe-oop-seed.mjs
           node --check scripts/generate-tennis-europe-app-candidates.mjs
           node --check scripts/verify-tennis-europe-agenda-d1.mjs

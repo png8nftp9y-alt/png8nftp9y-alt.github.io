@@ -43,16 +43,16 @@ for(const scenario of [
  {source:'fitp',futureEurope:false,rank:'2.7'}
 ]) {
  const ctx={...scenario,europeCategories:['14'],group:{playerId:'player-test',playerName:'Test Person'},rows:[{designation:'WC'}],playerRecord:{},europeCategories:['G14'],playerNationality:'UKR',playerRanking:scenario.rank,
-  esc:value=>String(value??''),readablePerson:value=>value,readableText:value=>value,
+  esc:value=>String(value??''),readablePerson:value=>value,readableText:value=>value,inlineParticipant:value=>({name:value}),
   participantDesignation:row=>row?.designation||'',participantDesignationHtml:value=>value?'[DESIGNATION:'+value+']':'',nationalityHtml:value=>'[NATIONALITY:'+value+']',teRankHtml:value=>'[RANK:'+value+']',
   playerRankingCache:new Map([['player-test',{label:scenario.rank}]]),futureTournamentEuropeRanking:(_player,data)=>data.label};
  const rendered=vm.runInNewContext(headingExpression,ctx);
  const designation=rendered.indexOf('[DESIGNATION:WC]'),nationality=rendered.indexOf('[NATIONALITY:UKR]'),ranking=rendered.indexOf(scenario.rank,nationality);
- assert.ok(designation>=0&&nationality>designation&&ranking>nationality,'tournament heading order: '+JSON.stringify(scenario));
+ assert.ok(designation===-1&&nationality>=0&&(scenario.source==='tennis-europe'?ranking===-1:ranking>nationality),'Europe tournament heading has no ranking; labels remain draw-scoped in match rows: '+JSON.stringify(scenario));
 }
-assert.ok(hasSource('${esc(person.name)}${participantDesignationHtml(designation||person.designation)}${nationalityHtml(nationality)}${teRankHtml(ranking)}'), 'participant labels must place designation before nationality and ranking after nationality');
+assert.ok(hasSource('${esc(person.name)}${nationalityHtml(nationality)}${teRankHtml(ranking)}'), 'personal pages keep ranking without match labels');
 assert.ok(hasSource('function tournamentSurfaceLabel(') && hasSource('[place,courtConditions].filter(Boolean).join'), 'agenda and player tournament headers must expose court conditions');
-assert.ok(hasSource('m.opponentDesignations||m.opponentEntryTypes||m.opponentSeeds') && hasSource('participantDesignation(m,"player")'), 'all match views must normalize seed, WC and Q aliases');
+assert.ok(hasSource('m.opponentDesignations||m.opponentEntryTypes||m.opponentSeeds') && hasSource('participantDesignation(m,"player")'), 'Agenda must normalize seed, WC and Q aliases');
 assert.ok(hasSource('const projection=await projectionPromise'), 'the UI must wait for the authoritative projection instead of flickering to a partial fallback');
 assert.ok(hasSource('retained=projected?.tennisEuropeRankings||projected?.tennisEuropeRanking?projected:previousPlayers.get(player.id)'), 'last known Tennis Europe rankings must survive a temporary projection gap');
 const retentionContext = vm.createContext({circuit: match => match.circuit || "fitp", agendaKey: match => `${match.playerId}|${match.matchId || match.id}`});
