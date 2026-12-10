@@ -1,11 +1,14 @@
 import {openReadOnlyD1} from '../lib/read-only-d1-client.mjs';
 // Read-only production diagnosis including verification after the current-ranking category fix.
 import worker from '../src/index.js';
+import {privateR2Client} from '../lib/private-r2-client.mjs';
+const privateArchive=privateR2Client();
+const ARCHIVE=Object.freeze({get:key=>privateArchive.get(key)});
 // D1_READ_ONLY: guarded
 const {query,db:DB}=await openReadOnlyD1();
 const parse=v=>{try{return JSON.parse(v||'{}')}catch{return {}}};
 const circuitCounts=rows=>Object.fromEntries(['fitp','tennis-europe','itf'].map(c=>[c,rows.filter(t=>t.circuit===c).length]));
-async function api(path){const r=await worker.fetch(new Request('https://diagnostic.invalid/app/api/'+path,{headers:{'Cf-Access-Authenticated-User-Email':'federico181099@gmail.com'}}),{DB});if(!r.ok)throw Error('diagnostic_api_failed:'+r.status);return r.json();}
+async function api(path){const r=await worker.fetch(new Request('https://diagnostic.invalid/app/api/'+path,{headers:{'Cf-Access-Authenticated-User-Email':'federico181099@gmail.com'}}),{DB,ARCHIVE});if(!r.ok)throw Error('diagnostic_api_failed:'+r.status);return r.json();}
 const snapshot=await api('app-snapshot'),report=[];
 for(const surname of ['Pizzi','Arginelli']){
  const search=await api('player-search?q='+surname);

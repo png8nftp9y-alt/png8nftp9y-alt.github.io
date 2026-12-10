@@ -28,6 +28,9 @@ jobs:
           node --input-type=module <<'JS'
           import fs from 'node:fs/promises';
           import worker from './cloudflare/app-api/src/index.js';
+          import {privateR2Client} from './cloudflare/app-api/lib/private-r2-client.mjs';
+          const privateArchive=privateR2Client();
+          const ARCHIVE=Object.freeze({get:key=>privateArchive.get(key)});
           import {openReadOnlyD1} from './cloudflare/app-api/lib/read-only-d1-client.mjs';
           import {itfDrawParticipationTournaments} from './cloudflare/app-api/lib/itf-draw-participations.mjs';
           const native='800656311',competition='J-J300-MEX-2026-001';
@@ -42,7 +45,7 @@ jobs:
            report.confirmed=await itfDrawParticipationTournaments(db,[{sourceCircuit:'itf',sourcePlayerId:native}]);
            const source=await fs.readFile('cloudflare/app-api/src/index.js','utf8'),email=source.match(/email:\s*['"]([^'"]+)['"]/)?.[1];
            if(!email)throw Error('audit_account_not_resolved');
-           const response=await worker.fetch(new Request('https://audit.invalid/app/api/opponent-profile?profileId='+native+'&name=Stan%20Put',{headers:{'Cf-Access-Authenticated-User-Email':email}}),{DB:db},{});
+           const response=await worker.fetch(new Request('https://audit.invalid/app/api/opponent-profile?profileId='+native+'&name=Stan%20Put',{headers:{'Cf-Access-Authenticated-User-Email':email}}),{DB:db,ARCHIVE},{});
            report.workerStatus=response.status;report.worker=await response.json();
            if(response.status!==200)throw Error('worker_status_'+response.status);
            report.summary={documents:report.documents.length,links:report.links.length,zapopanLinked:report.confirmed.some(t=>t.competitionId===competition),selected:report.worker.tournaments?.map(t=>({circuit:t.circuit,id:t.competitionId,name:t.name,kind:t.historyKind,start:t.startDate,end:t.endDate,drawConfirmed:t.drawConfirmed,entryStatus:t.entryStatus}))};
