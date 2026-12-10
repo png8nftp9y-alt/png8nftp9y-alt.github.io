@@ -1,3 +1,4 @@
+# D1_READ_ONLY: guarded
 name: Court Watch tournament source read-only diagnosis
 on:
   push:
@@ -11,20 +12,24 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 3
     env:
+      R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+      R2_BUCKET: ${{ secrets.R2_BUCKET }}
+      R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+      R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
     steps:
+      - uses: actions/checkout@v4
+        with: {ref: main, fetch-depth: 1}
       - uses: actions/setup-node@v4
         with: {node-version: '22'}
       - name: Inspect official source evidence with SELECT only and boolean output
         shell: bash
+        working-directory: cloudflare/app-api/scripts
         run: |
           node --input-type=module <<'JS'
-          const base='https://api.cloudflare.com/client/v4/accounts/'+process.env.CLOUDFLARE_ACCOUNT_ID+'/d1/database';
-          const headers={Authorization:'Bearer '+process.env.CLOUDFLARE_API_TOKEN,'Content-Type':'application/json'};
-          async function cf(url,init={}){const r=await fetch(url,{...init,headers,signal:AbortSignal.timeout(20000)});if(!r.ok)throw Error('database_http_'+r.status);const d=await r.json();if(d.success===false)throw Error('database_request_failed');return d.result;}
-          const databases=await cf(base+'?name=courtwatch-app&per_page=100'),database=databases.find(d=>d.name==='courtwatch-app');if(!database)throw Error('database_missing');
-          async function query(sql,params){if(!/^SELECT\b/i.test(sql))throw Error('read_only_guard');const result=(await cf(base+'/'+(database.uuid||database.id)+'/query',{method:'POST',body:JSON.stringify({sql,params})}))[0];if(result.success===false)throw Error('select_failed');return result.results||[];}
+          import {openReadOnlyD1} from '../lib/read-only-d1-client.mjs';
+          const {query}=await openReadOnlyD1();
           const native='800698300',competition='J-J30-ITA-2026-002';
           const profiles=await query("SELECT payload FROM opponent_entry_profiles WHERE circuit='itf' AND source_player_id=?",[native]);
           const entries=profiles.flatMap(r=>JSON.parse(r.payload||'{}').tournaments||[]).filter(t=>String(t.competitionId||'').toUpperCase()===competition);

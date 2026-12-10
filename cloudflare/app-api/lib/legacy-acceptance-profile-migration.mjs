@@ -1,3 +1,4 @@
+import {hydrateOpponentProfileRows} from './opponent-profile-r2-cli.mjs';
 import {normalizePlayerName,playerNameKey} from './player-circuit-profiles.mjs';
 import {validOfficialId} from './player-profile-evidence.mjs';
 import {lookupTeDirectory} from './live-profile-evidence.mjs';
@@ -20,7 +21,7 @@ export function legacyAcceptanceCandidate(source,entries,doc,diagnostic={}){
 export async function legacyAcceptanceProfiles(rows,query,publicPage,doc){
  const resolved=new Map(),report={examined:0,nativeCandidates:0,verified:0,ambiguousOrAbsent:0,unreadable:0,retainedEntries:0,legacyNameEntries:0,nativeIdEntries:0};
  for(const source of rows.filter(r=>r.circuit==='tennis-europe'&&!r.official_id)){report.examined++;const n=normalizePlayerName(source.display_name),variants=[n,n.toLowerCase(),n.split(' ').reverse().join(' '),n.split(' ').reverse().join(' ').toLowerCase()];
-  const entries=await query("SELECT source_player_id,display_name,payload FROM opponent_entry_profiles WHERE circuit='tennis-europe' AND normalized_name IN ("+variants.map(sqlString).join(',')+') LIMIT 101');
+  const entries=await hydrateOpponentProfileRows(await query("SELECT source_player_id,display_name,payload FROM opponent_entry_profiles WHERE circuit='tennis-europe' AND normalized_name IN ("+variants.map(sqlString).join(',')+') LIMIT 101'));
   report.retainedEntries+=entries.length;report.legacyNameEntries+=entries.filter(e=>String(e.source_player_id).startsWith('name:')).length;report.nativeIdEntries+=entries.filter(e=>validOfficialId('tennis-europe',e.source_player_id)).length;
   const candidate=entries.length<=100?legacyAcceptanceCandidate(source,entries,doc):null;if(!candidate){report.ambiguousOrAbsent++;continue}report.nativeCandidates++;
   try{const directory=await lookupTeDirectory(source.display_name,publicPage),ids=new Set(directory.map(e=>e.officialId.toLowerCase()));if(ids.size!==1||!ids.has(candidate.officialId)){report.ambiguousOrAbsent++;continue}const profile=directory.find(e=>e.officialId.toLowerCase()===candidate.officialId);

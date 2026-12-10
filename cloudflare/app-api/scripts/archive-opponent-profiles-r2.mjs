@@ -10,7 +10,7 @@ async function save(){await fs.writeFile('opponent-profiles-r2-report.json',JSON
 try{
  const account=process.env.CLOUDFLARE_ACCOUNT_ID,token=process.env.CLOUDFLARE_API_TOKEN;
  if(!account||!token)throw Error('opponent_archive_credentials_missing');
- const query=createReadOnlyD1Client(runtimeArchiveD1Query({account,token,id:OPPONENT_ARCHIVE_DATABASE,metrics})).query;
+ const query=createReadOnlyD1Client(runtimeArchiveD1Query({account,token,id:OPPONENT_ARCHIVE_DATABASE,metrics}),{hydrateProfiles:false}).query;
  const result=await runOpponentArchive({query,archive:privateR2Client(),reset:process.env.OPPONENT_ARCHIVE_RESET==='true',onProgress:async progress=>{Object.assign(report,progress);await save();}});
  Object.assign(report,result);
  if(result.status!=='verified_copy_pass')process.exitCode=1;

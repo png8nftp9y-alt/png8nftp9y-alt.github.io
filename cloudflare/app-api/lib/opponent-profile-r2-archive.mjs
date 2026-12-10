@@ -1,3 +1,5 @@
+import {readOpponentProfilePayload} from './opponent-profile-r2-reader.mjs';
+import {parseProfileReference} from './opponent-profile-r2-format.mjs';
 // D1_READ_ONLY: guarded. Copy only; no application cutover or D1 changes.
 import {createHash} from 'node:crypto';
 import {gzipSync,gunzipSync} from 'node:zlib';
@@ -13,6 +15,7 @@ function verify(object,{row,text,hash}){
  return object;
 }
 export async function archiveOpponentProfile({archive,row}){
+ if(parseProfileReference(row.payload)){const payload=await readOpponentProfilePayload(row,{archive,requireR2:true});return{copied:false,bytes:parseProfileReference(row.payload).bytes,payloadBytes:Buffer.byteLength(payload),key:profileArchiveKey(row.circuit,row.source_player_id,parseProfileReference(row.payload).sha256)};}
  const text=sourceText(row),hash=sha(text),key=profileArchiveKey(row.circuit,row.source_player_id,hash),proof={row,text,hash};
  const prior=await archive.get(key);let copied=false;
  if(prior)verify(await prior.json(),proof);

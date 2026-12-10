@@ -1,7 +1,8 @@
+import {hydrateOpponentProfileRows} from './opponent-profile-r2-cli.mjs';
 // D1_READ_ONLY: guarded
 import {assertReadOnlyQuery} from './read-only-d1-query.mjs';
-export function createReadOnlyD1Client(execute){
- const query=async(sql,params=[])=>{assertReadOnlyQuery(sql);return execute(sql,params);};
+export function createReadOnlyD1Client(execute,{hydrateProfiles=true,archive}={}){
+ const query=async(sql,params=[])=>{assertReadOnlyQuery(sql);const rows=await execute(sql,params);return hydrateProfiles?hydrateOpponentProfileRows(rows,{archive}):rows;};
  const db={prepare(sql){const statement={bind(...params){return{all:async()=>({results:await query(sql,params)}),first:async()=>(await query(sql,params))[0]||null}},all:async()=>({results:await query(sql)}),first:async()=>(await query(sql))[0]||null};return statement;}};
  return{query,db};
 }

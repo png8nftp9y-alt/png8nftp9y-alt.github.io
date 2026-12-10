@@ -1,3 +1,5 @@
+import {createHash} from 'node:crypto';
+import {profileSourceText,profileReference} from '../lib/opponent-profile-r2-format.mjs';
 import {archiveOpponentProfile} from '../lib/opponent-profile-r2-archive.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -53,6 +55,9 @@ test('search opponent and followed snapshot use all three circuits; only opponen
   const objects=new Map(),reads=[];
   const archive={get:async key=>{reads.push(key);return objects.has(key)?{json:async()=>JSON.parse(objects.get(key))}:null},put:async(key,value)=>objects.set(key,value)};
   for(const row of d.execute('SELECT * FROM opponent_entry_profiles'))await archiveOpponentProfile({archive,row});
+  for(const row of d.execute('SELECT * FROM opponent_entry_profiles')){const text=profileSourceText(row),ref=profileReference(row,createHash('sha256').update(text).digest('hex'),Buffer.byteLength(text));d.execute('UPDATE opponent_entry_profiles SET payload=? WHERE circuit=? AND source_player_id=?',[ref,row.circuit,row.source_player_id]);}
+  const afterCompactionWrites=d.writes();
+  assert(d.execute('SELECT payload FROM opponent_entry_profiles').every(r=>!r.payload.includes('tournaments')));
   env.ARCHIVE=archive;
   const r2Opponent=await read('opponent-profile?name=Test%20Player&profileId=selected&asOf=2026-10-11');
   assert.deepEqual(r2Opponent.tournaments,opponent.tournaments);
@@ -61,7 +66,7 @@ test('search opponent and followed snapshot use all three circuits; only opponen
   const key=[...objects.keys()].find(k=>k.includes('/itf/'));objects.set(key,'{}');
   const broken=await worker.fetch(new Request('https://example.test/app/api/opponent-profile?name=Test%20Player&profileId=selected&asOf=2026-10-11',{headers}),env);
   assert.notEqual(broken.status,200,'corrupt R2 must never return a successful D1 fallback');
-  assert.equal(d.writes(),afterAddWrites);
+  assert.equal(d.writes(),afterCompactionWrites);
  }finally{globalThis.fetch=fetchBefore;d.close()}
 });
 

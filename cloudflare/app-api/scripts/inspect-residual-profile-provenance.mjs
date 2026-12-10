@@ -1,3 +1,5 @@
+import {openReadOnlyD1} from '../lib/read-only-d1-client.mjs';
+// D1_READ_ONLY: guarded
 import fs from 'node:fs/promises';
 import {sqlString} from '../../../src/v3/itf-draw-document-d1.mjs';
 import {unresolvedSources} from './repair-archived-player-profiles.mjs';
@@ -5,7 +7,7 @@ import {normalizePlayerName} from '../lib/player-circuit-profiles.mjs';
 
 const config=JSON.parse(await fs.readFile('wrangler.generated.jsonc','utf8')),db=config.d1_databases.find(d=>d.binding==='DB').database_id;
 let requests=0,rowsRead=0;
-async function query(sql){if(!/^SELECT\b/i.test(sql))throw Error('read_only_diagnostic');const r=await fetch(`https://api.cloudflare.com/client/v4/accounts/${process.env.CLOUDFLARE_ACCOUNT_ID}/d1/database/${db}/query`,{method:'POST',headers:{Authorization:'Bearer '+process.env.CLOUDFLARE_API_TOKEN,'Content-Type':'application/json'},body:JSON.stringify({sql}),signal:AbortSignal.timeout(60000)}),j=await r.json();if(!r.ok||!j.success||!j.result.every(x=>x.success))throw Error('D1_read_failed_'+r.status);requests++;for(const x of j.result)rowsRead+=Number(x.meta?.rows_read||0);return j.result[0].results||[]}
+const {query}=await openReadOnlyD1({databaseId:db,onMetrics:results=>{requests++;for(const r of results)rowsRead+=Number(r.meta?.rows_read||0);}});
 const sources=await unresolvedSources(query),results=[];
 for(const source of sources){
  const name=normalizePlayerName(source.display_name),variants=[name,name.toLowerCase(),name.split(' ').reverse().join(' '),name.split(' ').reverse().join(' ').toLowerCase()],names=variants.map(sqlString).join(',');

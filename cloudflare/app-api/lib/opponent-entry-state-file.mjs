@@ -10,7 +10,7 @@ export async function writeOpponentEntryStateFile(path,state){
  const temp=path+'.partial-'+randomUUID();let file;
  try{
   file=await open(temp,'wx');
-  await file.writeFile(JSON.stringify({format:FORMAT,...(state.scopeBuckets===undefined?{}:{scopeBuckets:state.scopeBuckets})})+'\n');
+  await file.writeFile(JSON.stringify({format:FORMAT,...(state.profileStorageMode===undefined?{}:{profileStorageMode:state.profileStorageMode}),...(state.scopeBuckets===undefined?{}:{scopeBuckets:state.scopeBuckets})})+'\n');
   let count=0;
   for(const row of state.rows){if(!validRow(row))throw Error('opponent_state_row_invalid');await file.writeFile(JSON.stringify({row})+'\n');count++;}
   await file.writeFile(JSON.stringify({end:true,rows:count})+'\n');await file.close();file=null;
@@ -35,6 +35,6 @@ export async function readOpponentEntryStateFile(path){
    if(!validRow(record.row))throw Error('opponent_state_row_invalid');rows.push(record.row);count++;
   }
   if(!header||!ended)throw Error('opponent_state_truncated');
-  return {rows,...(header.scopeBuckets===undefined?{}:{scopeBuckets:header.scopeBuckets})};
+  return {rows,...(header.profileStorageMode===undefined?{}:{profileStorageMode:header.profileStorageMode}),...(header.scopeBuckets===undefined?{}:{scopeBuckets:header.scopeBuckets})};
  }finally{lines.close();stream.destroy();}
 }

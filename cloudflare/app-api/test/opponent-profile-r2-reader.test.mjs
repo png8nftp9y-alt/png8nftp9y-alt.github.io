@@ -72,6 +72,14 @@ test('real seed pipeline archives exact versions before SQL, blocks SQL on R2 fa
   for(const actual of source)assert.equal(await readOpponentProfilePayload(actual,{archive,requireR2:true}),actual.payload);
   await writeOpponentEntryStateFile(path.join(dir,'tmp/opponent-entry-remote.json'),{rows:source});result=generate();assert.equal(result.status,0,result.stderr);assert.match(result.stdout,/OPPONENT_PROFILE_R2_PUBLISH=.*"verified":0/);
   const changes=db.prepare('SELECT total_changes() n').get().n;db.exec(await sql());assert.equal(db.prepare('SELECT total_changes() n').get().n,changes);
+  rows[0].displayName='Changed after reference activation';
+  const newHash=createHash('sha256').update(JSON.stringify({version:'native-aliases-v1',rows})).digest('hex');
+  await fs.writeFile(path.join(dir,'tmp/opponent-entry-desired.json'),JSON.stringify({rows,complete:true,hash:newHash}));
+  await writeOpponentEntryStateFile(path.join(dir,'tmp/opponent-entry-remote.json'),{rows:source,profileStorageMode:'r2-reference-v1'});
+  result=generate();assert.equal(result.status,0,result.stderr);db.exec(await sql());
+  const referenceRow=db.prepare("SELECT * FROM opponent_entry_profiles WHERE circuit='fitp'").get();assert(!referenceRow.payload.includes('tournaments'));assert.equal(JSON.parse(referenceRow.payload).$courtwatchProfileR2,1);
+  const compactCopies=new Map(JSON.parse(await fs.readFile(path.join(dir,'objects.json'),'utf8')).map(([p,v])=>[p.slice('/test-bucket/'.length).split('/').map(decodeURIComponent).join('/'),v]));
+  const restored=await readOpponentProfilePayload(referenceRow,{archive:{get:async k=>compactCopies.has(k)?{json:async()=>JSON.parse(compactCopies.get(k))}:null},requireR2:true});assert.equal(JSON.parse(restored).displayName,rows[0].displayName);
   await writeOpponentEntryStateFile(path.join(dir,'tmp/opponent-entry-remote.json'),{rows:[]});await fs.rm(path.join(dir,'seed-opponent-entries'),{recursive:true});result=generate({FAIL_R2:'1'});assert.notEqual(result.status,0);await assert.rejects(fs.readdir(path.join(dir,'seed-opponent-entries')),/ENOENT/);
  }finally{db.close();await fs.rm(dir,{recursive:true,force:true})}
 });

@@ -50,6 +50,7 @@ async function main(){
  const {query}=await openReadOnlyD1({onMetrics:results=>{for(const r of results){if(!Number.isFinite(r.meta?.rows_read)||!Number.isFinite(r.meta?.rows_written))throw Error('opponent_export_metrics_unavailable');metrics.queries++;metrics.rowsRead+=r.meta.rows_read;metrics.rowsWritten+=r.meta.rows_written;}}});
  let desired;try{desired=JSON.parse(await fs.readFile('tmp/opponent-entry-desired.json','utf8'))}catch(e){if(e.code!=='ENOENT')throw e}
  const state=desired?await exportChangedOpponentEntries(query,desired,{force:process.env.D1_FULL_VERIFICATION==='1'}):await exportOpponentEntryState(query);
+ state.profileStorageMode=(await query("SELECT value FROM app_state WHERE key='opponentProfileStorage'"))[0]?.value||'legacy';
  const output='tmp/opponent-entry-remote.json';
  await fs.mkdir('tmp',{recursive:true});await writeOpponentEntryStateFile(output,state);
  console.log(JSON.stringify({status:'opponent_entry_remote_state_ready',profiles:state.rows.length,output,metrics}));

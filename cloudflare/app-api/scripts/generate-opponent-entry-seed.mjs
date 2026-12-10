@@ -1,3 +1,4 @@
+import {profileReference,profileSourceText} from '../lib/opponent-profile-r2-format.mjs';
 import {publishOpponentProfileChanges} from '../lib/opponent-profile-r2-publish.mjs';
 import {privateR2Client} from '../lib/private-r2-client.mjs';
 import {readOpponentEntryStateFile} from '../lib/opponent-entry-state-file.mjs';
@@ -67,7 +68,15 @@ if(process.env.OPPONENT_PROFILE_R2_WRITE==='1'){
  const proof=await publishOpponentProfileChanges(changedRows,{archive:privateR2Client()});
  console.log('OPPONENT_PROFILE_R2_PUBLISH='+JSON.stringify(proof));
 }
-for(const row of [...plan.inserts,...plan.updates.map(u=>u.after)])sql.push(`INSERT INTO opponent_entry_profiles(circuit,source_player_id,normalized_name,display_name,payload,updated_at) VALUES(${esc(row.circuit)},${esc(row.sourcePlayerId)},${esc(row.normalizedName)},${esc(row.displayName)},${esc(row.payload)},${esc(now)}) ON CONFLICT(circuit,source_player_id) DO UPDATE SET normalized_name=excluded.normalized_name,display_name=excluded.display_name,payload=excluded.payload,updated_at=excluded.updated_at WHERE normalized_name IS NOT excluded.normalized_name OR display_name IS NOT excluded.display_name OR payload IS NOT excluded.payload;`);
+const compactMode=remoteState.profileStorageMode==='r2-reference-v1';
+const compactIds=new Set(remote.filter(r=>r._opponentR2Reference).map(r=>r.circuit+'|'+r.source_player_id));
+function storedPayload(row){
+ if(!compactMode&&!compactIds.has(row.circuit+'|'+row.sourcePlayerId))return row.payload;
+ if(process.env.OPPONENT_PROFILE_R2_WRITE!=='1')throw Error('opponent_reference_publish_required');
+ const full={circuit:row.circuit,source_player_id:row.sourcePlayerId,normalized_name:row.normalizedName,display_name:row.displayName,payload:row.payload,updated_at:now},text=profileSourceText(full);
+ return profileReference(full,crypto.createHash('sha256').update(text).digest('hex'),Buffer.byteLength(text));
+}
+for(const row of [...plan.inserts,...plan.updates.map(u=>u.after)])sql.push(`INSERT INTO opponent_entry_profiles(circuit,source_player_id,normalized_name,display_name,payload,updated_at) VALUES(${esc(row.circuit)},${esc(row.sourcePlayerId)},${esc(row.normalizedName)},${esc(row.displayName)},${esc(storedPayload(row))},${esc(now)}) ON CONFLICT(circuit,source_player_id) DO UPDATE SET normalized_name=excluded.normalized_name,display_name=excluded.display_name,payload=excluded.payload,updated_at=excluded.updated_at WHERE normalized_name IS NOT excluded.normalized_name OR display_name IS NOT excluded.display_name OR payload IS NOT excluded.payload;`);
 for(const row of plan.deletes)sql.push(`DELETE FROM opponent_entry_profiles WHERE circuit=${esc(row.circuit)} AND source_player_id=${esc(row.sourcePlayerId)};`);
 for(const bucket of remoteState.scopeBuckets||[])sql.push(`INSERT INTO opponent_entry_bucket_checks(circuit,bucket,digest) VALUES(${esc(bucket.circuit)},${bucket.bucket},${esc(bucket.hash)}) ON CONFLICT(circuit,bucket) DO UPDATE SET digest=excluded.digest WHERE digest IS NOT excluded.digest;`);
 const hash=desiredHash;
