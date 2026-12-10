@@ -1,7 +1,12 @@
+// User-declared cancellation, not an assertion from the official FITP response.
+export const FITP_USER_CANCELLATIONS = Object.freeze({
+ '9889A0AE-EAA7-4039-88DE-348B939FEEF9': Object.freeze({status:'cancelled',cancelled:true,cancellationSource:'user_instruction',cancellationRecordedAt:'2026-12-10',cancellationReason:'Torneo Rivalta annullato su indicazione utente'})
+});
+export const userFitpCancellation = tournament => FITP_USER_CANCELLATIONS[String(tournament?.competitionId||'').toUpperCase()] || FITP_USER_CANCELLATIONS[String(tournament?.sourceCompetitionId||'').toUpperCase()] || null;
 // Historical registrations are preserved evidence, not proof a match was played.
 const id=e=>[e.playerId,String(e.competitionId||'').toUpperCase()].join('|');
 const terminal=e=>e.cancelled===true||e.canceled===true||/withdrawn|cancelled|canceled|removed|excluded|ritirat|annullat/i.test([e.status,e.entryStatus,e.acceptanceList].filter(Boolean).join(' '));
-const valid=e=>String(e.circuit||'fitp').toLowerCase()==='fitp'&&e.playerId&&e.competitionId&&!/\bITF\b|TENNIS EUROPE|CAMPIONATO A SQUADRE|GARE A SQUADRE/i.test(e.tournamentName||e.name||'');
+const valid=e=>!userFitpCancellation(e)&&String(e.circuit||'fitp').toLowerCase()==='fitp'&&e.playerId&&e.competitionId&&!/\bITF\b|TENNIS EUROPE|CAMPIONATO A SQUADRE|GARE A SQUADRE/i.test(e.tournamentName||e.name||'');
 export function mergeFitpRegistrationHistory({current=[],previous=[],recovered=[],players=[],today}){
  if(!/^\d{4}-\d{2}-\d{2}$/.test(today))throw Error('fitp_history_invalid_date');
  const allowed=new Set(players.map(p=>p.id)),cards=new Map(players.map(p=>[p.id,String(p.membershipCard||'')])),out=new Map(),currentById=new Map(current.map(e=>[id(e),e]));

@@ -1,3 +1,4 @@
+import {userFitpCancellation} from './fitp-history-continuity.mjs';
 import fs from 'node:fs/promises';
 
 const NOW = new Date().toISOString();
@@ -9,7 +10,7 @@ const norm = value => String(value || '').normalize('NFD').replace(/[\u0300-\u03
 const idOf = entry => `fitp:${String(entry.competitionId || '').toUpperCase()}:${entry.playerId}`;
 const excluded = entry => {
   const name = norm(entry.tournamentName || entry.name);
-  return String(entry.circuit || '').toLowerCase() !== 'fitp' ||
+  return Boolean(userFitpCancellation(entry)) || String(entry.circuit || '').toLowerCase() !== 'fitp' ||
     FORMER_PLAYERS.has(entry.playerId) ||
     String(entry.startDate || '') < FROM ||
     /(^| )ITF( |$)|TENNIS EUROPE|CAMPIONATO A SQUADRE|GARE A SQUADRE/.test(name);

@@ -23,3 +23,17 @@ test('registration updates stop on the start day and throughout ongoing tourname
  assert.equal(merge({previous:[future],current:[]}).length,0);
  assert.equal(merge({previous:[future],current:[{...future,status:'withdrawn'}]})[0].status,'withdrawn');
 });
+
+
+test('user-cancelled Rivalta never returns through source, previous history or recovery seeds',async()=>{
+ const {userFitpCancellation}=await import('./fitp-history-continuity.mjs');
+ const entry={playerId:'sample',competitionId:'9889a0ae-eaa7-4039-88de-348b939feef9',circuit:'fitp',startDate:'2026-12-18',endDate:'2026-12-20',tournamentName:'Rivalta'};
+ const other={...entry,competitionId:'OTHER',tournamentName:'Other tournament'};
+ for(const today of ['2026-12-10','2026-12-18','2026-12-21']){
+  const rows=mergeFitpRegistrationHistory({current:[entry,other],previous:[entry],recovered:[entry],players:[{id:'sample'}],today});
+  assert.deepEqual(rows,[other]);
+ }
+ assert.equal(userFitpCancellation(entry).cancellationSource,'user_instruction');
+ assert.equal(userFitpCancellation({...other,sourceCompetitionId:entry.competitionId}).cancelled,true);
+ assert.equal(userFitpCancellation(other),null);
+});
