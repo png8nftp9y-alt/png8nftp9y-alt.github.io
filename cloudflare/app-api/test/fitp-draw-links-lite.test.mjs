@@ -38,3 +38,10 @@ test('safe stage evidence distinguishes real failures without logging raw data',
   await assert.rejects(publishFitpLinksLite(target,p,a,options),error=>error.fitpLinksStage===stage);
  }
 });
+
+test('malformed official detail never overwrites previously published compact links',async()=>{
+ const {loadFitpDrawLinks}=await import('../lib/fitp-draw-links.mjs');
+ const a=archive();await publishFitpLinksLite(target,players,a,{load:async()=>result()});const before=[...a.map];let calls=0;
+ await assert.rejects(publishFitpLinksLite(target,players,a,{load:competitionId=>loadFitpDrawLinks(competitionId,async()=>{calls++;return new Response('<html>unavailable</html>')},{wait:async()=>{}})}),error=>error.message==='fitp_detail_invalid_json'&&error.fitpLinksStage==='official_load');
+ assert.equal(calls,3);assert.deepEqual([...a.map],before);
+});

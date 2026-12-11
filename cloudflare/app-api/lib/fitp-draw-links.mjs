@@ -55,14 +55,24 @@ export function fitpDrawParticipants(body){
   for(const person of values)person.nameAmbiguous=values.filter(other=>nameKey(other.name)===nameKey(person.name)).length>1;
   return values;
 }
-export async function loadFitpDrawLinks(competitionId, fetcher=fetch, {withParticipants=false}={}) {
+export async function loadFitpDrawLinks(competitionId, fetcher=fetch, {withParticipants=false,wait=ms=>new Promise(resolve=>setTimeout(resolve,ms))}={}) {
   if (!GUID.test(competitionId)) {const error=new Error('invalid_fitp_competition_id');error.status=400;throw error;}
-  const response = await fetcher('https://dp-myfit-test-function-v2.azurewebsites.net/api/v3/puc/competizione/dettaglio', {
-    method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},
-    body:JSON.stringify({competitionUid:competitionId}),signal:AbortSignal.timeout(15000)
-  });
-  if (!response.ok) throw new Error('fitp_unavailable_http_'+response.status);
-  const detail = await response.json();
+  // Match the native FITP request; never interpret an empty/invalid body as no draws.
+  let detail;
+  for(let attempt=0;attempt<3;attempt++){
+    const response=await fetcher('https://dp-myfit-test-function-v2.azurewebsites.net/api/v3/puc/competizione/dettaglio',{
+      method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json',Origin:'https://www.fitp.it',Referer:'https://www.fitp.it/Tornei/Ricerca-tornei','User-Agent':'Mozilla/5.0 CourtWatch/fitp-draw-links'},
+      body:JSON.stringify({competitionUid:competitionId}),signal:AbortSignal.timeout(15000)
+    });
+    if(!response.ok)throw new Error('fitp_unavailable_http_'+response.status);
+    const text=await response.text();
+    let failure='';
+    if(!text.trim())failure='fitp_detail_empty_response';
+    else{try{detail=JSON.parse(text);}catch{failure='fitp_detail_invalid_json';}}
+    if(!failure)break;
+    if(attempt===2)throw new Error(failure);
+    await wait(500*(attempt+1));
+  }
   if (!detail || !Array.isArray(detail.Tournaments)) throw new Error('fitp_invalid_response');
   if (detail.CompetitionUid && String(detail.CompetitionUid).toUpperCase() !== competitionId.toUpperCase()) throw new Error('fitp_competition_mismatch');
   const draws=fitpDrawLinks(detail,competitionId);

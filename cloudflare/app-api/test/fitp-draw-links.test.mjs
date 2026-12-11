@@ -71,11 +71,11 @@ test('real Rungg public endpoint needs FITP origin and tolerates noncomparable p
  const ambiguous=fitpDrawParticipants({results:[{partite:[{Nome1:'Mario Rossi',NumeroTessera1:'1',Nome2:'Rossi Mario',NumeroTessera2:'2'}]}]});assert.ok(ambiguous.every(p=>p.nameAmbiguous));
 });
 
-test('official detail retains the original request contract before the December 7 changes',async()=>{
+test('official detail sends the FITP origin and browser request contract',async()=>{
  let calls=0;
  const result=await loadFitpDrawLinks(id,async(url,init)=>{
   calls++;assert.match(url,/\/api\/v3\/puc\/competizione\/dettaglio$/);
-  assert.equal(init.method,'POST');assert.deepEqual(init.headers,{'Content-Type':'application/json',Accept:'application/json'});
+  assert.equal(init.method,'POST');assert.equal(init.headers['Content-Type'],'application/json');assert.equal(init.headers.Accept,'application/json');assert.equal(init.headers.Origin,'https://www.fitp.it');assert.equal(init.headers.Referer,'https://www.fitp.it/Tornei/Ricerca-tornei');assert.match(init.headers['User-Agent'],/CourtWatch/);
   assert.deepEqual(JSON.parse(init.body),{competitionUid:id});
   return Response.json({CompetitionUid:id,Tournaments:[singles]});
  });
@@ -83,4 +83,24 @@ test('official detail retains the original request contract before the December 
 });
 test('upstream HTTP status remains visible in diagnostics without changing the original request',async()=>{
  await assert.rejects(loadFitpDrawLinks(id,async()=>new Response('',{status:403})),/fitp_unavailable_http_403/);
+});
+
+test('empty 204 and malformed 200 retry at most twice before a valid detail',async()=>{
+ let calls=0;const delays=[];
+ const result=await loadFitpDrawLinks(id,async()=>{
+  calls++;return calls===1?new Response(null,{status:204}):calls===2?new Response('<html>unavailable</html>'):Response.json({CompetitionUid:id,Tournaments:[singles]});
+ },{wait:async ms=>delays.push(ms)});
+ assert.equal(calls,3);assert.deepEqual(delays,[500,1000]);assert.equal(result.draws.length,2);
+});
+test('persistent invalid or empty official responses fail safely after three requests',async()=>{
+ for(const body of ['   ','<html>private upstream body</html>','{']){
+  let calls=0;await assert.rejects(loadFitpDrawLinks(id,async()=>{calls++;return new Response(body)},{wait:async()=>{}}),error=>{
+   assert.equal(error.message,body.trim()?'fitp_detail_invalid_json':'fitp_detail_empty_response');assert.doesNotMatch(error.message,/private|html/);return true;
+  });assert.equal(calls,3);
+ }
+});
+test('authorization, wrong identity and wrong schema are not retried',async()=>{
+ for(const response of [()=>new Response('',{status:403}),()=>Response.json({CompetitionUid:p2,Tournaments:[]}),()=>Response.json({error:'unavailable'})]){
+  let calls=0;await assert.rejects(loadFitpDrawLinks(id,async()=>{calls++;return response()},{wait:async()=>{throw Error('must not wait')}}));assert.equal(calls,1);
+ }
 });
