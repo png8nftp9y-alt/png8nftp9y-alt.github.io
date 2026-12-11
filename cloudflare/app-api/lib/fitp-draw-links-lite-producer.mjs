@@ -32,20 +32,46 @@ export function planFitpLinksLite(targets,state,now=new Date(),limit=120){
  const age=t=>Date.parse(state[t.competitionId]?.attemptedAt||'')||0,ongoing=t=>(!t.endDate||t.endDate>=recent)&&(!t.startDate||t.startDate<=new Date(+now+45*864e5).toISOString().slice(0,10)),distance=t=>t.startDate>today?Date.parse(t.startDate)-+now:t.endDate<today?+now-Date.parse(t.endDate):0;
  const order=(a,b)=>age(a)-age(b)||distance(a)-distance(b)||a.competitionId.localeCompare(b.competitionId),a=pending.filter(ongoing).sort(order),b=pending.filter(t=>!ongoing(t)).sort(order),quota=Math.ceil(limit*2/3),selected=a.slice(0,quota).concat(b.slice(0,limit-Math.min(a.length,quota)));if(selected.length<limit)selected.push(...a.slice(quota,quota+limit-selected.length));return{selected,pending:pending.length-selected.length};
 }
+// Only fixed error classes and transport codes are logged; never raw messages/bodies.
+export function fitpLinksFailureEvidence(error){
+ const stages=new Set(['previous_r2_read','previous_validation','official_load','compact','r2_write','r2_readback']);
+ const stage=stages.has(error?.fitpLinksStage)?error.fitpLinksStage:'unknown';
+ const message=String(error?.message||'');
+ const reason=/^fitp_[a-z_]+(?:http_\d{3})?$/.test(message)?message:
+  /^runtime_private_r2_failed:(GET|PUT):http_\d{3}$/.test(message)?'fitp_links_r2_http_'+message.match(/http_(\d{3})$/)[1]:
+  message==='runtime_private_r2_credentials_missing'?'fitp_links_r2_credentials_missing':
+  error?.name==='TypeError'?'fitp_links_type_error':error?.name==='SyntaxError'?'fitp_links_json_parse_failed':
+  ['TimeoutError','AbortError'].includes(error?.name)?'fitp_links_timeout':'fitp_links_acquisition_failed';
+ const codes=new Set(['ECONNRESET','ECONNREFUSED','ENOTFOUND','EAI_AGAIN','ETIMEDOUT','UND_ERR_CONNECT_TIMEOUT','UND_ERR_HEADERS_TIMEOUT','CERT_HAS_EXPIRED','UNABLE_TO_VERIFY_LEAF_SIGNATURE']);
+ const code=codes.has(error?.cause?.code)?error.cause.code:codes.has(error?.code)?error.code:undefined;
+ const marker=/aliases.*iterable/.test(message)?'aliases_not_iterable':/Participants.*iterable/.test(message)?'participants_not_iterable':/fetch failed/.test(message)?'fetch_failed':undefined;
+ return {reason,stage,...(code?{code}:{}),...(marker?{marker}:{})};
+}
 export async function publishFitpLinksLite(target,players,archive,{load=loadFitpDrawLinks,fetcher=fetch}={}){
- const key=fitpLinksLiteKey(target.competitionId),object=await archive.get(key),previous=object?validateFitpLinksLite(await object.json(),target.competitionId):null;
- const result=await load(target.competitionId,fetcher,{withParticipants:true});if(result.competitionId!==target.competitionId)throw Error('fitp_links_wrong_competition');const doc=compactFitpLinks(result,players.filter(p=>target.cards.includes(String(p.membershipCard))),previous,players),text=JSON.stringify(doc);
+ let stage='previous_r2_read';
+ try{
+ const key=fitpLinksLiteKey(target.competitionId),object=await archive.get(key);
+ stage='previous_validation';
+ const previous=object?validateFitpLinksLite(await object.json(),target.competitionId):null;
+ stage='official_load';
+ const result=await load(target.competitionId,fetcher,{withParticipants:true});if(result.competitionId!==target.competitionId)throw Error('fitp_links_wrong_competition');
+ stage='compact';
+ const doc=compactFitpLinks(result,players.filter(p=>target.cards.includes(String(p.membershipCard))),previous,players),text=JSON.stringify(doc);
  if(new TextEncoder().encode(text).length>1024*1024)throw Error('fitp_links_lite_too_large');
  let writtenBytes=0;
- for(const id of [target.competitionId,...target.aliases]){const value={...doc,competitionId:id},savedText=JSON.stringify(value);await archive.put(fitpLinksLiteKey(id),savedText);const copy=await archive.get(fitpLinksLiteKey(id));if(!copy||JSON.stringify(validateFitpLinksLite(await copy.json(),id))!==savedText)throw Error('fitp_links_lite_readback_failed');writtenBytes+=new TextEncoder().encode(savedText).length;}
+ for(const id of [target.competitionId,...target.aliases]){const value={...doc,competitionId:id},savedText=JSON.stringify(value);
+ stage='r2_write';await archive.put(fitpLinksLiteKey(id),savedText);
+ stage='r2_readback';const copy=await archive.get(fitpLinksLiteKey(id));if(!copy||JSON.stringify(validateFitpLinksLite(await copy.json(),id))!==savedText)throw Error('fitp_links_lite_readback_failed');writtenBytes+=new TextEncoder().encode(savedText).length;}
  return{complete:doc.complete,links:doc.draws.length,associations:doc.draws.reduce((n,r)=>n+r.playerCards.length,0),bytes:writtenBytes,checkedAt:doc.checkedAt};
+ }catch(error){const failure=error instanceof Error?error:Error('fitp_links_acquisition_failed');failure.fitpLinksStage=stage;throw failure;}
 }
+
 export async function runFitpLinksLite({targets,players,archive,publish=publishFitpLinksLite,now=new Date(),limit=120,maxDurationMs=240000}){
  const object=await archive.get(FITP_LINKS_LITE_STATE),state=object?await object.json():{version:1,tournaments:{}};if(state?.version!==1||!state.tournaments||typeof state.tournaments!=='object'||Array.isArray(state.tournaments))throw Error('fitp_links_lite_state_invalid');
  const plan=planFitpLinksLite(targets,state.tournaments,now,limit),started=Date.now(),report={targets:targets.length,selected:plan.selected.length,pending:plan.pending,processed:0,complete:0,incomplete:0,failed:0,links:0,associations:0,writtenBytes:0,errors:[]};let cursor=0;
  async function worker(){while(cursor<plan.selected.length&&Date.now()-started<maxDurationMs){const t=plan.selected[cursor++],old=state.tournaments[t.competitionId]||{};
   try{const r=await publish(t,players,archive);state.tournaments[t.competitionId]={checkedAt:r.checkedAt,attemptedAt:now.toISOString(),complete:r.complete,scope:JSON.stringify([t.cards,t.aliases.slice().sort()])};report[r.complete?'complete':'incomplete']++;report.links+=r.links;report.associations+=r.associations;report.writtenBytes+=r.bytes;}
-  catch(error){state.tournaments[t.competitionId]={...old,attemptedAt:now.toISOString(),complete:false};report.failed++;report.errors.push({competitionId:t.competitionId,reason:/^fitp_[a-z_]+(?:http_\d{3})?$/.test(error.message||'')?error.message:'fitp_links_acquisition_failed'});}report.processed++;
+  catch(error){state.tournaments[t.competitionId]={...old,attemptedAt:now.toISOString(),complete:false};report.failed++;report.errors.push({competitionId:t.competitionId,...fitpLinksFailureEvidence(error)});}report.processed++;
  }}
  await Promise.all(Array.from({length:4},worker));report.deferred=plan.selected.length-report.processed;
  await archive.put(FITP_LINKS_LITE_STATE,JSON.stringify(state));const saved=await archive.get(FITP_LINKS_LITE_STATE);if(!saved||JSON.stringify(await saved.json())!==JSON.stringify(state))throw Error('fitp_links_lite_state_readback_failed');return report;

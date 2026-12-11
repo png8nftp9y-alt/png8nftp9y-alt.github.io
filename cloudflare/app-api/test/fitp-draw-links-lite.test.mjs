@@ -17,3 +17,24 @@ test('upstream failure preserves existing published object',async()=>{const a=ar
 test('readback failure is reported rather than silently marked complete',async()=>{await assert.rejects(publishFitpLinksLite(target,players,{get:async()=>null,put:async()=>{}},{load:async()=>result()}),/readback/)});
 test('failed event does not prevent other progress and remains eligible for retry',async()=>{const a=archive(),targets=[target,{...target,competitionId:alias}];const report=await runFitpLinksLite({targets,players,archive:a,publish:async t=>{if(t.competitionId===id)throw Error('fitp_unavailable_http_403');return{complete:true,checkedAt:'2026-12-10T09:00:00Z',links:1,associations:1,bytes:500}}});assert.equal(report.failed,1);assert.equal(report.complete,1);const next=await runFitpLinksLite({targets:[target],players,archive:a,publish:async()=>({complete:true,checkedAt:new Date().toISOString(),links:1,associations:1,bytes:500})});assert.equal(next.complete,1)});
 test('both personal groups use read-only selection and existing identity profiles',async()=>{let sql;const db={prepare(){return{bind(){return this},all:async()=>({results:[]})}}};const p=await selectedFitpLinksPlayers({db,query:async s=>{sql=s;return[{courtwatch_id:'one',payload:JSON.stringify({id:'one',name:'Giacomo Rizzi',membershipCard:'9067755267'})}]}});assert.match(sql,/user_app_other_players/);assert.match(sql,/user_app_player_removals/);assert.doesNotMatch(sql,/INSERT|UPDATE|DELETE/);assert.equal(p[0].membershipCard,'9067755267')});
+
+
+test('safe stage evidence distinguishes real failures without logging raw data',async()=>{
+ const {fitpLinksFailureEvidence:evidence}=await import('../lib/fitp-draw-links-lite-producer.mjs');
+ assert.deepEqual(evidence(Object.assign(Error('runtime_private_r2_failed:GET:http_403'),{fitpLinksStage:'previous_r2_read'})),{reason:'fitp_links_r2_http_403',stage:'previous_r2_read'});
+ assert.equal(evidence(new SyntaxError('private body')).reason,'fitp_links_json_parse_failed');
+ assert.equal(evidence(new TypeError('p.aliases is not iterable')).marker,'aliases_not_iterable');
+ assert.equal(evidence(Object.assign(new TypeError('fetch failed'),{cause:{code:'ECONNRESET'}})).code,'ECONNRESET');
+ assert.doesNotMatch(JSON.stringify(evidence(Object.assign(Error('token=secret participant private body'),{fitpLinksStage:'secret',cause:{code:'secret'}}))),/secret|participant|token|private/);
+ for(const [stage,options,a] of [
+  ['previous_r2_read',{}, {get:async()=>{throw Error('runtime_private_r2_failed:GET:http_403')}}],
+  ['previous_validation',{}, {get:async()=>({json:async()=>{throw new SyntaxError('private')}})}],
+  ['official_load',{load:async()=>{throw new TypeError('fetch failed')}},archive()],
+  ['compact',{load:async()=>result(),},archive()],
+  ['r2_write',{load:async()=>result()}, {...archive(),put:async()=>{throw Error('runtime_private_r2_failed:PUT:http_403')}}],
+  ['r2_readback',{load:async()=>result()}, {...archive(),get:async()=>null,put:async()=>{}}],
+ ]){
+  const p=stage==='compact'?[{...players[0],aliases:{bad:true}}]:players;
+  await assert.rejects(publishFitpLinksLite(target,p,a,options),error=>error.fitpLinksStage===stage);
+ }
+});
