@@ -93,7 +93,7 @@ jobs:
           R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
           R2_BUCKET: ${{ secrets.R2_BUCKET }}
         run: |
-          node --test cloudflare/app-api/test/fitp-draw-links-lite.test.mjs src/v3/fitp-inline-draw-links.test.mjs
+          node --test cloudflare/app-api/test/fitp-official-cli-fetch.test.mjs cloudflare/app-api/test/fitp-draw-links.test.mjs cloudflare/app-api/test/fitp-draw-links-lite.test.mjs src/v3/fitp-inline-draw-links.test.mjs
           node cloudflare/app-api/scripts/publish-fitp-draw-links-lite.mjs
       - name: Publish validated player entries atomically
         run: |
