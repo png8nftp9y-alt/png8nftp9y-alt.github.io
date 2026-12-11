@@ -12316,3 +12316,11 @@ I run 48657635426 (multicircuito) e 48657635386 (Stan/Zapopan) hanno eseguito il
 Validazione: sintassi JavaScript e dei blocchi inline YAML, test lettore R2, profili multicircuito, trasporto D1 in sola lettura e client R2 privato. Policy D1 e release guard controllati prima della consegna. L'esito produzione sara verificabile dopo la pubblicazione.
 
 ITF discovery 2026-12-11T08:55:38.430Z: 0 newly discovered future tournaments; Meta ordinary only for new IDs; incomplete queue preserved.
+
+## 2026-12-11 — Retry D1 riconciliati e conversione R2 piu rapida
+
+Il run 48763672051 si e fermato dopo 4279 profili per HTTP 429/code 7429; checkpoint a 4270. La conversione mantiene quattro profili concorrenti, usa pagine da 50 anziche 10 e verifica una sola volta l'oggetto R2 immediatamente prima del CAS, evitando la doppia lettura nel percorso dello script. Checkpoint invariato e compatibile; i profili gia convertiti vengono saltati.
+
+Le sole sostituzioni condizionali dei profili hanno ora fino a 10 tentativi per sovraccarico, errori HTTP temporanei e trasporto. Attesa crescente 2/4/8/16/30 secondi con tetto 30. Prima di ogni nuovo tentativo una lettura confronta identita, metadati e payload: una conversione gia applicata e riconosciuta senza riscrittura; un profilo modificato da un altro processo ferma l'operazione. Credenziali errate, integrita R2 e conflitti non vengono ignorati. Esauriti i tentativi il job fallisce conservando il lavoro e il checkpoint; attivazione e verifica finale richiedono comunque esito verde.
+
+Validazione: test SQLite per 429 seguito da successo, backoff, risposta persa dopo commit senza doppia mutazione, aggiornamento concorrente, errore autorizzazione, esaurimento 10 tentativi, singola lettura R2 e compatibilita checkpoint. Test lettore/trasporto esistenti, policy D1 e release guard eseguiti. Nessuna accelerazione percentuale o durata produzione garantita; nessun nuovo run o reset avviato dalla patch.

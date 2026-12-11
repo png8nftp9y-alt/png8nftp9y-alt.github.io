@@ -18,14 +18,42 @@ export async function planCompactProfile(row,{archive}){
  const text=profileSourceText(row),hash=createHash('sha256').update(text).digest('hex'),reference=profileReference(row,hash,Buffer.byteLength(text));
  return{row,reference,alreadyCompact:false};
 }
-export async function applyCompactProfile(plan,{query,archive}){
+export async function compactProfile(row,options){
+ // One complete immutable-object proof, followed immediately by the exact CAS.
+ return replaceVerifiedProfile(await planCompactProfile(row,options),options);
+}
+export async function applyCompactProfile(plan,options){
+ const {archive}=options;
  // A new readback immediately before the exact conditional replacement.
  const fresh=await planCompactProfile(plan.row,{archive});if(fresh.reference!==plan.reference)throw Error('opponent_compact_proof_changed');
+ return replaceVerifiedProfile(fresh,options);
+}
+const transient=error=>error?.retryable===true||['TimeoutError','AbortError'].includes(error?.name)||(error instanceof TypeError&&error.message==='fetch failed')||/runtime_archive_d1_failed:http_(408|429|500|502|503|504):|runtime_archive_d1_failed:http_200:codes_(7429|7500)(?:,|$)/.test(error?.message||'');
+async function replaceVerifiedProfile(fresh,{query,sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms)),log=message=>console.warn(message),attempts=10}){
  const {row,reference}=fresh;
  const delta=buildIncrementalSyncPlan({current:[{key:row.circuit+'|'+row.source_player_id,payload:row.payload}],incoming:[{key:row.circuit+'|'+row.source_player_id,payload:reference}],keyOf:r=>r.key,sourceComplete:true});
  if(!delta.writes)return{changed:false};
- const changed=await query(PROFILE_COMPACT_SQL,[reference,row.circuit,row.source_player_id,row.normalized_name,row.display_name,row.updated_at,row.payload]);
- if(changed.length!==1||changed[0].circuit!==row.circuit||changed[0].source_player_id!==row.source_player_id)throw Error('opponent_compact_concurrent_change');
+ let reconcile=false;
+ for(let attempt=0;;attempt++){
+  try{
+   if(reconcile){
+    const current=(await query('SELECT circuit,source_player_id,normalized_name,display_name,payload,updated_at FROM opponent_entry_profiles WHERE circuit=? AND source_player_id=?',[row.circuit,row.source_player_id]))[0];
+    const metadata=['circuit','source_player_id','normalized_name','display_name','updated_at'];
+    if(!current||metadata.some(key=>current[key]!==row[key]))throw Error('opponent_compact_concurrent_change');
+    if(current.payload===reference)break; // Prior request committed; never repeat it.
+    if(current.payload!==row.payload)throw Error('opponent_compact_concurrent_change');
+   }
+   const changed=await query(PROFILE_COMPACT_SQL,[reference,row.circuit,row.source_player_id,row.normalized_name,row.display_name,row.updated_at,row.payload]);
+   if(changed.length!==1||changed[0].circuit!==row.circuit||changed[0].source_player_id!==row.source_player_id)throw Error('opponent_compact_concurrent_change');
+   break;
+  }catch(error){
+   if(!transient(error)||attempt>=attempts-1)throw error;
+   reconcile=true;
+   const delay=Math.min(30000,2000*2**attempt);
+   log('OPPONENT_COMPACT_RETRY attempt='+(attempt+2)+'/'+attempts+' delayMs='+delay);
+   await sleep(delay);
+  }
+ }
  return{changed:true,sourceBytes:Buffer.byteLength(row.payload),referenceBytes:Buffer.byteLength(reference)};
 }
 export async function activateProfileReferences({query}){

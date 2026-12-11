@@ -8,7 +8,7 @@ import {profileSourceText,profileReference,parseProfileReference} from '../lib/o
 import {readOpponentProfilePayload} from '../lib/opponent-profile-r2-reader.mjs';
 import {hydrateOpponentProfileRows} from '../lib/opponent-profile-r2-cli.mjs';
 import {createReadOnlyD1Client} from '../lib/read-only-d1-client.mjs';
-import {planCompactProfile,applyCompactProfile,activateProfileReferences} from '../lib/opponent-profile-r2-compact.mjs';
+import {planCompactProfile,applyCompactProfile,activateProfileReferences,compactProfile} from '../lib/opponent-profile-r2-compact.mjs';
 import {verifyOpponentProfilesR2} from '../lib/verify-opponent-profiles-r2.mjs';
 const row={circuit:'itf',source_player_id:'800123456',normalized_name:'tennis player',display_name:'Tennis 🎾 Player',payload:JSON.stringify({tournaments:[{competitionId:'native',acceptanceCode:'Q'}],padding:'x'.repeat(10000)}),updated_at:'2026-12-10'};
 function fixture(){const db=new DatabaseSync(':memory:');db.exec(readFileSync(new URL('../migrations/0022_opponent_entry_profiles.sql',import.meta.url),'utf8')+';CREATE TABLE app_state(key TEXT PRIMARY KEY,value TEXT,updated_at TEXT);');db.prepare('INSERT INTO opponent_entry_profiles VALUES(?,?,?,?,?,?)').run(...Object.values(row));const objects=new Map(),puts=[];return{db,objects,puts,query:async(sql,params=[])=>db.prepare(sql).all(...params),archive:{get:async k=>objects.has(k)?{json:async()=>JSON.parse(objects.get(k))}:null,put:async(k,v)=>{puts.push(k);objects.set(k,v)}}};}
@@ -35,4 +35,20 @@ test('storage activation refuses any legacy row and identical activation has zer
 });
 test('new workflow pins one revision, keeps long compaction outside writer lease and requires reference-only final proof',()=>{
  const s=readFileSync(new URL('../../../.github/workflows/courtwatch-opponent-profiles-r2-compact.yml',import.meta.url),'utf8');assert.match(s,/default: verify/);assert.doesNotMatch(s,/schedule:|\n  push:/);assert.equal((s.match(/github.sha/g)||[]).length,3);assert.equal((s.match(/courtwatch-d1-writes/g)||[]).length,1);assert.match(s,/OPPONENT_REQUIRE_REFERENCES: '1'/);
+});
+
+test('fast compaction uses one R2 proof and exact conditional replacement',async()=>{
+ const f=fixture();try{await archiveOpponentProfile({...f,row});let gets=0;const archive={get:async k=>{gets++;return f.archive.get(k)}};await compactProfile(row,{...f,archive});assert.equal(gets,1);assert(parseProfileReference(f.db.prepare('SELECT payload FROM opponent_entry_profiles').get().payload));}finally{f.db.close()}
+});
+test('D1 overload retries with increasing delay after checking unchanged source',async()=>{
+ const f=fixture();try{await archiveOpponentProfile({...f,row});let writes=0,reads=0;const delays=[];const query=async(sql,params)=>{if(sql.startsWith('UPDATE')){writes++;if(writes<3)throw Error('runtime_archive_d1_failed:http_429:codes_7429')}else reads++;return f.query(sql,params)};await compactProfile(row,{...f,query,sleep:async ms=>delays.push(ms),log:()=>{}});assert.equal(writes,3);assert.equal(reads,2);assert.deepEqual(delays,[2000,4000]);assert.equal(f.db.prepare('SELECT total_changes() n').get().n,2);}finally{f.db.close()}
+});
+test('ambiguous successful write is reconciled without a duplicate mutation',async()=>{
+ const f=fixture();try{await archiveOpponentProfile({...f,row});let writes=0;const query=async(sql,params)=>{if(sql.startsWith('UPDATE')){writes++;await f.query(sql,params);throw new TypeError('fetch failed')}return f.query(sql,params)};await compactProfile(row,{...f,query,sleep:async()=>{},log:()=>{}});assert.equal(writes,1);assert.equal(f.db.prepare('SELECT total_changes() n').get().n,2);}finally{f.db.close()}
+});
+test('retry reconciliation protects concurrent updates and terminal failures stop immediately',async()=>{
+ for(const fault of ['concurrent','auth','exhausted']){const f=fixture();try{await archiveOpponentProfile({...f,row});let writes=0,delays=0;const query=async(sql,params)=>{if(!sql.startsWith('UPDATE'))return f.query(sql,params);writes++;if(fault==='concurrent')f.db.prepare('UPDATE opponent_entry_profiles SET payload=?').run('{"new":true}');throw Error(fault==='auth'?'runtime_archive_d1_failed:http_403:codes_10000':'runtime_archive_d1_failed:http_429:codes_7429')};await assert.rejects(compactProfile(row,{...f,query,sleep:async()=>{delays++},log:()=>{}}),fault==='concurrent'?/concurrent_change/:/runtime_archive_d1_failed/);assert.equal(writes,fault==='exhausted'?10:1);assert.equal(delays,fault==='exhausted'?9:fault==='concurrent'?1:0);assert.equal(f.db.prepare('SELECT payload FROM opponent_entry_profiles').get().payload,fault==='concurrent'?'{"new":true}':row.payload);}finally{f.db.close()}}
+});
+test('faster script preserves checkpoint key and four workers with pages of fifty',()=>{
+ const s=readFileSync(new URL('../scripts/compact-opponent-profiles-r2.mjs',import.meta.url),'utf8');assert.match(s,/LIMIT 50/);assert.match(s,/rows.length<50/);assert.match(s,/i\+=4/);assert.match(s,/opponent-profiles\/v1\/progress\/compact.json/);assert.match(s,/compactProfile\(row,/);
 });
