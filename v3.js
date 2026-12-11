@@ -2610,27 +2610,18 @@ function agendaMatchRows(matches) {
     return rows;
   });
 }
-function syncWeeklyAgendaVisibility(today = new Date()) {
-  const first = iso(monday(today)), last = iso(add(monday(today), 6)), selected = iso(state.agenda);
-  const visible = selected >= first && selected <= last;
-  $("weeklyAgendaToggle").hidden = !visible;
-  if (!visible) {
-    $("weeklyAgendaPanel").hidden = true;
-    $("weeklyAgendaToggle").setAttribute("aria-expanded", "false");
-    $("weeklyAgendaContent").innerHTML = "";
-  }
-  return visible;
+function syncWeeklyAgendaVisibility() {
+  // Ongoing tournaments follow today's participation, independently of agenda navigation.
+  $("weeklyAgendaToggle").hidden = false;
+  return true;
 }
 function renderWeeklyAgenda() {
   if (!syncWeeklyAgendaVisibility()) return;
-  const start = monday(new Date()),
-    end = add(start, 6),
-    first = iso(start),
-    last = iso(end),
+  const today = iso(new Date()),
     tournaments = groups(false)
-      .map(tournament=>weeklyActiveTournament(tournament))
+      .map(tournament=>weeklyActiveTournament(tournament, today))
       .filter(Boolean)
-      .filter((tournament) => overlap(tournament, first, last))
+      .filter(tournament => !tournament.manualEvent || overlap(tournament, today, today))
       .sort(
         (a, b) =>
           String(a.startDate || "").localeCompare(String(b.startDate || "")) ||
@@ -2639,7 +2630,7 @@ function renderWeeklyAgenda() {
             "it",
           ),
       );
-  $("weeklyAgendaTitle").textContent = `Tornei · ${fmt(start)}–${fmt(end)}`;
+  $("weeklyAgendaTitle").textContent = "Tornei in corso";
   $("weeklyAgendaContent").innerHTML = tournaments.length
     ? `<div class="weeklyTournamentList">${tournaments
         .map(
@@ -2647,7 +2638,7 @@ function renderWeeklyAgenda() {
             `<button type="button" class="weeklyTournament ${circuit(tournament)}" data-event-color="${esc(tournament.eventColor || '')}" data-weekly-tournament="${esc(tournamentKey(tournament))}"><span class="weeklyTournamentCircuit">${esc(tournament.manualEvent ? calendarEventType(tournament) : circuit(tournament) === "tennis-europe" ? "Tennis Europe" : circuit(tournament).toUpperCase())}</span><strong>${esc(tournamentDisplayName(tournament))}</strong><small>${esc(tournamentLocationLabel(tournament))}</small><span>${tournament.players.map((player) => `<b>${esc(player)}</b>`).join(", ")}</span></button>`,
         )
         .join("")}</div>`
-    : '<div class="empty">Nessun giocatore iscritto a tornei in questa settimana.</div>';
+    : '<div class="empty">Nessun giocatore in tornei in corso.</div>';
   document
     .querySelectorAll("[data-weekly-tournament]")
     .forEach(

@@ -60,3 +60,15 @@ test('ITF and Europe acquired admitted entries light without results; alternate,
   }
  }
 });
+
+test('two-week participation lasts to the actual end across all circuits, with verified elimination prevailing',()=>{
+ const c=context();for(const circuit of ['fitp','itf','tennis-europe']){
+  const row={...t,circuit,startDate:'2026-12-07',endDate:'2026-12-20'};
+  for(const day of ['2026-12-07','2026-12-13','2026-12-14','2026-12-20']){
+   c.state.data.matches=[];assert.equal(c.weeklyActiveTournament({people:[row]},day).people.length,1);
+  }
+  assert.equal(c.weeklyActiveTournament({people:[row]},'2026-12-21'),null);
+  c.state.data.matches=[m({circuit,date:'2026-12-14'})];assert.equal(c.weeklyActiveTournament({people:[row]},'2026-12-14'),null);
+  c.state.data.matches.push(m({circuit,event:'GD14',date:'2026-12-17',status:'scheduled',outcomeConfirmed:false}));assert.equal(c.weeklyActiveTournament({people:[row]},'2026-12-15').people.length,1);
+ }
+});

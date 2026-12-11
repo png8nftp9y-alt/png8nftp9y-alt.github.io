@@ -27,15 +27,18 @@ function currentWeekHarness(today='2026-12-09') {
  vm.createContext(c);vm.runInContext(source.slice(source.indexOf('function syncWeeklyAgendaVisibility('),source.indexOf('// STABLE_MATCH_DOM_START')),c);
  return{c,node,select:day=>{c.state.agenda=new RealDate(day+'T12:00:00')},reads:()=>reads,bounds};
 }
-test('weekly toggle is visible only Monday through Sunday of the real current week; leaving closes and clears panel',()=>{
- const h=currentWeekHarness();for(const day of ['2026-12-07','2026-12-09','2026-12-13']){h.select(day);assert.equal(h.c.syncWeeklyAgendaVisibility(),true);assert.equal(h.node('weeklyAgendaToggle').hidden,false)}
- for(const day of ['2026-12-06','2026-12-14']){h.node('weeklyAgendaPanel').hidden=false;h.node('weeklyAgendaToggle')['aria-expanded']='true';h.select(day);h.c.renderWeeklyAgenda();assert.equal(h.node('weeklyAgendaToggle').hidden,true);assert.equal(h.node('weeklyAgendaPanel').hidden,true);assert.equal(h.node('weeklyAgendaToggle')['aria-expanded'],'false');assert.equal(h.node('weeklyAgendaContent').innerHTML,'')}
- assert.equal(h.reads(),0);h.select('2026-12-09');h.c.syncWeeklyAgendaVisibility();assert.equal(h.node('weeklyAgendaToggle').hidden,false);assert.equal(h.node('weeklyAgendaPanel').hidden,true);
-});
-test('weekly tournament interval stays tied to today across selected days, months and years',()=>{
- for(const [today,days,first,last] of [['2026-12-09',['2026-12-07','2026-12-13'],'2026-12-07','2026-12-13'],['2027-01-01',['2026-12-28','2027-01-03'],'2026-12-28','2027-01-03']]){
-  const h=currentWeekHarness(today);for(const d of days){h.select(d);h.c.renderWeeklyAgenda();assert.equal(h.node('weeklyAgendaTitle').textContent,`Tornei · ${first}–${last}`);assert.deepEqual(h.bounds.at(-1),[first,last])}
+test('ongoing toggle stays available across agenda days, months and years',()=>{
+ const h=currentWeekHarness();for(const day of ['2026-12-06','2026-12-09','2026-12-14','2027-01-03']){
+  h.select(day);h.node('weeklyAgendaPanel').hidden=false;h.node('weeklyAgendaToggle')['aria-expanded']='true';
+  assert.equal(h.c.syncWeeklyAgendaVisibility(),true);assert.equal(h.node('weeklyAgendaToggle').hidden,false);assert.equal(h.node('weeklyAgendaPanel').hidden,false);assert.equal(h.node('weeklyAgendaToggle')['aria-expanded'],'true');
  }
- assert.match(source,/if \(syncWeeklyAgendaVisibility\(\) && !\$\("weeklyAgendaPanel"\)\.hidden\) renderWeeklyAgenda\(\)/);
- const css=readFileSync(new URL('../../v3.css',import.meta.url),'utf8');assert.match(css,/\.weeklyAgendaToggle\[hidden\]\{display:none\}/);
+});
+test('ongoing list uses today for participation and manual events, never the selected week',()=>{
+ for(const today of ['2026-12-09','2027-01-01']){
+  const h=currentWeekHarness(today);const dates=[];h.c.calendarEventType=()=> 'Raduno';h.c.groups=()=>[{name:'Two weeks',players:['Player']},{name:'Manual',manualEvent:true,players:['Player']}];
+  h.c.weeklyActiveTournament=(t,date)=>{dates.push(date);return t};
+  for(const selected of ['2026-11-01','2026-12-09','2027-02-01']){
+   h.select(selected);h.c.renderWeeklyAgenda();assert.equal(h.node('weeklyAgendaTitle').textContent,'Tornei in corso');assert.deepEqual(h.bounds.at(-1),[today,today]);assert.ok(dates.every(date=>date===today));assert.match(h.node('weeklyAgendaContent').innerHTML,/Two weeks/);
+  }
+ }
 });
