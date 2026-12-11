@@ -41,6 +41,7 @@ try {
     if(route.startsWith('opponent'))await page.locator('#opponentTournamentHistory .unifiedMatchRow').waitFor();
     if(route==='player/fixture')await page.locator('.tournamentToggle[aria-expanded="false"]').evaluateAll(es=>es.forEach(e=>e.click()));
     if(route==='tournament')await page.locator('.tournamentPlayerToggle[aria-expanded="false"]').evaluateAll(es=>es.forEach(e=>e.click()));
+    if(route==='tournament')assert.equal(await page.locator('#profileContent .participantDesignation').count(),0);
     if(route==='player/fixture'){
      assert.equal(await page.locator('#profileContent .unifiedMatchRow .teRanking').count(),2);
      assert.equal(await page.locator('#profileContent .participantDesignation').count(),0);

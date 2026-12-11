@@ -1,3 +1,4 @@
+import {referenceComparableRows} from '../lib/opponent-entry-reference-comparison.mjs';
 import {profileReference,profileSourceText} from '../lib/opponent-profile-r2-format.mjs';
 import {publishOpponentProfileChanges} from '../lib/opponent-profile-r2-publish.mjs';
 import {privateR2Client} from '../lib/private-r2-client.mjs';
@@ -54,7 +55,9 @@ if(process.argv.includes('--prepare')){
 }
 const remoteState=await readOpponentEntryStateFile('tmp/opponent-entry-remote.json');
 const scope=remoteState.scopeBuckets&&new Set(remoteState.scopeBuckets.map(r=>bucketKey(r.circuit,r.bucket)));
-const remote=remoteState.rows||[],sql=['PRAGMA foreign_keys=ON;'],now=new Date().toISOString();
+const comparison=referenceComparableRows(remoteState.rows||[],rows);
+console.log('OPPONENT_ENTRY_REFERENCE_COMPARISON='+JSON.stringify(comparison.metrics));
+const remote=comparison.rows,sql=['PRAGMA foreign_keys=ON;'],now=new Date().toISOString();
 const aliases=retainedNativeNameAliases(remote,rows,{sourceComplete:complete});
 const current=remote.map(r=>({circuit:r.circuit,sourcePlayerId:r.source_player_id,normalizedName:r.normalized_name,displayName:r.display_name,payload:r.payload}));
 const incoming=rows.filter(r=>!scope||scope.has(bucketKey(r.circuit,entryBucket(r.sourcePlayerId)))).map(r=>({circuit:r.circuit,sourcePlayerId:r.sourcePlayerId,normalizedName:r.normalizedName,displayName:r.displayName,payload:JSON.stringify({circuit:r.circuit,sourcePlayerId:r.sourcePlayerId,normalizedName:r.normalizedName,displayName:r.displayName,tournaments:r.tournaments})}));
@@ -65,7 +68,7 @@ const inserted=plan.inserts.length,changed=plan.updates.length,deleted=plan.dele
 console.log(JSON.stringify({status:'opponent_entry_delta_checked',remoteProfiles:remote.length,desiredProfiles:rows.length,retainedLegacyAliases:aliases.length,fitp:rows.filter(r=>r.circuit==='fitp').length,itf:rows.filter(r=>r.circuit==='itf').length,inserted,changed,deleted,delta,riskyDelta:deleted,maxDelta:Number.isFinite(maxDelta)?maxDelta:null}));
 if(process.env.OPPONENT_PROFILE_R2_WRITE==='1'){
  const changedRows=[...plan.inserts,...plan.updates.map(u=>u.after)].map(row=>({circuit:row.circuit,source_player_id:row.sourcePlayerId,normalized_name:row.normalizedName,display_name:row.displayName,payload:row.payload,updated_at:now}));
- const proof=await publishOpponentProfileChanges(changedRows,{archive:privateR2Client()});
+ const proof=await publishOpponentProfileChanges(changedRows,{archive:privateR2Client(),onProgress:progress=>console.log('OPPONENT_PROFILE_R2_PROGRESS='+JSON.stringify(progress))});
  console.log('OPPONENT_PROFILE_R2_PUBLISH='+JSON.stringify(proof));
 }
 const compactMode=remoteState.profileStorageMode==='r2-reference-v1';

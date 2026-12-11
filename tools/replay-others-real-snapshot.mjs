@@ -21,5 +21,15 @@ const DB=readOnlyReplayDb(async(sql,params)=>{
  if(result.success===false)throw Error(clean(result.error));return result;
 },{limit:2,log:row=>console.log(JSON.stringify(row))});
 const start=Date.now();let result;try{const response=await worker.fetch(new Request('https://local.invalid/app/api/app-snapshot',{headers:{'Cf-Access-Authenticated-User-Email':email,'X-CourtWatch-Group':replayGroup}}),{DB,ARCHIVE:readOnlyReplayArchive()},{});const body=await response.json();if(DB.failure)throw DB.failure;if(response.status===200&&(body.group!==replayGroup||!Array.isArray(body.players)||!Array.isArray(body.tournaments)||!Array.isArray(body.matches)))throw Error('snapshot_contract_incomplete');if(response.status===200&&process.env.COURTWATCH_AUDIT_EUROPE==='1')body.europeDrawEvidence=await readObservedEuropeEvidence(DB,body.players);if(response.status===200)await fs.writeFile(snapshotPath,JSON.stringify(body));result={status:response.status,ms:Date.now()-start,queries:DB.queries,players:body.players?.length,tournaments:body.tournaments?.length,matches:body.matches?.length,error:body.error||''};}catch(e){result={status:'diagnostic_failed',ms:Date.now()-start,queries:DB.queries,error:clean(e.message)}}
+if(result.status===200){
+ const snapshot=JSON.parse(await fs.readFile(snapshotPath,'utf8'));
+ for(const player of snapshot.players.filter(p=>/\bsesti\b/i.test(p.name||''))){
+  const groups=new Map();
+  for(const match of snapshot.matches.filter(m=>m.playerId===player.id&&m.circuit==='tennis-europe')){
+   const key=match.competitionId||match.tournamentName,rows=groups.get(key)||[];rows.push(match);groups.set(key,rows);
+  }
+  for(const [competitionId,matches] of groups)console.log('SESTI_RANKING_EVIDENCE='+JSON.stringify({group:replayGroup,competitionId,tournament:matches[0].tournamentName,events:[...new Set(matches.map(m=>m.event||m.draw))],matches:matches.length,ownRankings:matches.filter(m=>Number(m.playerTeRanking)>0).length,partnerRankings:matches.flatMap(m=>m.partnerTeRankings||[]).filter(r=>Number(r)>0).length,opponentRankings:matches.flatMap(m=>m.opponentTeRankings||[]).filter(r=>Number(r)>0).length,dates:[...new Set(matches.flatMap(m=>[m.playerTeRankingDate,...(m.partnerTeRankingDates||[]),...(m.opponentTeRankingDates||[])]).filter(Boolean))]}));
+ }
+}
 console.log('OTHERS_READ_ONLY_RESULT='+JSON.stringify(result));
 if(result.status!==200)process.exitCode=1;

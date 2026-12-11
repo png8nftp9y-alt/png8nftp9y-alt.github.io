@@ -48,7 +48,8 @@ for(const scenario of [
   playerRankingCache:new Map([['player-test',{label:scenario.rank}]]),futureTournamentEuropeRanking:(_player,data)=>data.label};
  const rendered=vm.runInNewContext(headingExpression,ctx);
  const designation=rendered.indexOf('[DESIGNATION:WC]'),nationality=rendered.indexOf('[NATIONALITY:UKR]'),ranking=rendered.indexOf(scenario.rank,nationality);
- assert.ok(designation>=0&&nationality>designation&&ranking>nationality,'tournament heading order: '+JSON.stringify(scenario));
+ assert.ok(nationality>=0&&ranking>nationality,'tournament ranking order: '+JSON.stringify(scenario));
+ assert.ok(scenario.source==='tennis-europe'?designation<0:designation>=0,'tournament labels: '+JSON.stringify(scenario));
 }
 assert.ok(hasSource('${esc(person.name)}${showDesignation?participantDesignationHtml(designation||person.designation):""}${nationalityHtml(nationality)}${teRankHtml(ranking)}'), 'participant labels must place designation before nationality and ranking after nationality');
 assert.ok(hasSource('function tournamentSurfaceLabel(') && hasSource('[place,courtConditions].filter(Boolean).join'), 'agenda and player tournament headers must expose court conditions');

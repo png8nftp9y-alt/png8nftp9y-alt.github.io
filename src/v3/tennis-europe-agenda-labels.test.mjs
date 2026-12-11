@@ -69,13 +69,13 @@ test('historical label archive never overrides newer live matches and corrupt ev
  const bad=await historicalFixture();bad.files.set(bad.key,Buffer.from('corrupt'));await assert.rejects(hydrateAgendaDesignationArchive(bad),/object_corrupt/);assert.equal(bad.historical.matches[0].players[0].seed,99);
 });
 
-test('tournament restores opponent-only rows and prior ranking while personal rows hide only labels',()=>{
+test('tournament keeps opponent-only layout and rankings without designation badges',()=>{
  const c=ui();Object.assign(c,{matchMeta:m=>({op:m.opponent}),matchResultText:()=>'',fullMatchRoundLabel:m=>m.round,matchAnalysisButton:()=>'',displayDate:d=>d});
  const m={id:'fixture',playerId:'sesti',playerName:'Sesti',playerSeed:4,playerEntryType:'Q',playerTeRanking:100,opponent:'Opponent',opponentSeeds:[2],opponentEntryTypes:['WC'],opponentTeRankings:[200],round:'Round of 16',date:'2026-10-10'};
- const tournament=c.matchHistoryRowHtml(m,[],true),profile=c.matchHistoryRowHtml(m,[]);
- assert(!tournament.includes('Sesti'));assert.match(tournament,/>WC</);assert.match(tournament,/<rank>200<\/rank>/);
+ const tournament=c.matchHistoryRowHtml(m,[]),profile=c.matchHistoryRowHtml(m,[]);
+ assert(!tournament.includes('Sesti'));assert(!tournament.includes('participantDesignation'));assert.match(tournament,/<rank>200<\/rank>/);
  assert(!profile.includes('participantDesignation'));assert.match(profile,/<rank>200<\/rank>/);
- assert(source.includes('const matchRows = matchHistorySectionsHtml(rows, true)'));
+ assert(source.includes('const matchRows = matchHistorySectionsHtml(rows)'));
  assert(source.includes('if (futureEurope) loadFutureTournamentEuropeRankings'));
 });
 test('native nested OOP participants reach Agenda after serialization, without losing either label or a ranking',()=>{

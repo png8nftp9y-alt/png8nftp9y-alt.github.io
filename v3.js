@@ -1946,6 +1946,35 @@ function mergeAgenda(agenda, matches) {
       (!m.partner || !other.partner || token(m.partner) === token(other.partner)));
   });
 }
+function retainedMatchRankingFields(previous, current) {
+  const norm = name => String(name || "").normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+  const names = (m, role) => role === "player" ? [m.sourcePlayerName || m.playerName] : role === "partner" ? String(m.partner || "").split(/\s*\/\s*/).filter(Boolean) : m.opponentOptions || String(m.opponent || "").split(/\s*\/\s*/).filter(Boolean);
+  const old = [];
+  for (const role of ["player", "partner", "opponent"]) names(previous, role).forEach((name, index) => old.push({role,index,name:norm(name),id:String(role === "player" ? previous.playerTeProfileId || "" : previous[role+"SourceIds"]?.[index] || previous[role+"TeProfileIds"]?.[index] || "").toLowerCase()}));
+  const out = {};
+  for (const role of ["player", "partner", "opponent"]) {
+    const people = role === "player" ? [current.sourcePlayerName || current.playerName || previous.sourcePlayerName || previous.playerName] : names({...previous,...current}, role);
+    for (const suffix of ["TeRanking", "TeRankingDate", "TeProfileId", "TeRankingCategory"]) {
+      const target = role + suffix + (role === "player" ? "" : "s");
+      if (!(target in current) && !(target in previous)) continue;
+      const values = people.map((name,index) => {
+        const id = String(role === "player" ? current.playerTeProfileId || "" : current[role+"SourceIds"]?.[index] || current[role+"TeProfileIds"]?.[index] || "").toLowerCase();
+        const identified = id ? old.filter(p => p.id === id) : [];
+        const candidates = identified.length ? identified : old.filter(p => p.name === norm(name) && (!id || !p.id || p.id === id));
+        const candidate = candidates.length === 1 ? candidates[0] : null;
+        const value = role === "player" ? current[target] : current[target]?.[index];
+        const rank = role === "player" ? current.playerTeRanking : current[role+"TeRankings"]?.[index];
+        const retained = field => candidate ? (candidate.role === "player" ? previous["player"+field] : previous[candidate.role+field+"s"]?.[candidate.index]) : null;
+        if (Number(rank)>0 && value !== undefined && value !== null && value !== "") return value;
+        if (Number(rank)>0 && Number(rank)!==Number(retained("TeRanking")) && suffix==="TeRankingDate") return "";
+        if (Number(retained("TeRanking"))>0) return retained(suffix);
+        return value ?? null;
+      });
+      out[target] = role === "player" ? values[0] : values;
+    }
+  }
+  return out;
+}
 function mergeKnownMatches(...sources) {
   const matches = new Map();
   for (const rows of sources) for (const match of rows || []) {
@@ -1955,7 +1984,7 @@ function mergeKnownMatches(...sources) {
     const update = Object.fromEntries(Object.entries(match).filter(([, value]) =>
       value !== undefined && value !== null && value !== "" &&
       (!Array.isArray(value) || value.length > 0)));
-    const merged = { ...previous, ...update };
+    const merged = { ...previous, ...update, ...retainedMatchRankingFields(previous, match) };
     // The API explicitly checked the participants: no winning team exists yet.
     // Clear an obsolete cached loss without treating partial responses as resets.
     if (match.outcomeConfirmed === false) {
@@ -4037,7 +4066,17 @@ function mergeOpponentHistory(previous, next) {
     for (const match of [...(known?.matches || []), ...(tournament.matches || [])]) {
       const matchKey = match.matchId || match.id || [match.date, match.event, match.round, JSON.stringify(match.opponents || [])].join("|");
       const update = Object.fromEntries(Object.entries(match).filter(([, value]) => value !== "" && value !== null && value !== undefined && (!Array.isArray(value) || value.length)));
-      const merged = {...matches.get(matchKey), ...update};
+      const prior = matches.get(matchKey), merged = {...prior, ...update};
+      // A partial refresh cannot discard a known historical participant rank.
+      for (const role of ["partners", "opponents"]) if (Array.isArray(match[role])) {
+        const norm = value => String(value || "").normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+        merged[role] = match[role].map(person => {
+          const known = (prior?.[role] || []).filter(p => person.profileId && p.profileId ? String(p.profileId).toLowerCase() === String(person.profileId).toLowerCase() : norm(p.name) === norm(person.name));
+          if (known.length !== 1 || person.ranking) return person;
+          const old = known[0];
+          return old.ranking ? {...person,ranking:old.ranking,rankingDate:old.rankingDate,rankingCategory:old.rankingCategory} : person;
+        });
+      }
       if (match.outcomeConfirmed === false) {delete merged.won; delete merged.advances;}
       matches.set(matchKey, merged);
     }
@@ -4887,8 +4926,8 @@ function renderTournament(key) {
               ? playerRecord?.ranking
               : source === "itf" ? rows.find(row=>row.playerItfRanking)?.playerItfRanking||playerRecord?.itfJuniorRanking : "";
       const europeCategories = futureTournamentEuropeCategories(group.entry, rows, t);
-      const matchRows = matchHistorySectionsHtml(rows, true);
-      const playerHeading = `<button class="inlinePlayerLink" data-open-player="${esc(group.playerId)}">${esc(readablePerson(group.playerName))}${participantDesignationHtml(participantDesignation(rows.find(row => participantDesignation(row, "player")), "player"))}${nationalityHtml(playerNationality)}${futureEurope ? `<span class="teRanking" data-future-europe-ranking="${esc(group.playerId)}" data-future-europe-categories="${esc(europeCategories.join(","))}">${playerRankingCache.has(String(group.playerId)) ? esc(" · " + futureTournamentEuropeRanking(playerRecord, playerRankingCache.get(String(group.playerId)), europeCategories)) : ""}</span>` : ""}${!futureEurope && playerRanking ? (["tennis-europe", "itf"].includes(source) ? teRankHtml(playerRanking) : ` <span class="playerRanking">· classifica ${esc(readableText(playerRanking))}</span>`) : ""}</button>`;
+      const matchRows = matchHistorySectionsHtml(rows);
+      const playerHeading = `<button class="inlinePlayerLink" data-open-player="${esc(group.playerId)}">${esc(readablePerson(group.playerName))}${source === "tennis-europe" ? "" : participantDesignationHtml(participantDesignation(rows.find(row => participantDesignation(row, "player")), "player"))}${nationalityHtml(playerNationality)}${futureEurope ? `<span class="teRanking" data-future-europe-ranking="${esc(group.playerId)}" data-future-europe-categories="${esc(europeCategories.join(","))}">${playerRankingCache.has(String(group.playerId)) ? esc(" · " + futureTournamentEuropeRanking(playerRecord, playerRankingCache.get(String(group.playerId)), europeCategories)) : ""}</span>` : ""}${!futureEurope && playerRanking ? (["tennis-europe", "itf"].includes(source) ? teRankHtml(playerRanking) : ` <span class="playerRanking">· classifica ${esc(readableText(playerRanking))}</span>`) : ""}</button>`;
       return `<section class="tournamentPlayer" data-tournament-player="${esc(playerKey)}"><div class="playerSectionHead${multiPlayer ? " expandableTournamentPlayer" : ""}">${playerHeading}<span>${liveLabel ? `<b class="acceptanceLiveLabel">${itfAcceptanceUrl ? `<a class="acceptanceListTextLink" href="${esc(itfAcceptanceUrl)}" target="_blank" rel="noopener">Acceptance list</a>` : "Acceptance list"}: ${esc(liveLabel)}</b>` : rows.length ? `${rows.length} ${rows.length === 1 ? "partita" : "partite"}` : t.manualEvent ? "" : "Iscritto"}${!t.manualEvent && source === "fitp" ? ` · ${fitpTournamentSubscriptionHtml({...group.entry, circuit:source})}` : ""}</span>${multiPlayer && rows.length ? '<button class="tournamentToggle tournamentPlayerToggle" type="button" aria-expanded="' + String(open) + '" aria-label="' + (open ? "Nascondi partite" : "Mostra partite") + '">⌄</button>' : ""}</div><div class="tournamentPlayerMatches"${open ? "" : " hidden"}>${matchRows}</div></section>`;
     })
     .join("");

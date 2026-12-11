@@ -40,7 +40,9 @@ export function mergeTennisEuropeProjection(previous,current){
   const prior=candidates[0],source=(current.players||[]).filter(p=>id?String(p.id).toLowerCase()===id:personKey(p.name)===nameKey),verified=source.length===1&&source[0].designationEvidence?.sourcePolicy==='oop_only';
   for(const suffix of ['Seed','EntryType','Designation','TeRanking','TeRankingDate','TeProfileId','TeRankingCategory']){
    const value=field(current,role,suffix,index),retained=field(previous,prior.role,suffix,prior.index),isLabel=['Seed','EntryType','Designation'].includes(suffix);
-   const chosen=value!==undefined&&value!==null&&value!==''?value:isLabel&&verified?value:retained;
+   const currentRank=field(current,role,'TeRanking',index),priorRank=field(previous,prior.role,'TeRanking',prior.index);
+   const changedRankWithoutDate=suffix==='TeRankingDate'&&Number(currentRank)>0&&Number(currentRank)!==Number(priorRank)&&!value;
+   const chosen=changedRankWithoutDate?'':!isLabel&&!(Number(currentRank)>0)&&Number(priorRank)>0?retained:value!==undefined&&value!==null&&value!==''?value:isLabel&&verified?value:retained;
    if(chosen===undefined)continue;
    if(role==='player')merged['player'+suffix]=chosen;
    else{const key=role+suffix+'s';merged[key]=[...(merged[key]||[])];merged[key][index]=chosen;}
