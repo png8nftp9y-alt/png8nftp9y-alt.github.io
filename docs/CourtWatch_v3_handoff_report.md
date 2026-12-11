@@ -12343,3 +12343,10 @@ The D1 opponent-state exporter no longer hydrates every R2 reference before comp
 
 Validation: targeted frontend/history/identity tests, D1 exporter/bucket tests, real generator/reference replay and R2 reader/publication tests passed. A 12,000-reference fixture requires zero R2 reads and zero profile writes for identical source contents; the actual seed generator also replays raw references with no private R2 credentials and emits no profile mutations. Analysis UI, JavaScript syntax, diff checks and Chromium mobile checks passed for Main and Others across nine viewports and seven routes, including ranking visibility and no tournament badges. Production Sesti history coverage and the end-to-end D1 duration remain to be verified after publication; the already-running old job cannot adopt this code.
 
+
+
+## 2026-12-11 — Correct opponent export benchmark schema
+
+Worker and D1/API source checks failed because the SQLite benchmark fixture lacked updated_at after the export query began selecting it. The fixture now creates and populates that column, and both query paths select the same fields. The 120000-row equality, indexed-plan and read-budget assertions remain intact. The D1 workflow comment also triggers a fresh verification run.
+
+Validation: corrected benchmark passed locally with 2005000 keyset VM steps versus 5460000 OFFSET steps. Production migration 0022 already defines updated_at. CI results remain to be verified.

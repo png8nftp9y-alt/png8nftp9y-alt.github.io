@@ -291,3 +291,5 @@ jobs:
           API_BASE: ${{ steps.deploy.outputs.api_url }}
         working-directory: .
         run: node src/v3/verify-cloudflare-api-parity.mjs
+
+# Export benchmark fixture includes updated_at, matching the production schema (2026-12-11).
