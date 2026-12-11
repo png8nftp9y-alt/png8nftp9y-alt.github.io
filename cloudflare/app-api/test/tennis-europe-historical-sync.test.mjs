@@ -122,3 +122,19 @@ test('an invalid or failed read cannot select a destructive fallback import',asy
  await assert.rejects(planDelta(units,new Map(),async()=>{throw Error('D1 unavailable')}),/D1 unavailable/);
  await assert.rejects(planDelta(units,new Map(),async()=>[{key:'unexpected'}]),/INVALID_PROBE/);
 });
+
+test('historical label repair reaches relational participants and preserves retained ranking snapshots',async t=>{
+ const f=await fixture(t,{TE_SYNC_HISTORICAL:'1'},1,h=>{h.matches[17].players[0].seed=4;h.matches[17].players[0].entryType='Q';h.matches[17].players[1].seed=2;h.matches[17].players[1].entryType='WC';});
+ const db=new DatabaseSync(':memory:');t.after(()=>db.close());db.exec(schema);
+ db.exec("CREATE TABLE tennis_europe_match_ranking_snapshots(match_id,ranking);INSERT INTO tennis_europe_match_ranking_snapshots VALUES('match:17',123);");
+ applyFiles(db,f.files);
+ const people=db.prepare("SELECT payload FROM match_participants WHERE match_id='match:17' ORDER BY participant_key").all().map(row=>JSON.parse(row.payload));
+ assert.deepEqual(people.map(p=>[p.seed,p.entryType]),[[4,'Q'],[2,'WC']]);
+ assert.equal(db.prepare("SELECT ranking FROM tennis_europe_match_ranking_snapshots WHERE match_id='match:17'").get().ranking,123);
+});
+test('production prepares archive annotations before both relational and app projections; ordinary live runs remain incremental',async()=>{
+ const workflow=await fs.readFile(new URL('../../../.github/workflows/courtwatch-tennis-europe-agenda.yml',import.meta.url),'utf8');
+ const prepare=workflow.indexOf('node scripts/prepare-tennis-europe-designation-projection.mjs'),relational=workflow.indexOf('node scripts/generate-tennis-europe-oop-seed.mjs'),app=workflow.indexOf('node scripts/generate-tennis-europe-app-candidates.mjs');
+ assert(prepare>0&&prepare<relational&&relational<app);
+ assert(workflow.includes("TE_INCREMENTAL: '1'"));assert(workflow.includes("github.event_name == 'push' ||"));
+});

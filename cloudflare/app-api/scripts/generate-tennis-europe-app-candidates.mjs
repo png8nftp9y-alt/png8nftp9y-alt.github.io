@@ -12,7 +12,7 @@ const [historical,live,registry,manual]=await Promise.all([read('../../dist/v3/t
 // Historical OOP-only captures are separate from the old match archive. Restore
 // labels for monitored matches from immutable, hash-verified captures; a compact
 // derived cache avoids redownloading original HTML on subsequent agenda runs.
-if(process.env.R2_ACCOUNT_ID&&process.env.R2_BUCKET){
+if(!historical.designationProjection&&process.env.R2_ACCOUNT_ID&&process.env.R2_BUCKET){
  const temp=await fs.mkdtemp(path.join(os.tmpdir(),'te-agenda-labels-'));
  const aws=args=>execFileSync('aws',['--endpoint-url',`https://${process.env.R2_ACCOUNT_ID}.r2.cloudflarestorage.com`,...args],{stdio:['ignore','pipe','pipe'],timeout:120000});
  let sequence=0;

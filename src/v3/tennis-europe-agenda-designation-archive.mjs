@@ -23,5 +23,7 @@ export async function hydrateAgendaDesignationArchive({historical,live,registry,
   const body=Buffer.from(JSON.stringify({signature,sha256:hash(JSON.stringify(compact)),data:compact}));await write(cacheKey,body);const verified=await read(cacheKey);if(!verified||hash(verified)!==hash(body))throw Error('historical_designation_cache_readback_mismatch');
  }
  for(const snapshot of compact)applyLiveDesignations(matches.filter(m=>m.competitionId.toUpperCase()===snapshot.competitionId).map(m=>({...m,date:iso(m.date)})),snapshot);
- return {tournaments:ids.length,matches:matches.length,sourcePolicy:'oop_only',cacheKey};
+ const matched=matches.filter(m=>(m.players||[]).some(p=>p.designationEvidence?.sourcePolicy==='oop_only'));
+ const people=matched.flatMap(m=>m.players||[]);
+ return {tournaments:ids.length,matches:matches.length,matchedMatches:matched.length,unmatchedMatches:matches.length-matched.length,seededParticipants:people.filter(p=>p.seed).length,Q:people.filter(p=>p.entryType==='Q').length,LL:people.filter(p=>p.entryType==='LL').length,WC:people.filter(p=>p.entryType==='WC').length,sourcePolicy:'oop_only',cacheKey};
 }

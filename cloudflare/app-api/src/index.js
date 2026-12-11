@@ -1,3 +1,4 @@
+import {mergeTennisEuropeProjection} from '../lib/tennis-europe-participant-labels.mjs';
 import {readOpponentProfilePayload} from '../lib/opponent-profile-r2-reader.mjs';
 import {itfAcceptanceListResponse,loadItfAcceptanceAvailability,decorateItfAcceptanceAvailability,withItfAcceptanceAvailability} from '../lib/itf-acceptance-list.mjs';
 import {officialItfDrawUrl} from '../lib/itf-official-draw-url.mjs';
@@ -353,7 +354,7 @@ async function protectedApp(request,env,path,url,timing=playerLoadTiming()){
       for(const t of history.tournaments){const key=`${t.playerId}|${t.circuit}|${t.competitionId}`;tournamentMap.set(key,mergePersonalHistoryTournament(t,tournamentMap.get(key)));}
       tournaments.splice(0,tournaments.length,...tournamentMap.values());
       const matchMap=new Map(matches.map(m=>[`${m.playerId}|${m.matchId||m.id}`,m]));
-      for(const m of history.matches)matchMap.set(`${m.playerId}|${m.matchId||m.id}`,{...matchMap.get(`${m.playerId}|${m.matchId||m.id}`),...m});
+      for(const m of history.matches)matchMap.set(`${m.playerId}|${m.matchId||m.id}`,mergeTennisEuropeProjection(matchMap.get(`${m.playerId}|${m.matchId||m.id}`),m));
       matches.splice(0,matches.length,...matchMap.values());
     }
     const rankingProfiles=timing.measure('profile_links',()=>resolveCircuitProfiles(env.DB,players,scopedData[6]));

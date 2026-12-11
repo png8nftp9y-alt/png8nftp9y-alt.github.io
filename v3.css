@@ -730,3 +730,6 @@ button,a,[role="link"],summary{touch-action:manipulation}
 
 /* Current-week summary control must disappear outside the current week. */
 .weeklyAgendaToggle[hidden]{display:none}
+/* Keep every participant ranking visible, including long doubles names. */
+.unifiedMatchOpponent,.unifiedMatchOpponent>span:last-child{min-width:0;white-space:normal!important;overflow:visible!important;text-overflow:clip;overflow-wrap:anywhere}
+.unifiedMatchRow .inlinePlayerLink,.unifiedMatchRow .opponentName{min-width:0;max-width:100%;white-space:normal!important;overflow-wrap:anywhere}

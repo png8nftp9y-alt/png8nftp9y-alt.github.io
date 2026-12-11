@@ -681,7 +681,13 @@ const peopleHtml = (names, nationalities = [], rankings = []) =>
 function agendaParticipantLabels(m, role, index = 0, name = "") {
   const plural = role === "player" ? "" : "s",
     value = field => role === "player" ? m[role + field] : m[role + field + plural]?.[index];
-  const values = [value("Seed"), value("SeedNumber"), value("EntryType"), value("Designation"), role === "player" ? participantDesignation(m, "player") : "", inlineParticipant(name).designation];
+  const normalizeName = text => inlineParticipant(text).name.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+  const sourcePeople = role === "possibleOpponent" ? m.possibleOpponentPlayers || [] : m.players || [];
+  const sourceId = role === "player" ? m.playerTeProfileId : m[role + "SourceIds"]?.[index] || m[role + "TeProfileIds"]?.[index];
+  const identified = sourceId ? sourcePeople.filter(p => String(p.id).toLowerCase() === String(sourceId).toLowerCase()) : [];
+  const candidates = identified.length ? identified : sourcePeople.filter(p => normalizeName(p.name) === normalizeName(role === "player" ? m.sourcePlayerName || name : name));
+  const sourcePerson = candidates.length === 1 ? candidates[0] : {};
+  const values = [value("Seed"), value("SeedNumber"), value("EntryType"), value("Designation"), sourcePerson.seed, sourcePerson.entryType, sourcePerson.designation, role === "player" ? participantDesignation(m, "player") : "", inlineParticipant(name).designation];
   const markers = [...new Set(values.flatMap(value => String(value ?? "").replace(/[\[\]()]/g, "").split(/[,;\s]+/).map(normalizedDesignation).filter(Boolean)))];
   return markers.sort((a,b) => Number(!/^\d+$/.test(a)) - Number(!/^\d+$/.test(b))).map(participantDesignationHtml).join("");
 }
@@ -1582,7 +1588,7 @@ function participantLinkHtml(m, role, name, index, content, courtWatchClass = ""
     ? `<button class="inlinePlayerLink ${courtWatchClass}" data-open-player="${esc(monitored.id)}">${content}</button>`
     : `<button class="inlinePlayerLink opponentPlayerLink${role === "partner" ? " doublesPartnerLink" : ""}" data-open-current-opponent="${esc(profileIds[index] || (role === "partner" ? m.partnerSourceIds?.[index] : m.opponentSourceIds?.[index]) || "")}" data-opponent-name="${esc(readablePerson(name))}" data-opponent-event="${esc(m.event || m.draw || "")}">${content}</button>`;
 }
-function partnerHtml(m) {
+function partnerHtml(m, tournament = false) {
   const names = String(m.partner || "")
       .split(/\s*\/\s*/)
       .map(readablePerson)
@@ -1597,7 +1603,7 @@ function partnerHtml(m) {
         "partner",
         name,
         index,
-        playerLabelHtml(name, nationalities[index] || "", rankings[index], designations[index]),
+        playerLabelHtml(name, nationalities[index] || "", rankings[index], designations[index], tournament || circuit(m) !== "tennis-europe"),
       ),
     )
     .join('<span class="teamSeparator">/</span>');
@@ -1619,11 +1625,12 @@ function opponentHtml(m, x, agenda = false) {
     designations = m.opponentDesignations || m.opponentEntryTypes || m.opponentSeeds || [],
     people = names
       .map((name, index) => {
-        const content = agenda && circuit(m) === "tennis-europe" ? agendaPersonHtml(m, "opponent", index, name, nationalities[index] || "") : playerLabelHtml(
+        const content = agenda === true && circuit(m) === "tennis-europe" ? agendaPersonHtml(m, "opponent", index, name, nationalities[index] || "") : playerLabelHtml(
           name,
           nationalities[index] || "",
           rankings[index],
           designations[index],
+          agenda === "tournament" || circuit(m) !== "tennis-europe",
         );
         return participantLinkHtml(
           m,
@@ -1673,9 +1680,9 @@ function monitoredNationality(playerId, fallback = "") {
     player?.nationality || player?.country || player?.countryCode || fallback
   );
 }
-function playerLabelHtml(player, nationality, ranking, designation = "") {
+function playerLabelHtml(player, nationality, ranking, designation = "", showDesignation = false) {
   const person = inlineParticipant(player);
-  return `${esc(person.name)}${nationalityHtml(nationality)}${teRankHtml(ranking)}`;
+  return `${esc(person.name)}${showDesignation ? participantDesignationHtml(designation || person.designation) : ""}${nationalityHtml(nationality)}${teRankHtml(ranking)}`;
 }
 function playerTeamHtml(m) {
   const source = circuit(m),
@@ -4339,7 +4346,7 @@ function matchHistoryRowHtml(m, contextMatches = [], tournamentLabels = false) {
     result = matchResultText(m),
     outcome = m.advances === true ? "win" : m.advances === false ? "loss" : "",
     round = fullMatchRoundLabel(m, contextMatches);
-  return `<div class="opponentHistoryMatch unifiedMatchRow matchWithAnalysis" data-stable-match="${esc(m.id || [m.playerId,m.competitionId || m.tournamentName,m.date,m.event,m.round,m.opponent].join("|"))}">${matchAnalysisButton(m)}<span class="opponentHistoryRound unifiedMatchMeta"><time>${esc(displayDate(m.date) || "data da pubblicare")}</time><span class="matchRoundFull">${esc(round)}</span></span><span class="opponentHistoryOpponent unifiedMatchOpponent"><span>${tournamentLabels && circuit(m) === "tennis-europe" ? agendaPlayerTeamHtml(m) + " · " : ""}${opponentHtml(m, x, tournamentLabels)}</span></span><strong class="result ${outcome}">${result ? esc(result) : ""}</strong></div>`;
+  return `<div class="opponentHistoryMatch unifiedMatchRow matchWithAnalysis" data-stable-match="${esc(m.id || [m.playerId,m.competitionId || m.tournamentName,m.date,m.event,m.round,m.opponent].join("|"))}">${matchAnalysisButton(m)}<span class="opponentHistoryRound unifiedMatchMeta"><time>${esc(displayDate(m.date) || "data da pubblicare")}</time><span class="matchRoundFull">${esc(round)}</span></span><span class="opponentHistoryOpponent unifiedMatchOpponent"><span>${opponentHtml(m, x, tournamentLabels ? "tournament" : false)}</span></span><strong class="result ${outcome}">${result ? esc(result) : ""}</strong></div>`;
 }
 function matchHistorySectionsHtml(matches, tournamentLabels = false) {
   matches = mergeAgenda([], matches);
@@ -4349,7 +4356,7 @@ function matchHistorySectionsHtml(matches, tournamentLabels = false) {
     (match) =>
       matchMeta(match).isDouble
         ? match.partner
-          ? tournamentLabels && circuit(match) === "tennis-europe" ? esc(inlineParticipant(match.partner).name) : partnerHtml(match)
+          ? partnerHtml(match, tournamentLabels)
           : "__double__"
         : "",
     (match) => doublesPartnerGroupKey(String(match.partner || '').split(/\s*\/\s*/)),
@@ -4880,8 +4887,8 @@ function renderTournament(key) {
               ? playerRecord?.ranking
               : source === "itf" ? rows.find(row=>row.playerItfRanking)?.playerItfRanking||playerRecord?.itfJuniorRanking : "";
       const europeCategories = futureTournamentEuropeCategories(group.entry, rows, t);
-      const matchRows = matchHistorySectionsHtml(rows, source === "tennis-europe");
-      const playerHeading = source === "tennis-europe" ? `<button class="inlinePlayerLink" data-open-player="${esc(group.playerId)}">${esc(readablePerson(group.playerName))}${nationalityHtml(playerNationality)}</button>` : `<button class="inlinePlayerLink" data-open-player="${esc(group.playerId)}">${esc(readablePerson(group.playerName))}${nationalityHtml(playerNationality)}${futureEurope ? `<span class="teRanking" data-future-europe-ranking="${esc(group.playerId)}" data-future-europe-categories="${esc(europeCategories.join(","))}">${playerRankingCache.has(String(group.playerId)) ? esc(" · " + futureTournamentEuropeRanking(playerRecord, playerRankingCache.get(String(group.playerId)), europeCategories)) : ""}</span>` : ""}${!futureEurope && playerRanking ? (["tennis-europe", "itf"].includes(source) ? teRankHtml(playerRanking) : ` <span class="playerRanking">· classifica ${esc(readableText(playerRanking))}</span>`) : ""}</button>`;
+      const matchRows = matchHistorySectionsHtml(rows, true);
+      const playerHeading = `<button class="inlinePlayerLink" data-open-player="${esc(group.playerId)}">${esc(readablePerson(group.playerName))}${participantDesignationHtml(participantDesignation(rows.find(row => participantDesignation(row, "player")), "player"))}${nationalityHtml(playerNationality)}${futureEurope ? `<span class="teRanking" data-future-europe-ranking="${esc(group.playerId)}" data-future-europe-categories="${esc(europeCategories.join(","))}">${playerRankingCache.has(String(group.playerId)) ? esc(" · " + futureTournamentEuropeRanking(playerRecord, playerRankingCache.get(String(group.playerId)), europeCategories)) : ""}</span>` : ""}${!futureEurope && playerRanking ? (["tennis-europe", "itf"].includes(source) ? teRankHtml(playerRanking) : ` <span class="playerRanking">· classifica ${esc(readableText(playerRanking))}</span>`) : ""}</button>`;
       return `<section class="tournamentPlayer" data-tournament-player="${esc(playerKey)}"><div class="playerSectionHead${multiPlayer ? " expandableTournamentPlayer" : ""}">${playerHeading}<span>${liveLabel ? `<b class="acceptanceLiveLabel">${itfAcceptanceUrl ? `<a class="acceptanceListTextLink" href="${esc(itfAcceptanceUrl)}" target="_blank" rel="noopener">Acceptance list</a>` : "Acceptance list"}: ${esc(liveLabel)}</b>` : rows.length ? `${rows.length} ${rows.length === 1 ? "partita" : "partite"}` : t.manualEvent ? "" : "Iscritto"}${!t.manualEvent && source === "fitp" ? ` · ${fitpTournamentSubscriptionHtml({...group.entry, circuit:source})}` : ""}</span>${multiPlayer && rows.length ? '<button class="tournamentToggle tournamentPlayerToggle" type="button" aria-expanded="' + String(open) + '" aria-label="' + (open ? "Nascondi partite" : "Mostra partite") + '">⌄</button>' : ""}</div><div class="tournamentPlayerMatches"${open ? "" : " hidden"}>${matchRows}</div></section>`;
     })
     .join("");
@@ -4904,7 +4911,7 @@ function renderTournament(key) {
   const remove=$('removeProfilePlayer'),edit=$('editCalendarEventParticipants');
   if(edit)edit.hidden=!t.manualEvent;
   if(t.manualEvent){remove.hidden=false;remove.disabled=false;remove.textContent='Rimuovi evento';remove.title='Rimuovi evento';remove.setAttribute('aria-label','Rimuovi evento');remove.onclick=()=>requestCalendarEventRemoval(t);if(edit)edit.onclick=()=>openCalendarParticipants(t);}
-  if (futureEurope && source !== "tennis-europe") loadFutureTournamentEuropeRankings(key, [...byPlayer.keys()].map(id => (state.data.players || []).find(player => player.id === id)).filter(Boolean));
+  if (futureEurope) loadFutureTournamentEuropeRankings(key, [...byPlayer.keys()].map(id => (state.data.players || []).find(player => player.id === id)).filter(Boolean));
   if (!t.manualEvent && source === "fitp") loadInlineFitpDrawLinks(t);
   if (!t.manualEvent && source === "tennis-europe") loadInternationalTournamentDrawLinks(t);
   bindParticipantNavigation($("profileContent"));

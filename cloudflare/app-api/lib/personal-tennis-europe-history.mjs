@@ -1,3 +1,4 @@
+import {nativeTennisEuropeLabels} from './tennis-europe-participant-labels.mjs';
 import {playerNameKey} from './player-circuit-profiles.mjs';
 import {playerSourceMetadata} from './personal-player-metadata.mjs';
 import {profileEvidence} from './player-profile-evidence.mjs';
@@ -108,7 +109,7 @@ export function historyFromSources(player,circuit,native,aliases,sources){
   // outcome exists only when exactly one team has a confirmed winner.
   const winningTeams=new Set(people.filter(p=>Number(p.is_winner)===1).map(p=>p.team_index));
   const advances=winningTeams.size===1?winningTeams.has(own.team_index):undefined;
-  matches.push({...raw,id:source.match_id,matchId:source.match_id,playerId:player.id,playerName:player.name,circuit,competitionId,tournamentName:tournament.name,location:tournament.location||'',surface:tournament.surface||'',environment:tournament.environment||tournament.indoorOutdoor||'',date:source.played_date,draw:event,event,matchType:double?'doubles':'singles',partner:partners.map(p=>p.display_name).join(' / '),partnerNationalities:partners.map(p=>p.nationality||''),partnerTeProfileIds:partners.map(p=>p.source_player_id||''),opponent:opponents.map(p=>p.display_name).join(' / '),opponentOptions:opponents.map(p=>p.display_name),opponentNationalities:opponents.map(p=>p.nationality||''),opponentTeProfileIds:opponents.map(p=>p.source_player_id||''),teamIndex:own.team_index,scorePerspective:'player',score,result:score,outcomeConfirmed:winningTeams.size===1,won:advances,advances});
+  matches.push({...raw,...(circuit==='tennis-europe'?nativeTennisEuropeLabels(raw,own,partners,opponents):{}),id:source.match_id,matchId:source.match_id,playerId:player.id,playerName:player.name,circuit,competitionId,tournamentName:tournament.name,location:tournament.location||'',surface:tournament.surface||'',environment:tournament.environment||tournament.indoorOutdoor||'',date:source.played_date,draw:event,event,matchType:double?'doubles':'singles',partner:partners.map(p=>p.display_name).join(' / '),partnerNationalities:partners.map(p=>p.nationality||''),partnerTeProfileIds:partners.map(p=>p.source_player_id||''),opponent:opponents.map(p=>p.display_name).join(' / '),opponentOptions:opponents.map(p=>p.display_name),opponentNationalities:opponents.map(p=>p.nationality||''),opponentTeProfileIds:opponents.map(p=>p.source_player_id||''),teamIndex:own.team_index,scorePerspective:'player',score,result:score,outcomeConfirmed:winningTeams.size===1,won:advances,advances});
  }
  return {player:enriched,tournaments:[...tournaments.values()],matches};
 }

@@ -16,6 +16,7 @@ on:
     paths:
       - 'cloudflare/app-api/scripts/generate-tennis-europe-oop-seed.mjs'
       - 'cloudflare/app-api/scripts/generate-tennis-europe-app-candidates.mjs'
+      - 'cloudflare/app-api/scripts/prepare-tennis-europe-designation-projection.mjs'
       - 'src/v3/tennis-europe-agenda-designation-archive.mjs'
       - 'src/v3/tennis-europe-oop-live-designations.mjs'
       - 'src/v3/tennis-europe-agenda-labels.test.mjs'
@@ -91,7 +92,7 @@ jobs:
       # Historical merge considers the full source locally; D1 receives only the delta.
       TE_INCREMENTAL: '1'
       TE_DELTA_FULL_CHECK: ${{ github.event_name == 'workflow_dispatch' && inputs.full_archive && '1' || '0' }}
-      TE_SYNC_HISTORICAL: ${{ ((github.event_name == 'workflow_run' && github.event.workflow_run.name == 'Court Watch Tennis Europe OOP historical merge') || (github.event_name == 'workflow_dispatch' && inputs.full_archive)) && '1' || '0' }}
+      TE_SYNC_HISTORICAL: ${{ (github.event_name == 'push' || (github.event_name == 'workflow_run' && github.event.workflow_run.name == 'Court Watch Tennis Europe OOP historical merge') || (github.event_name == 'workflow_dispatch' && inputs.full_archive)) && '1' || '0' }}
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
       R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
@@ -135,6 +136,7 @@ jobs:
         run: bash scripts/restore-tennis-europe-oop.sh
       - name: Build Tennis Europe relational and agenda seeds
         run: |
+          node scripts/prepare-tennis-europe-designation-projection.mjs
           node scripts/generate-tennis-europe-oop-seed.mjs
           node scripts/generate-tennis-europe-app-candidates.mjs
           node scripts/generate-tennis-europe-import-hash.mjs
@@ -179,6 +181,7 @@ jobs:
         with:
           name: tennis-europe-draw-walkover-audit
           path: |
+            cloudflare/app-api/designation-projection-report.json
             cloudflare/app-api/seed-tennis-europe-oop/draw-walkover-audit.json
             cloudflare/app-api/seed-tennis-europe-oop/delta/import-report.json
             cloudflare/app-api/seed-tennis-europe-oop/receipts/import-report.json

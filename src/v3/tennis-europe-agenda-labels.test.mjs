@@ -60,7 +60,7 @@ async function historicalFixture(){
  const reads=[];return{historical:{tournaments:[tournament],matches},live:{matches:[]},registry:{players:[{name:'Mario Rossi',circuits:['tennis-europe']}]},files,key,reads,read:async key=>{reads.push(key);return files.get(key)||null;},write:async(key,body)=>{files.set(key,body);}};
 }
 test('historical acquired labels reach Agenda with exact draw scopes and compact cache reuse',async()=>{
- const f=await historicalFixture();await hydrateAgendaDesignationArchive(f);
+ const f=await historicalFixture();const report=await hydrateAgendaDesignationArchive(f);assert.equal(report.matchedMatches,3);assert.equal(report.unmatchedMatches,0);
  assert.deepEqual(f.historical.matches.map(m=>[m.players[0].seed,m.players[0].entryType]),[[3,''],[null,'Q'],[2,'']]);
  assert.equal(f.reads.filter(k=>k===f.key).length,1);await hydrateAgendaDesignationArchive(f);assert.equal(f.reads.filter(k=>k===f.key).length,1);
 });
@@ -69,19 +69,30 @@ test('historical label archive never overrides newer live matches and corrupt ev
  const bad=await historicalFixture();bad.files.set(bad.key,Buffer.from('corrupt'));await assert.rejects(hydrateAgendaDesignationArchive(bad),/object_corrupt/);assert.equal(bad.historical.matches[0].players[0].seed,99);
 });
 
-test('tournament rows show both sides labels without ranking while the same row in a personal page keeps ranking only',()=>{
+test('tournament restores opponent-only rows and prior ranking while personal rows hide only labels',()=>{
  const c=ui();Object.assign(c,{matchMeta:m=>({op:m.opponent}),matchResultText:()=>'',fullMatchRoundLabel:m=>m.round,matchAnalysisButton:()=>'',displayDate:d=>d});
- const m={id:'sesti-girona-fixture',playerId:'sesti',playerName:'Sesti',playerSeed:4,playerEntryType:'Q',playerTeRanking:100,opponent:'Opponent',opponentSeeds:[2],opponentEntryTypes:['WC'],opponentTeRankings:[200],round:'Round of 16',date:'2026-10-10'};
+ const m={id:'fixture',playerId:'sesti',playerName:'Sesti',playerSeed:4,playerEntryType:'Q',playerTeRanking:100,opponent:'Opponent',opponentSeeds:[2],opponentEntryTypes:['WC'],opponentTeRankings:[200],round:'Round of 16',date:'2026-10-10'};
  const tournament=c.matchHistoryRowHtml(m,[],true),profile=c.matchHistoryRowHtml(m,[]);
- assert.match(tournament,/>4<.*>Q</);assert.match(tournament,/>2<.*>WC</);assert(!tournament.includes('<rank>'));
+ assert(!tournament.includes('Sesti'));assert.match(tournament,/>WC</);assert.match(tournament,/<rank>200<\/rank>/);
  assert(!profile.includes('participantDesignation'));assert.match(profile,/<rank>200<\/rank>/);
- const qualifying=c.matchHistoryRowHtml({...m,playerSeed:3,playerEntryType:'',round:'Qualification final'},[],true),main=c.matchHistoryRowHtml({...m,playerSeed:null,playerEntryType:'Q'},[],true);
- assert.match(qualifying,/>3</);assert(!main.includes('>3<'));assert.match(main,/>Q</);
+ assert(source.includes('const matchRows = matchHistorySectionsHtml(rows, true)'));
+ assert(source.includes('if (futureEurope) loadFutureTournamentEuropeRankings'));
 });
-test('Europe tournament heading never combines qualifying seeds with main draw or asynchronously displays ranking',()=>{
- const line=source.split('\n').find(l=>l.includes('const playerHeading = '));
- const expression=line.trim().replace(/^const playerHeading = /,'').replace(/;$/,'');
- const c=ui();Object.assign(c,{source:'tennis-europe',group:{playerId:'sesti',playerName:'Sesti'},playerNationality:'ITA',futureEurope:true,playerRanking:100});
- const heading=vm.runInContext(expression,c);assert(!heading.includes('rank'));assert(!heading.includes('participantDesignation'));assert.match(heading,/Sesti/);
- assert(source.includes('matchHistorySectionsHtml(rows, source === "tennis-europe")'));
+test('native nested OOP participants reach Agenda after serialization, without losing either label or a ranking',()=>{
+ const c=ui(),m={playerName:'Mario Rossi',playerTeRanking:99,partner:'Andrea Verdi',partnerTeRankings:[88],opponentOptions:['Luigi Bianchi','Marco Neri'],opponentTeRankings:[77,66],players:[{id:'p',name:'Mario Rossi',seed:4,entryType:'Q'},{id:'a',name:'Andrea Verdi',seed:4,entryType:'Q'},{id:'b',name:'Luigi Bianchi',seed:2,entryType:'WC'},{id:'c',name:'Marco Neri',seed:2,entryType:'LL'}]};
+ const row=JSON.parse(JSON.stringify(m)),own=c.agendaPlayerTeamLinksHtml(row),op=c.opponentHtml(row,{op:'Luigi Bianchi / Marco Neri'},true);
+ assert.match(own,/>4<.*>Q<.*>4<.*>Q</);assert.match(op,/>2<.*>WC<.*>2<.*>LL</);assert(!own.includes('<rank>'));assert(!op.includes('<rank>'));
+ assert.match(c.opponentHtml(row,{op:'Luigi Bianchi / Marco Neri'}),/<rank>77<\/rank>.*<rank>66<\/rank>/);
+});
+
+import {historyFromSources} from '../../cloudflare/app-api/lib/personal-tennis-europe-history.mjs';
+test('archived OOP annotations survive JSON, native historical API projection and actual Agenda renderer',async()=>{
+ const f=await historicalFixture();await hydrateAgendaDesignationArchive(f);const c=ui();
+ for(const source of JSON.parse(JSON.stringify(f.historical.matches))){
+  const people=source.players.map((p,i)=>({match_id:source.id,participant_key:p.id,source_player_id:p.id,display_name:p.name,normalized_name:p.name.toLowerCase(),team_index:i<source.players.length/2?0:1,nationality:'ITA',payload:JSON.stringify(p)}));
+  const self=people[0],history=historyFromSources({id:'owner',name:self.display_name},'tennis-europe',self.source_player_id,new Set(),[{match_id:source.id,tournament_id:'T',played_date:source.date,match_payload:JSON.stringify(source),tournament_payload:'{}',history_participants:JSON.stringify(people)}]);
+  const m=history.matches[0],html=c.agendaPlayerTeamLinksHtml(m);
+  for(const value of [source.players[0].seed,source.players[0].entryType].filter(Boolean))assert(html.includes('>'+value+'<'));
+  if(source.players[0].entryType==='Q')assert(!html.includes('>3<'));
+ }
 });

@@ -1,10 +1,11 @@
+import {europePresentationCoverage} from './lib/europe-presentation-coverage.mjs';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {chromium,webkit} from 'playwright';
 const assets=Object.fromEntries(await Promise.all(['v3.html','v3.js','v3.css'].map(async name=>[name,await readFile(new URL('../'+name,import.meta.url),'utf8')])));
 const players=[{id:'fixture',name:'Alexandra Maria Constantinopoulos',userAdded:true}];
 const tournament={playerId:'fixture',competitionId:'event',name:'International European Junior Championship',location:'Saint-Georges-de-Commiers, Francia',circuit:'tennis-europe',startDate:'2026-09-01',endDate:'2026-10-27'};
-const matches=[{id:'match',playerId:'fixture',playerName:players[0].name,competitionId:'event',tournamentName:tournament.name,circuit:'tennis-europe',date:'2026-10-17',event:'GD14',matchType:'doubles',partner:'Anastasia Marie-Louise Papadopoulou',opponent:'Alexandre Maximilien Constantinopoulos / Alexandra Maria de la Rochefoucauld',score:'6-7(12) 7-6(10) 10-8',round:'Quarter final'}];
+const matches=[{id:'match',playerId:'fixture',playerName:players[0].name,competitionId:'event',tournamentName:tournament.name,circuit:'tennis-europe',date:'2026-10-17',event:'GD14',matchType:'doubles',playerTeRanking:123,partnerTeRankings:[456],opponentTeRankings:[789,101],playerSeed:4,playerEntryType:'Q',partnerSeeds:[4],partnerEntryTypes:['Q'],opponentSeeds:[2,2],opponentEntryTypes:['WC','LL'],partner:'Anastasia Marie-Louise Papadopoulou',opponent:'Alexandre Maximilien Constantinopoulos / Alexandra Maria de la Rochefoucauld',score:'6-7(12) 7-6(10) 10-8',round:'Quarter final'}];
 const engine=process.env.COURTWATCH_MOBILE_BROWSER==='webkit'?webkit:chromium;
 const browser=await engine.launch({headless:true,...(engine===chromium&&process.env.COURTWATCH_TEST_CHROMIUM?{executablePath:process.env.COURTWATCH_TEST_CHROMIUM}:{})});
 try {
@@ -19,12 +20,15 @@ try {
    if(assets[name])return route.fulfill({body:assets[name],contentType:name.endsWith('.html')?'text/html':name.endsWith('.css')?'text/css':'application/javascript'});
    if(u.pathname.endsWith('/app-snapshot')){snapshots++;return route.fulfill({status:failed?503:200,json:{group,players,tournaments:[tournament],matches,agenda:matches}})}
    if(u.pathname.endsWith('/player-search')){searches++;return route.fulfill({status:searchFailed?503:200,json:{results:Array.from({length:10},(_,i)=>({...players[0],name:i?'Search Person '+i:players[0].name,courtwatchId:players[0].id,sourceKey:'search-'+i}))}})}
-   if(u.pathname.endsWith('/opponent-profile'))return route.fulfill({json:{profile:{name:matches[0].opponent},tournaments:[{...tournament,historyKind:'past',matches:[{...matches[0],won:false,status:'completed',opponents:[{name:players[0].name,profileId:'other'}]}]}]}});
+   if(u.pathname.endsWith('/opponent-profile'))return route.fulfill({json:{profile:{name:matches[0].opponent},tournaments:[{...tournament,historyKind:'past',matches:[{...matches[0],won:false,status:'completed',opponents:[{name:players[0].name,profileId:'other',ranking:123,designation:'Q'},{name:matches[0].partner,profileId:'partner',ranking:456,designation:'4'}]}]}]}});
    if(u.pathname.endsWith('/session'))return route.fulfill({json:{user:{displayName:'Mobile Fixture',role:'admin'}}});
    return route.fulfill({json:{players:[],tournaments:[],matches:[],agenda:[],results:[],rankings:[]}});
   });
   await page.goto('http://courtwatch.test/v3.html?group='+group+'#players');
   await page.waitForFunction(()=>typeof state!=='undefined'&&state.data?.players?.length&&!loadRunning);
+  const coverage=await page.evaluate(europePresentationCoverage,matches);
+  for(const field of ['lostRankings','lostLabels','agendaRankingLeaks','personalLabelLeaks'])assert.equal(coverage[field],0,group+'/'+field);
+  assert.equal(coverage.sourceRankings,4);assert.equal(coverage.sourceLabels,8);
   // Both portrait and landscape, small keyboard viewport, tablets and desktop.
   const sizes=[[320,640],[375,812],[390,844],[430,932],[844,390],[390,420],[768,1024],[1024,768],[1440,1000]];
   for(const [width,height] of sizes) {
@@ -37,6 +41,14 @@ try {
     if(route.startsWith('opponent'))await page.locator('#opponentTournamentHistory .unifiedMatchRow').waitFor();
     if(route==='player/fixture')await page.locator('.tournamentToggle[aria-expanded="false"]').evaluateAll(es=>es.forEach(e=>e.click()));
     if(route==='tournament')await page.locator('.tournamentPlayerToggle[aria-expanded="false"]').evaluateAll(es=>es.forEach(e=>e.click()));
+    if(route==='player/fixture'){
+     assert.equal(await page.locator('#profileContent .unifiedMatchRow .teRanking').count(),2);
+     assert.equal(await page.locator('#profileContent .participantDesignation').count(),0);
+    }
+    if(route.startsWith('opponent')){
+     assert.equal(await page.locator('#opponentTournamentHistory .opponentHistoryRanking').count(),2);
+     assert.equal(await page.locator('#opponentTournamentHistory .participantDesignation').count(),0);
+    }
     if(process.env.COURTWATCH_MOBILE_CAPTURE&&group==='main'&&width===390&&height===844&&route.startsWith('opponent'))await page.screenshot({path:process.env.COURTWATCH_MOBILE_CAPTURE,fullPage:true});
     const problems=await page.evaluate(()=>{
      const bad=[],root=document.querySelector('main.view.active');
