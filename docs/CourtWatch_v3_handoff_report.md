@@ -12314,3 +12314,5 @@ Validazione: npm run check completo superato; test SQLite per conversione, colli
 I run 48657635426 (multicircuito) e 48657635386 (Stan/Zapopan) hanno eseguito il Worker nel runner senza ARCHIVE, causando runtime_r2_binding_or_key_missing e risposta 500. Il Worker di queste diagnostiche riceve ora un adapter R2 con il solo metodo get; il workflow multicircuito riceve le credenziali R2 gia utilizzate dagli altri controlli. Nessun aggiornamento dati o conversione viene avviato. Restano necessari i deploy verdi e nuovi esiti verdi delle due diagnostiche prima di compact.
 
 Validazione: sintassi JavaScript e dei blocchi inline YAML, test lettore R2, profili multicircuito, trasporto D1 in sola lettura e client R2 privato. Policy D1 e release guard controllati prima della consegna. L'esito produzione sara verificabile dopo la pubblicazione.
+
+ITF discovery 2026-12-11T08:55:38.430Z: 0 newly discovered future tournaments; Meta ordinary only for new IDs; incomplete queue preserved.
