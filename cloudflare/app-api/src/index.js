@@ -1,3 +1,4 @@
+import {loadObservedCoverage,renderObservedCoverage} from '../lib/admin-observed-coverage.mjs';
 import {mergeTennisEuropeProjection} from '../lib/tennis-europe-participant-labels.mjs';
 import {readOpponentProfilePayload} from '../lib/opponent-profile-r2-reader.mjs';
 import {itfAcceptanceListResponse,loadItfAcceptanceAvailability,decorateItfAcceptanceAvailability,withItfAcceptanceAvailability} from '../lib/itf-acceptance-list.mjs';
@@ -288,7 +289,7 @@ async function protectedApp(request,env,path,url,timing=playerLoadTiming()){
     const overrides=await optionalRows(env.DB.prepare("SELECT entity_type,entity_id,action,payload FROM manual_overrides WHERE active=1 AND entity_type='player' ORDER BY updated_at"));
     return privateJson({group,generatedAt:new Date().toISOString(),membershipIds:list.membershipIds,players:applyOverrides(list.players,overrides,'player').filter(p=>list.membershipIds.includes(p.id))});
   }
-  if(apiPath==='/app-snapshot'&&request.method==='GET'){const acceptanceAvailability=loadItfAcceptanceAvailability(env.ARCHIVE);const playerId=url.searchParams.get('playerId')||'',progressive=!url.searchParams.has('playerId')&&url.searchParams.get('streamRankings')==='1';
+  if(apiPath==='/app-snapshot'&&request.method==='GET'){const coverageOnly=url.searchParams.get('coverageOnly')==='1';const acceptanceAvailability=coverageOnly?Promise.resolve([]):loadItfAcceptanceAvailability(env.ARCHIVE);const playerId=url.searchParams.get('playerId')||'',progressive=!url.searchParams.has('playerId')&&url.searchParams.get('streamRankings')==='1';
     if(url.searchParams.has('playerId')&&(!playerId||playerId.length>160))return privateJson({error:'invalid_player'},400);
     const membershipIds=await timing.measure('membership',()=>appSnapshotMembership(env.DB,memberSelection,user.id));
     if(playerId&&!membershipIds.includes(playerId))return privateJson({error:'player_not_in_your_list'},404);
@@ -303,9 +304,9 @@ async function protectedApp(request,env,path,url,timing=playerLoadTiming()){
     const entryPlayers=nativePlayers.filter(p=>enrichment.configuredIds.has(p.id)||p.sourceKey);
     const historyProfile=historyReadProfile(env.DB),historyDb=historyReadDb(historyProfile.db);
     const readHistory=p=>enrichment.configuredIds.has(p.id)?personalItfHistory(historyDb,p):personalCircuitHistory(historyDb,p);
-    const presentation=tournamentPresentationContext(undefined,timing.measure,env.RUNTIME_DOCUMENTS);
+    const presentation=coverageOnly?null:tournamentPresentationContext(undefined,timing.measure,env.RUNTIME_DOCUMENTS);
     presentation?.prepare(tournaments);
-    const prepare=rows=>{presentation.prepare(rows);return rows};
+    const prepare=rows=>{presentation?.prepare(rows);return rows};
     const scopedData=await Promise.all([
       timing.measure('entries',()=>exactPersonalEntryProfiles(env.DB,entryPlayers).then(profiles=>boundedPlayerMap(entryPlayers,async player=>{
         const entries=await playerEntryTournaments(env,player,{entryRows:profiles.get(player.id)});
@@ -313,7 +314,7 @@ async function protectedApp(request,env,path,url,timing=playerLoadTiming()){
       }))),
       timing.measure('native_tournaments',()=>personalUnreleasedTournamentHistory(env.DB,added,nativePlayers).then(async rows=>{
         prepare(rows);
-        return [rows,rows.some(t=>t.circuit==='itf')?await itfTournamentMetadata(env):new Map()];
+        return [rows,!coverageOnly&&rows.some(t=>t.circuit==='itf')?await itfTournamentMetadata(env):new Map()];
       })),
       timing.measure('match_history',async()=>{
         try{
@@ -328,10 +329,10 @@ async function protectedApp(request,env,path,url,timing=playerLoadTiming()){
           });
         }finally{historyProfile.report(timing)}
       }),
-      timing.measure('rankings_read',()=>preparedTennisEuropeRankingData(env,[...new Set(players.map(p=>p.id))])).then(data=>({data}),error=>({error})),
-      timing.measure('fitp_metadata_read',()=>fitpMetadataRows(env.DB,players)),
-      timing.measure('birth_metadata_read',()=>playerBirthMetadataRows(env.DB,players)),
-      timing.measure('profile_mapping_read',()=>circuitProfileRows(env.DB,players))
+      coverageOnly?null:timing.measure('rankings_read',()=>preparedTennisEuropeRankingData(env,[...new Set(players.map(p=>p.id))])).then(data=>({data}),error=>({error})),
+      coverageOnly?null:timing.measure('fitp_metadata_read',()=>fitpMetadataRows(env.DB,players)),
+      coverageOnly?null:timing.measure('birth_metadata_read',()=>playerBirthMetadataRows(env.DB,players)),
+      coverageOnly?null:timing.measure('profile_mapping_read',()=>circuitProfileRows(env.DB,players))
     ]);
     // Full and single-player snapshots share independent reads and the same merge order.
     // Each player branch is bounded; no source is fetched twice.
@@ -356,6 +357,13 @@ async function protectedApp(request,env,path,url,timing=playerLoadTiming()){
       const matchMap=new Map(matches.map(m=>[`${m.playerId}|${m.matchId||m.id}`,m]));
       for(const m of history.matches)matchMap.set(`${m.playerId}|${m.matchId||m.id}`,mergeTennisEuropeProjection(matchMap.get(`${m.playerId}|${m.matchId||m.id}`),m));
       matches.splice(0,matches.length,...matchMap.values());
+    }
+    if(coverageOnly){
+      const visiblePlayers=applyOverrides(players,overrides,'player').filter(p=>membershipIds.includes(p.id));
+      const selected=new Set(visiblePlayers.map(p=>p.id));
+      const manual=calendarEventTournaments(await calendarEvents(env.DB,user.id,group),selected);
+      const visibleTournaments=[...applyOverrides(tournaments,overrides,'tournament').filter(t=>selected.has(t.playerId)),...manual];
+      return privateJson({group,membershipIds,players:visiblePlayers.map(p=>({id:p.id})),tournaments:visibleTournaments.map(t=>({playerId:t.playerId,circuit:t.circuit,competitionId:t.competitionId,itfTournamentKey:t.itfTournamentKey,teTournamentId:t.teTournamentId,calendarEventId:t.calendarEventId,id:t.id}))});
     }
     const rankingProfiles=timing.measure('profile_links',()=>resolveCircuitProfiles(env.DB,players,scopedData[6]));
     const rankPlayers=async()=>{try{await timing.measure('rankings',async()=>{
@@ -520,7 +528,18 @@ export default{
         const timing=playerLoadTiming(enabled);
         return timing.response(await timing.measure('total',()=>protectedApp(request,env,path,url,timing)));
       }
-      if(path==='/admin'||path.startsWith('/admin/')||path==='/admin/query-export'||path==='/admin/override'||path==='/admin/override/undo'||path==='/admin/r2'||path==='/admin/r2/object'){if(!env.ADMIN_TOKEN)return new Response('Admin non configurata',{status:503,headers:adminHeaders});if(!adminAuthorized(request,env))return new Response('Autenticazione richiesta',{status:401,headers:{...adminHeaders,'WWW-Authenticate':'Basic realm="Court Watch Admin", charset="UTF-8"'}});if(path==='/admin/automation')return changeAutomation(request,env,adminHeaders);if(path==='/admin/id'&&request.method==='POST'){if(request.headers.get('Origin')!==url.origin)return new Response('Origine non valida',{status:403,headers:adminHeaders});const id=url.searchParams.get('refreshSection');if(!['ids','review','birth'].includes(id))return new Response('Sezione non valida',{status:400,headers:adminHeaders});const ok=await refreshIdentitySection(env,url,id);return new Response(null,{status:303,headers:{...adminHeaders,Location:'/admin/id'+(ok?'':'?refreshFailed='+id)}});}if(path==='/admin/panels.js'&&request.method==='GET')return new Response(ADMIN_PANEL_SCRIPT,{headers:{...adminHeaders,'Content-Type':'text/javascript; charset=utf-8'}});if(path==='/admin'&&request.method==='GET')return Response.redirect(new URL('/admin/diagnostica',request.url),302);if(['/admin/diagnostica','/admin/cloudflare','/admin/id','/admin/itf','/admin/utenti'].includes(path)&&request.method==='GET'){const view=path.split('/')[2];if(view==='id'&&url.searchParams.get('refreshIdentity')==='1'){const refreshRequest=new Request(new URL('/admin/id?refreshIds=1',request.url),{headers:request.headers});const html=await savedAdminPage(refreshRequest,env,'id',()=>adminPage(refreshRequest,env));const updated=html.includes('data-identity-snapshot="1"')&&!html.includes('Aggiornamento non riuscito.')&&!html.includes('Questa lettura non è stata salvata');return new Response(JSON.stringify({updated,...(!updated?{reason:/data-identity-refresh-error="(ids|review|birth)"/.exec(html)?.[1]||(html.includes('Questa lettura non è stata salvata')?'save':'unknown')}: {})}),{status:updated?200:503,headers:{...adminHeaders,'Content-Type':'application/json; charset=utf-8'}})}if(view==='id'&&url.searchParams.get('birthExport')==='1'){const report=await loadObservedBirthAdmin(env.DB);return new Response(JSON.stringify(report,null,2),{status:report.available?200:503,headers:{...adminHeaders,'Content-Type':'application/json; charset=utf-8','Content-Disposition':'attachment; filename="courtwatch-anni-mancanti.json"'}})}if(view==='id'&&url.searchParams.get('reviewExport')==='1'){const report=await loadIdentityReviewCases(env.DB,url);return new Response(JSON.stringify(report,null,2),{status:report.available?200:503,headers:{...adminHeaders,'Content-Type':'application/json; charset=utf-8','Content-Disposition':'attachment; filename="courtwatch-identita-sospette.json"'}})}if(['id','diagnostica'].includes(view)&&url.searchParams.get('currentPanels')==='1')return adminPanelResponse(view,env,url,adminHeaders);const pageRequest=view==='id'?new Request(new URL('/admin/id',url),{headers:request.headers}):request;const page=await savedAdminPage(pageRequest,env,view,()=>adminPage(pageRequest,env));return new Response(view==='id'?await renderIdentitySections(env,url,page):attachAdminPanels(await automationControlPage(page,view,env),view,url),{headers:{...adminHeaders,...(['id','diagnostica'].includes(view)?{'Referrer-Policy':'same-origin'}:{}),'Content-Security-Policy':adminHeaders['Content-Security-Policy']+"; script-src 'self'; connect-src 'self'"}});}if(path==='/admin/query-export'&&request.method==='GET')return adminQueryExport(request,env);if(path==='/admin/r2'&&request.method==='GET')return adminR2Page(request,env);if(path==='/admin/r2/object'&&request.method==='GET')return adminR2Object(request,env);if(path==='/admin/override'&&request.method==='POST')return writeOverride(request,env,false);if(path==='/admin/override/undo'&&request.method==='POST')return writeOverride(request,env,true);if(path==='/admin/device/revoke'&&request.method==='POST')return revokeDevice(request,env);return new Response('Metodo non consentito',{status:405,headers:adminHeaders})}
+      if(path==='/admin'||path.startsWith('/admin/')||path==='/admin/query-export'||path==='/admin/override'||path==='/admin/override/undo'||path==='/admin/r2'||path==='/admin/r2/object'){if(!env.ADMIN_TOKEN)return new Response('Admin non configurata',{status:503,headers:adminHeaders});if(!adminAuthorized(request,env))return new Response('Autenticazione richiesta',{status:401,headers:{...adminHeaders,'WWW-Authenticate':'Basic realm="Court Watch Admin", charset="UTF-8"'}});if(path==='/admin/coverage'&&request.method==='GET'){
+        try{
+          const coverage=await loadObservedCoverage(async group=>{
+            const endpoint=new URL('/app/api/app-snapshot?coverageOnly=1',url);
+            const internal=new Request(endpoint,{headers:{'Cf-Access-Authenticated-User-Email':ACCESS_OWNER.email,'X-CourtWatch-Group':group}});
+            const response=await protectedApp(internal,env,endpoint.pathname,endpoint);
+            if(response.status!==200)throw Error('observed_coverage_projection_failed');
+            return response.json();
+          });
+          return new Response(JSON.stringify({html:renderObservedCoverage(coverage),coverage}),{headers:{...adminHeaders,'Content-Type':'application/json; charset=utf-8'}});
+        }catch(error){console.error('admin_observed_coverage_failed',error);return new Response(JSON.stringify({error:'Copertura corrente non disponibile'}),{status:503,headers:{...adminHeaders,'Content-Type':'application/json; charset=utf-8'}})}
+      }if(path==='/admin/automation')return changeAutomation(request,env,adminHeaders);if(path==='/admin/id'&&request.method==='POST'){if(request.headers.get('Origin')!==url.origin)return new Response('Origine non valida',{status:403,headers:adminHeaders});const id=url.searchParams.get('refreshSection');if(!['ids','review','birth'].includes(id))return new Response('Sezione non valida',{status:400,headers:adminHeaders});const ok=await refreshIdentitySection(env,url,id);return new Response(null,{status:303,headers:{...adminHeaders,Location:'/admin/id'+(ok?'':'?refreshFailed='+id)}});}if(path==='/admin/panels.js'&&request.method==='GET')return new Response(ADMIN_PANEL_SCRIPT,{headers:{...adminHeaders,'Content-Type':'text/javascript; charset=utf-8'}});if(path==='/admin'&&request.method==='GET')return Response.redirect(new URL('/admin/diagnostica',request.url),302);if(['/admin/diagnostica','/admin/cloudflare','/admin/id','/admin/itf','/admin/utenti'].includes(path)&&request.method==='GET'){const view=path.split('/')[2];if(view==='id'&&url.searchParams.get('refreshIdentity')==='1'){const refreshRequest=new Request(new URL('/admin/id?refreshIds=1',request.url),{headers:request.headers});const html=await savedAdminPage(refreshRequest,env,'id',()=>adminPage(refreshRequest,env));const updated=html.includes('data-identity-snapshot="1"')&&!html.includes('Aggiornamento non riuscito.')&&!html.includes('Questa lettura non è stata salvata');return new Response(JSON.stringify({updated,...(!updated?{reason:/data-identity-refresh-error="(ids|review|birth)"/.exec(html)?.[1]||(html.includes('Questa lettura non è stata salvata')?'save':'unknown')}: {})}),{status:updated?200:503,headers:{...adminHeaders,'Content-Type':'application/json; charset=utf-8'}})}if(view==='id'&&url.searchParams.get('birthExport')==='1'){const report=await loadObservedBirthAdmin(env.DB);return new Response(JSON.stringify(report,null,2),{status:report.available?200:503,headers:{...adminHeaders,'Content-Type':'application/json; charset=utf-8','Content-Disposition':'attachment; filename="courtwatch-anni-mancanti.json"'}})}if(view==='id'&&url.searchParams.get('reviewExport')==='1'){const report=await loadIdentityReviewCases(env.DB,url);return new Response(JSON.stringify(report,null,2),{status:report.available?200:503,headers:{...adminHeaders,'Content-Type':'application/json; charset=utf-8','Content-Disposition':'attachment; filename="courtwatch-identita-sospette.json"'}})}if(['id','diagnostica'].includes(view)&&url.searchParams.get('currentPanels')==='1')return adminPanelResponse(view,env,url,adminHeaders);const pageRequest=view==='id'?new Request(new URL('/admin/id',url),{headers:request.headers}):request;const page=await savedAdminPage(pageRequest,env,view,()=>adminPage(pageRequest,env));return new Response(view==='id'?await renderIdentitySections(env,url,page):attachAdminPanels(await automationControlPage(page,view,env),view,url),{headers:{...adminHeaders,...(['id','diagnostica'].includes(view)?{'Referrer-Policy':'same-origin'}:{}),'Content-Security-Policy':adminHeaders['Content-Security-Policy']+"; script-src 'self'; connect-src 'self'"}});}if(path==='/admin/query-export'&&request.method==='GET')return adminQueryExport(request,env);if(path==='/admin/r2'&&request.method==='GET')return adminR2Page(request,env);if(path==='/admin/r2/object'&&request.method==='GET')return adminR2Object(request,env);if(path==='/admin/override'&&request.method==='POST')return writeOverride(request,env,false);if(path==='/admin/override/undo'&&request.method==='POST')return writeOverride(request,env,true);if(path==='/admin/device/revoke'&&request.method==='POST')return revokeDevice(request,env);return new Response('Metodo non consentito',{status:405,headers:adminHeaders})}
       if(path==='/v1/match-analysis-status'&&request.method==='GET'){const rows=await optionalRows(env.DB.prepare('SELECT match_key,updated_at FROM match_analyses ORDER BY updated_at DESC'));return json({matches:rows.map(row=>({matchKey:row.match_key,updatedAt:row.updated_at}))})}
       if(path==='/v1/match-analysis'){
         if(!adminAuthorized(request,env))return json({error:'authentication_required'},401);
@@ -542,3 +561,4 @@ export default{
     }catch(error){console.error(error);return json({error:'internal_error'},500)}
   },
 };
+

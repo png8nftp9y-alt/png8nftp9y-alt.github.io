@@ -1,3 +1,4 @@
+import {attachObservedCoverage,OBSERVED_COVERAGE_CLIENT} from './admin-observed-coverage.mjs';
 import {automationControlPage} from './admin-automation-control.mjs';
 import {renderItfRankingDiagnostics} from './admin-itf-junior-rankings.mjs';
 import {attachIdentityRefresh,IDENTITY_REFRESH_CLIENT} from './admin-identity-unified.mjs';
@@ -46,6 +47,7 @@ export async function adminPanelResponse(view,env,url,headers){
 export function attachAdminPanels(html,view,url){
  if(!['id','diagnostica'].includes(view))return html;
  html=attachIdentityRefresh(html,view);
+ if(view==='diagnostica')html=attachObservedCoverage(html);
  if(view==='id'&&new URL(url).searchParams.has('reviewAfter')){
   const endpoint=new URL('/admin/id',url);endpoint.searchParams.set('currentPanels','1');endpoint.searchParams.set('reviewAfter',new URL(url).searchParams.get('reviewAfter'));
   html=html.replace('</nav>','</nav><div id="admin-panel-loader" data-view="id" data-url="'+esc(endpoint.pathname+endpoint.search)+'"><p id="admin-panel-error" role="status"></p></div>');
@@ -53,4 +55,5 @@ export function attachAdminPanels(html,view,url){
  const script='<script src="/admin/panels.js" defer></script>';return html.includes('</body>')?html.replace('</body>',script+'</body>'):html+script;
 }
 // One request on opening or explicit click. No timers, polling, retries or discovery.
-export const ADMIN_PANEL_SCRIPT=`(()=>{\n${IDENTITY_REFRESH_CLIENT}\nconst host=document.getElementById('admin-panel-loader'),button=document.getElementById('admin-panel-refresh'),error=document.getElementById('admin-panel-error');if(!host)return;let running=false;async function load(){if(running)return;running=true;if(button)button.disabled=true;try{const response=await fetch(host.dataset.url,{credentials:'same-origin',cache:'no-store',signal:AbortSignal.timeout(20000)});if(!response.ok)throw Error('Lettura corrente non disponibile');const panels=await response.json();for(const [key,html]of Object.entries(panels)){if(!['review','birth','workflows','application'].includes(key)||typeof html!=='string')continue;const target=document.getElementById('admin-'+key);if(target)target.innerHTML=html;}error.textContent='';}catch(e){error.textContent=host.dataset.view==='diagnostica'?'Stati non disponibili. Usa Aggiorna diagnostica per riprovare.':'Segnalazioni non disponibili. Usa l’icona ↻ per riprovare.';}finally{running=false;if(button)button.disabled=false;}}if(button)button.addEventListener('click',load);load();})();`;
+export const ADMIN_PANEL_SCRIPT=`${OBSERVED_COVERAGE_CLIENT}\n(()=>{\n${IDENTITY_REFRESH_CLIENT}\nconst host=document.getElementById('admin-panel-loader'),button=document.getElementById('admin-panel-refresh'),error=document.getElementById('admin-panel-error');if(!host)return;let running=false;async function load(){if(running)return;running=true;if(button)button.disabled=true;try{const response=await fetch(host.dataset.url,{credentials:'same-origin',cache:'no-store',signal:AbortSignal.timeout(20000)});if(!response.ok)throw Error('Lettura corrente non disponibile');const panels=await response.json();for(const [key,html]of Object.entries(panels)){if(!['review','birth','workflows','application'].includes(key)||typeof html!=='string')continue;const target=document.getElementById('admin-'+key);if(target)target.innerHTML=html;}error.textContent='';}catch(e){error.textContent=host.dataset.view==='diagnostica'?'Stati non disponibili. Usa Aggiorna diagnostica per riprovare.':'Segnalazioni non disponibili. Usa l’icona ↻ per riprovare.';}finally{running=false;if(button)button.disabled=false;}}if(button)button.addEventListener('click',load);load();})();`;
+
