@@ -12421,3 +12421,5 @@ Il run Worker 48969790977 si e fermato sul vecchio contratto di admin-diagnostic
 Il comando standard check esegue ora check:coverage prima dell'intera suite precedente, mantenuta integralmente. Questo include i test del nuovo endpoint Copertura e del client a ogni rilascio. Nessun test viene saltato o workflow disabilitato; nessun cambiamento ulteriore al comportamento dell'app.
 Validazione: check:coverage (8 test), regressioni diagnostica/lista personale (40 test), totale 48 passati; release guard. La pubblicazione e l'esito verde del nuovo deploy restano da verificare su GitHub.
 
+
+ITF discovery 2026-12-12T19:59:52.704Z: 13 newly discovered future tournaments; Meta ordinary only for new IDs; incomplete queue preserved.
