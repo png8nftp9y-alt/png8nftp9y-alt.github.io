@@ -12423,3 +12423,5 @@ Validazione: check:coverage (8 test), regressioni diagnostica/lista personale (4
 
 
 ITF discovery 2026-12-12T19:59:52.704Z: 13 newly discovered future tournaments; Meta ordinary only for new IDs; incomplete queue preserved.
+
+ITF Meta ordinary 2026-12-12T20:00:54.245Z: attempted 8, acquired 8, ordinary 5, extraordinary 1. Partial metadata preserved; official D1 sync follows.
