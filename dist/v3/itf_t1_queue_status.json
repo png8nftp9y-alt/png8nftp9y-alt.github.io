@@ -1,6 +1,6 @@
 {
   "version": 5,
-  "generatedAt": "2026-12-12T01:02:15.484Z",
+  "generatedAt": "2026-12-12T01:19:43.638Z",
   "today": "2026-12-12",
   "windowEnd": "2026-12-15",
   "criterion": "Artefatto acquisito e non vuoto, senza controllo righe/BYE; tutti i gironi RR dichiarati acquisiti; singolare main draw KO escluso nella stessa famiglia RR.",
@@ -11,17 +11,17 @@
     "complete": 1058,
     "cancelledNoDraws": 19,
     "resolved": 1077,
-    "missingDrawsTournaments": 0,
-    "unverifiable": 210,
-    "declaredDraws": 6071,
-    "acquiredDraws": 6071,
-    "missingDraws": 0,
-    "actionableUnverifiable": 2,
+    "missingDrawsTournaments": 1,
+    "unverifiable": 209,
+    "declaredDraws": 6076,
+    "acquiredDraws": 6072,
+    "missingDraws": 4,
+    "actionableUnverifiable": 1,
     "futureUnverifiable": 208,
     "ordinary": {
       "total": 2,
-      "missingDraws": 0,
-      "inventoryRequired": 2
+      "missingDraws": 4,
+      "inventoryRequired": 1
     },
     "extraordinaryA": {
       "total": 0,
@@ -59,7 +59,7 @@
         "missingEvents": [],
         "resolvedEvents": [],
         "needsInventory": true,
-        "checkedAt": "2026-12-12T01:00:48.570Z",
+        "checkedAt": "2026-12-12T01:15:50.517Z",
         "eligibleFrom": "2026-12-13"
       },
       {
@@ -67,24 +67,76 @@
         "tournamentName": "J30 Managua",
         "startDate": "2026-12-14",
         "endDate": "2026-12-19",
-        "status": "inventory_empty",
-        "inventoryError": "empty_inventory",
-        "knownDraws": null,
-        "acquiredDraws": null,
-        "missingDraws": null,
-        "missingEvents": [],
+        "status": "missing",
+        "inventoryError": null,
+        "knownDraws": 5,
+        "acquiredDraws": 1,
+        "missingDraws": 4,
+        "missingEvents": [
+          {
+            "event": "B-S-M-KO",
+            "family": "B-S-M",
+            "structure": "KO",
+            "acquired": false,
+            "reasonCode": "draw_without_players",
+            "detail": "tabellone restituito senza giocatori; acquisizione non completata",
+            "lastError": "draw_not_published_or_incomplete",
+            "lastAttemptAt": "2026-12-12T01:16:32.379Z",
+            "rowParity": null,
+            "sources": []
+          },
+          {
+            "event": "B-D-M-KO",
+            "family": "B-D-M",
+            "structure": "KO",
+            "acquired": false,
+            "reasonCode": "draw_without_players",
+            "detail": "tabellone restituito senza giocatori; acquisizione non completata",
+            "lastError": "draw_not_published_or_incomplete",
+            "lastAttemptAt": "2026-12-12T01:16:32.379Z",
+            "rowParity": null,
+            "sources": []
+          },
+          {
+            "event": "G-S-M-KO",
+            "family": "G-S-M",
+            "structure": "KO",
+            "acquired": false,
+            "reasonCode": "draw_without_players",
+            "detail": "tabellone restituito senza giocatori; acquisizione non completata",
+            "lastError": "draw_not_published_or_incomplete",
+            "lastAttemptAt": "2026-12-12T01:16:32.379Z",
+            "rowParity": null,
+            "sources": []
+          },
+          {
+            "event": "G-D-M-KO",
+            "family": "G-D-M",
+            "structure": "KO",
+            "acquired": false,
+            "reasonCode": "draw_without_players",
+            "detail": "tabellone restituito senza giocatori; acquisizione non completata",
+            "lastError": "draw_not_published_or_incomplete",
+            "lastAttemptAt": "2026-12-12T01:16:32.379Z",
+            "rowParity": null,
+            "sources": []
+          }
+        ],
         "resolvedEvents": [],
-        "needsInventory": true,
-        "checkedAt": "2026-12-12T01:00:48.965Z",
+        "needsInventory": false,
+        "checkedAt": "2026-12-12T01:16:32.379Z",
         "eligibleFrom": "2026-12-13"
       }
     ],
     "total": 2,
-    "missingDraws": 0,
-    "acquiredDraws": 0,
-    "missingByReason": {},
+    "missingDraws": 4,
+    "acquiredDraws": 1,
+    "missingByReason": {
+      "draw_without_players": 4
+    },
     "byStatus": {
-      "inventory_empty": 2
+      "inventory_empty": 1,
+      "missing": 1
     }
   },
   "extraordinary": {
@@ -3435,9 +3487,9 @@
     }
   },
   "audit": {
-    "urgentUnverifiable": 2,
+    "urgentUnverifiable": 1,
     "concludedUnverifiable": 0,
-    "actionableUnverifiable": 2,
+    "actionableUnverifiable": 1,
     "futureUnverifiable": 208,
     "blocked": 0
   }
