@@ -2658,7 +2658,7 @@ function updateMatchContent(container, markup) {
       [...container.childNodes].every((node, i) => node.isEqualNode(template.content.childNodes[i]))) return false;
   const keyOf = node => {
     if (node.nodeType !== 1) return "";
-    for (const attr of ["id", "data-stable-match", "data-profile-tournament"])
+    for (const attr of ["id", "data-stable-match", "data-profile-tournament", "data-opponent-tournament", "data-tournament-player", "data-profile", "data-weekly-tournament"])
       if (node.hasAttribute(attr)) return attr + ":" + node.getAttribute(attr);
     if (node.matches("img.countryFlag")) return "flag:" + node.getAttribute("src");
     return "";
@@ -3790,6 +3790,7 @@ function opponentHistoryResultText(match) {
   return matchResultText(match);
 }
 function opponentHistoryMatchRowHtml(match, contextMatches = []) {
+  const stableId = match.matchId || match.id || JSON.stringify([match.date,match.event,match.draw,match.round,(match.opponents||[]).map(p=>p.profileId||p.id||p.name),(match.partners||[]).map(p=>p.profileId||p.id||p.name)]);
   const opponents = (match.opponents || [])
       .map((person) => opponentHistoryPersonHtml(person, match.event || ""))
       .join(" / "),
@@ -3798,7 +3799,7 @@ function opponentHistoryMatchRowHtml(match, contextMatches = []) {
       match.status === "completed" || match.retired || match.score
         ? opponentHistoryResultText(match) || "—"
         : readableText(match.status || "Programmato");
-  return `<div class="opponentHistoryMatch unifiedMatchRow"><span class="opponentHistoryRound unifiedMatchMeta"><time>${esc(displayDate(match.date) || "data da pubblicare")}</time><span class="matchRoundFull">${esc(fullMatchRoundLabel(match, contextMatches))}</span></span><span class="opponentHistoryOpponent unifiedMatchOpponent"><span class="opponentHistoryMatchup">${matchup}</span></span><strong class="${match.won === true ? "win" : match.won === false ? "loss" : ""}">${esc(outcome)}</strong></div>`;
+  return `<div class="opponentHistoryMatch unifiedMatchRow" data-stable-match="${esc(stableId)}"><span class="opponentHistoryRound unifiedMatchMeta"><time>${esc(displayDate(match.date) || "data da pubblicare")}</time><span class="matchRoundFull">${esc(fullMatchRoundLabel(match, contextMatches))}</span></span><span class="opponentHistoryOpponent unifiedMatchOpponent"><span class="opponentHistoryMatchup">${matchup}</span></span><strong class="${match.won === true ? "win" : match.won === false ? "loss" : ""}">${esc(outcome)}</strong></div>`;
 }
 function doublesPartnerGroupKey(names) {
   // Group participants by plain names; rendered links, flags and rankings can differ per match.
@@ -4003,13 +4004,13 @@ function renderOpponentHistory(data) {
   }
   const nationality = $("opponentProfileCurrentNationality");
   if (nationality && profile?.nationality) {
-    nationality.innerHTML = nationalityHtml(profile.nationality);
+    updateMatchContent(nationality, nationalityHtml(profile.nationality));
     nationality.hidden = false;
   }
   if (!body) return;
   body.setAttribute("aria-busy", data.historyPending ? "true" : "false");
   if (data.historyPending && !tournaments.length) return;
-  body.innerHTML = tournaments.length
+  const historyMarkup = tournaments.length
     ? tournaments
         .map(
           (tournament) => {
@@ -4024,12 +4025,12 @@ function renderOpponentHistory(data) {
                 tournamentSurfaceLabel(projectedTournament || tournament) ||
                 tournamentSurfaceLabel(tournament);
             const acceptanceLabel = opponentTournamentAcceptanceLabel(tournament);
-            return `<section class="opponentHistoryTournament${tournament.historyKind === "current" ? " ongoingTournament" : ""}"><header class="opponentHistoryTournamentHead"><div class="opponentTournamentTitle">${opponentTournamentStatusHtml(tournament)}<h4><i class="sourceDot ${esc(source)}"></i>${home ? `<a href="${esc(home)}" target="_blank" rel="noopener">${esc(readableText(tournament.name))}</a>` : esc(readableText(tournament.name))}${courtConditions ? ` <small class="tournamentSurface">${esc(courtConditions)}</small>` : ""}</h4></div><span class="opponentTournamentEvents">${opponentTournamentEventLinks(tournament)}</span><span class="opponentTournamentMeta">${acceptanceLabel ? ` <span class="acceptanceLiveLabel">Acceptance list: ${esc(acceptanceLabel)}</span>` : ""}${opponentTournamentDateLabel(tournament) ? `<time class="opponentTournamentDates">${esc(opponentTournamentDateLabel(tournament))}</time>` : ""}</span></header><div class="opponentHistoryMatches">${opponentHistoryMatchSectionsHtml(tournament.matches || [], tournament)}</div></section>`;
+            return `<section data-opponent-tournament="${esc(JSON.stringify([source,tournament.competitionId||tournament.sourceTournamentId||tournament.id||[tournament.name,tournament.startDate].join("|")]))}" class="opponentHistoryTournament${tournament.historyKind === "current" ? " ongoingTournament" : ""}"><header class="opponentHistoryTournamentHead"><div class="opponentTournamentTitle">${opponentTournamentStatusHtml(tournament)}<h4><i class="sourceDot ${esc(source)}"></i>${home ? `<a href="${esc(home)}" target="_blank" rel="noopener">${esc(readableText(tournament.name))}</a>` : esc(readableText(tournament.name))}${courtConditions ? ` <small class="tournamentSurface">${esc(courtConditions)}</small>` : ""}</h4></div><span class="opponentTournamentEvents">${opponentTournamentEventLinks(tournament)}</span><span class="opponentTournamentMeta">${acceptanceLabel ? ` <span class="acceptanceLiveLabel">Acceptance list: ${esc(acceptanceLabel)}</span>` : ""}${opponentTournamentDateLabel(tournament) ? `<time class="opponentTournamentDates">${esc(opponentTournamentDateLabel(tournament))}</time>` : ""}</span></header><div class="opponentHistoryMatches">${opponentHistoryMatchSectionsHtml(tournament.matches || [], tournament)}</div></section>`;
           },
         )
         .join("")
     : '<div class="empty">Nessun torneo precedente disponibile prima di questo incontro.</div>';
-  if (data.itfDocumentHistoryComplete === false) body.insertAdjacentHTML('afterbegin', '<p class="opponentHistoryIncomplete" role="status">Storico ITF parzialmente disponibile.</p>');
+  updateMatchContent(body, (data.itfDocumentHistoryComplete === false ? '<p class="opponentHistoryIncomplete" role="status">Storico ITF parzialmente disponibile.</p>' : '') + historyMarkup);
   bindParticipantNavigation(body);
 }
 function opponentHistoryKey(name, event = "", profileId = "") {
@@ -4935,8 +4936,8 @@ function renderTournament(key) {
     drawLinks = tournamentDrawLinks(t, matches),
     surfaceLabel = tournamentSurfaceLabel(t),
     category = source === "tennis-europe" ? readableText(t.tournamentCategory || "") : "";
-  $("profileContent").innerHTML =
-    `<div class="card tournamentHero" data-event-color="${esc(t.eventColor || '')}"><div><h2>${title}</h2>${category ? `<p>${esc(category)}</p>` : ""}${surfaceLabel ? `<p class="tournamentSurface">${esc(surfaceLabel)}</p>` : ""}<p>📍 ${mapsUrl ? `<a class="tournamentMapsLink" href="${esc(mapsUrl)}" target="_blank" rel="noopener">${esc(place)}</a>` : esc(place)}</p><p>📅 ${esc(eventDateLabel(t))}</p></div><div class="tournamentHeroActions">${acceptanceLink}${t.manualEvent && ["purple","gray"].includes(t.eventColor) ? "" : `<div class="tournamentDraws"${/<a\s/i.test(drawLinks) ? "" : " hidden"}>${source === "itf" ? "" : "<b>Tabelloni:</b>"}<span>${drawLinks}</span></div>`}</div></div><div class="card tournamentMatches">${sections || '<div class="empty">Nessun match ancora pubblicato per i nostri giocatori.</div>'}</div>`;
+  updateMatchContent($("profileContent"),
+    `<div class="card tournamentHero" data-event-color="${esc(t.eventColor || '')}"><div><h2>${title}</h2>${category ? `<p>${esc(category)}</p>` : ""}${surfaceLabel ? `<p class="tournamentSurface">${esc(surfaceLabel)}</p>` : ""}<p>📍 ${mapsUrl ? `<a class="tournamentMapsLink" href="${esc(mapsUrl)}" target="_blank" rel="noopener">${esc(place)}</a>` : esc(place)}</p><p>📅 ${esc(eventDateLabel(t))}</p></div><div class="tournamentHeroActions">${acceptanceLink}${t.manualEvent && ["purple","gray"].includes(t.eventColor) ? "" : `<div class="tournamentDraws"${/<a\s/i.test(drawLinks) ? "" : " hidden"}>${source === "itf" ? "" : "<b>Tabelloni:</b>"}<span>${drawLinks}</span></div>`}</div></div><div class="card tournamentMatches">${sections || '<div class="empty">Nessun match ancora pubblicato per i nostri giocatori.</div>'}</div>`);
   if(t.catalogueOnly){$('profileContent').querySelector('.tournamentMatches')?.remove();}
   const remove=$('removeProfilePlayer'),edit=$('editCalendarEventParticipants');
   if(edit)edit.hidden=!t.manualEvent;

@@ -8,7 +8,7 @@ const bind=source.slice(source.indexOf('function bindParticipantNavigation('),so
 assert.ok(helper.includes('function updateMatchContent'));
 assert.match(source,/updateMatchContent\(\$\("profileContent"\),/);
 const engine=process.env.COURTWATCH_LAYOUT_BROWSER==='webkit'?webkit:chromium;
-const browser=await engine.launch({headless:true});
+const browser=await engine.launch({headless:true,...(engine===chromium&&process.env.COURTWATCH_TEST_CHROMIUM?{executablePath:process.env.COURTWATCH_TEST_CHROMIUM}:{})});
 try {
  const page=await browser.newPage();await page.setContent('<!doctype html><html><body></body></html>');
  const result=await page.evaluate(({helper,bind,cases})=>{

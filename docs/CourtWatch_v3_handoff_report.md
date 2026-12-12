@@ -12440,3 +12440,8 @@ Validazione: test mirati trasporto, pacing, link, publisher e collegamenti inlin
 ## 2026-12-12 — Unica intestazione Tornei in corso
 
 Richiesta utente: eliminare la doppia intestazione nel pannello dei tornei in corso, mantenendo il titolo del pulsante con icona. In v3.html il contenitore della seconda intestazione diventa nativamente hidden, senza la classe cardHead che imposta il layout. Si conserva weeklyAgendaTitle per compatibilità con il rendering esistente. Nessuna modifica a selezione, durata o elenco dei tornei; vale per TCL e Altri che condividono il template. Verifiche: sostituzione unica controllata, sintassi JavaScript e release guard. Verifica visiva produzione dopo deploy.
+
+
+## 2026-12-12 — Correzione dedicata alle bandierine
+Storico avversario, intestazione nazionalita e pagina torneo conservano le immagini esistenti durante gli aggiornamenti, usando il morph DOM gia presente. Tornei e partite dello storico hanno identita stabili; il cambio reale di nazionalita continua ad aggiornare la bandiera. Nessuna modifica a pulsanti, scorrimento, ranking, etichette o D1. Test Node e regressioni DOM Chromium, nuova verifica browser delle bandiere su entrambi i gruppi; Chromium e WebKit inclusi nel workflow mobile. Deploy da verificare dopo pubblicazione.
+
