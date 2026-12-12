@@ -1,0 +1,31 @@
+name: Court Watch FITP single detail transport diagnostic
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/courtwatch-fitp-single-detail-diagnostic.yml']
+permissions:
+  contents: read
+jobs:
+  diagnose:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Compare native request and existing loader without storage writes
+        run: |
+          node --input-type=module <<'JS'
+          import {execFileSync} from 'node:child_process';
+          import {loadFitpDrawLinks} from './cloudflare/app-api/lib/fitp-draw-links.mjs';
+          const id='19022DB1-3EFF-416F-8939-695F3C1ED4E7';
+          const url='https://dp-myfit-test-function-v2.azurewebsites.net/api/v3/puc/competizione/dettaglio';
+          const headers={'Content-Type':'application/json',Accept:'application/json',Origin:'https://www.fitp.it',Referer:'https://www.fitp.it/Tornei/Ricerca-tornei','User-Agent':'Mozilla/5.0 CourtWatch/fitp-draw-links'};
+          const body=JSON.stringify({competitionUid:id});
+          function summary(text){let d;try{d=JSON.parse(text)}catch{}return {bytes:Buffer.byteLength(text),json:!!d,matchingId:d?.CompetitionUid?.toUpperCase()===id,tournaments:Array.isArray(d?.Tournaments)?d.Tournaments.length:null};}
+          try{const r=await fetch(url,{method:'POST',headers,body,signal:AbortSignal.timeout(20000)});console.log('NODE_DETAIL='+JSON.stringify({status:r.status,...summary(await r.text())}));}catch(e){console.log('NODE_ERROR='+JSON.stringify({name:e.name,code:e.cause?.code}));}
+          try{const args=['--silent','--show-error','--connect-timeout','5','--max-time','20','--request','POST'];for(const [k,v]of Object.entries(headers))args.push('--header',k+': '+v);args.push('--data-binary',body,'--write-out','\n%{http_code}',url);const out=execFileSync('curl',args,{encoding:'utf8',timeout:22000,maxBuffer:4*1024*1024}),i=out.lastIndexOf('\n');console.log('CURL_DETAIL='+JSON.stringify({status:Number(out.slice(i+1)),...summary(out.slice(0,i))}));}catch(e){console.log('CURL_ERROR='+JSON.stringify({status:e.status,code:e.code}));}
+          try{const r=await loadFitpDrawLinks(id);console.log('EXISTING_LOADER='+JSON.stringify({competitionId:r.competitionId,draws:r.draws.length}));}catch(e){console.log('LOADER_ERROR='+JSON.stringify({message:e.message}));process.exitCode=1;}
+          JS
