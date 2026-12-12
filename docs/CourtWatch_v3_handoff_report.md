@@ -12436,3 +12436,7 @@ ITF Meta ordinary 2026-12-12T20:02:50.710Z: attempted 5, acquired 5, ordinary 0,
 Il publisher compatto dei link FITP usa un solo torneo alla volta e distanzia le richieste di due secondi, incluso il fallback curl sul medesimo endpoint ufficiale già utilizzato. La lettura delle fasi nel CLI è sequenziale e ha un budget di dieci minuti per torneo: i timeout delle fasi non decorrono mentre attendono altre fasi. I valori ordinari del lettore condiviso restano invariati. Nessun nuovo servizio prod, nessuna modifica alle iscrizioni o cancellazione dei link precedenti in caso di errore a monte.
 
 Validazione: test mirati trasporto, pacing, link, publisher e collegamenti inline; regressione con sette fasi e tempo simulato oltre venti secondi. Questi controlli verificano il codice e non provano che il servizio FITP smetta di restituire risposte vuote; occorre controllare il successivo FITP_LINKS_LITE. Nessun polling o cambio di stato workflow.
+
+## 2026-12-12 — Unica intestazione Tornei in corso
+
+Richiesta utente: eliminare la doppia intestazione nel pannello dei tornei in corso, mantenendo il titolo del pulsante con icona. In v3.html il contenitore della seconda intestazione diventa nativamente hidden, senza la classe cardHead che imposta il layout. Si conserva weeklyAgendaTitle per compatibilità con il rendering esistente. Nessuna modifica a selezione, durata o elenco dei tornei; vale per TCL e Altri che condividono il template. Verifiche: sostituzione unica controllata, sintassi JavaScript e release guard. Verifica visiva produzione dopo deploy.
