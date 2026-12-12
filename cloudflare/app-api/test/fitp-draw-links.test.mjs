@@ -104,3 +104,16 @@ test('authorization, wrong identity and wrong schema are not retried',async()=>{
   let calls=0;await assert.rejects(loadFitpDrawLinks(id,async()=>{calls++;return response()},{wait:async()=>{throw Error('must not wait')}}));assert.equal(calls,1);
  }
 });
+
+
+test('paced CLI reads seven phases sequentially beyond the ordinary twenty second budget',async t=>{
+ let clock=1800000000000,active=0,peak=0,calls=0;
+ t.mock.method(Date,'now',()=>clock);
+ const sections=Array.from({length:7},(_,i)=>section('12345678-1234-4234-8234-'+String(i+1).padStart(12,'0'),'TABELLONE INTERMEDIO '+i));
+ const result=await loadFitpDrawLinks(id,async url=>{
+  if(url.endsWith('/dettaglio'))return Response.json({CompetitionUid:id,Tournaments:[{...singles,TournamentId:987654,Sections:sections}]});
+  active++;peak=Math.max(peak,active);calls++;await Promise.resolve();clock+=10000;active--;
+  return Response.json({Results:[]});
+ },{withParticipants:true,participantConcurrency:1,participantBudgetMs:600000});
+ assert.equal(calls,7);assert.equal(peak,1);assert.equal(result.participantsComplete,true);
+});
