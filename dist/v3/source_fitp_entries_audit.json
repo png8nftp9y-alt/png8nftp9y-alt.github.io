@@ -1,20 +1,20 @@
 {
   "version": "cw-v3-fitp-entry-cache-v1",
-  "generatedAt": "2026-12-12T23:10:53.768Z",
-  "status": "fitp_entries_complete_from_versioned_participant_cache",
+  "generatedAt": "2026-12-12T23:40:52.410Z",
+  "status": "fitp_entries_complete_from_cache_with_retained_refresh_errors",
   "source": "Validated provincial FITP catalog plus permanent official P.U.C. participant snapshots. Active/future tournaments refresh every run; concluded tournaments remain queryable for future player onboarding.",
   "coverageFrom": "2025-12-18",
   "tournamentsInput": 7287,
   "baseTournamentsInput": 6229,
   "archivedTournamentsInput": 7287,
   "participantSnapshots": 7287,
-  "participantSnapshotsRefreshed": 141,
-  "participantSnapshotsReused": 7146,
+  "participantSnapshotsRefreshed": 124,
+  "participantSnapshotsReused": 7163,
   "refreshQueue": 141,
   "fullScan": false,
   "concurrency": 20,
-  "participantsScanned": 530572,
-  "participantsWithCard": 530572,
+  "participantsScanned": 530566,
+  "participantsWithCard": 530566,
   "entriesFound": 424,
   "playersWithEntries": 23,
   "homonymRejected": 1,
@@ -54,6 +54,212 @@
   "byDiscoveryMethod": {
     "fitp_permanent_tournament_archive_versioned_participant_cache_card_strict": 424
   },
-  "errors": [],
-  "refreshErrors": []
+  "errors": [
+    {
+      "competitionId": "CBC35D0D-BEFC-4ED9-BBBF-999388B9D612",
+      "tournamentName": "Open Rodeo di Natale Città di Corigliano-Rossano - 4ª cat. SM-SF € 200",
+      "retainedPreviousCache": true,
+      "error": "fitp_participant_response_invalid"
+    },
+    {
+      "competitionId": "7B230D11-D587-49FC-B50C-DDA77E5F7243",
+      "tournamentName": "ABRUZZO - CAMPIONATI REGIONALI GIOVANILI U10-12-14-16 M/F INDOOR TENNIS 2027",
+      "retainedPreviousCache": true,
+      "error": "fitp_participant_response_invalid"
+    },
+    {
+      "competitionId": "CFF750F7-3EF6-475B-B0DF-3E7549655F69",
+      "tournamentName": "TORNEO 3 CAT PAUSA PRANZO E WEEK END, SING. MAS.- DOPPIO MAS - DOPPIO MISTO ",
+      "retainedPreviousCache": true,
+      "error": "fitp_participant_response_invalid"
+    },
+    {
+      "competitionId": "D2657692-1449-4D09-9EC7-10AC65E9F42B",
+      "tournamentName": "TOS - T.  746   Torneo III^ Categoria Maschile - Anchetta",
+      "retainedPreviousCache": true,
+      "error": "fitp_participant_response_invalid"
+    },
+    {
+      "competitionId": "D6413494-6DC1-421F-AB49-11694645D5EA",
+      "tournamentName": "OPEN DI MERATE 3^ EDIZIONE",
+      "retainedPreviousCache": true,
+      "error": "fitp_participant_response_invalid"
+    },
+    {
+      "competitionId": "BE8A5FE2-7E11-4D34-A814-3265DB22198C",
+      "tournamentName": "Memorial Volpara",
+      "retainedPreviousCache": true,
+      "error": "fitp_participant_response_invalid"
+    },
+    {
+      "competitionId": "DDB326FE-032B-4F6D-A260-64ECFC2F3E6D",
+      "tournamentName": "TOS - T.  739   CVA 2027 TORNEO DELLA BEFANA UNDER 14-16",
+      "retainedPreviousCache": true,
+      "error": "fitp_participant_response_invalid"
+    },
+    {
+      "competitionId": "61BBFB02-0FDD-4997-B234-334795905966",
+      "tournamentName": "LOMB. 1358 PRO TENNIS PANDINO - TORNEO DI SPINO D'ADDA - LIM 4.NC - 2.7 SM/SF",
+      "retainedPreviousCache": true,
+      "error": "fitp_participant_response_invalid"
+    },
+    {
+      "competitionId": "36D4CFED-D221-4A04-A75C-1F6D3DFD19B8",
+      "tournamentName": "rodeo M.C.X. 3^cat maschile",
+      "retainedPreviousCache": true,
+      "error": "fitp_participant_response_invalid"
+    },
+    {
+      "competitionId": "9E684D92-2EA5-4DA1-BD5F-4C39AE72F630",
+      "tournamentName": "1 Trofeo Pasta Felicia",
+      "retainedPreviousCache": true,
+      "error": "fitp_participant_response_invalid"
+    },
+    {
+      "competitionId": "9260031C-E7E1-4A92-9E4F-0E601E80BF6E",
+      "tournamentName": "SAR26 - T136 - TORNEO DI FINE ANNO GT ROSSI -OPEN",
+      "retainedPreviousCache": true,
+      "error": "fitp_participant_response_invalid"
+    },
+    {
+      "competitionId": "39FF8C0F-1C53-46AA-AE18-14B085EB10CC",
+      "tournamentName": "C.T. Faenza",
+      "retainedPreviousCache": true,
+      "error": "fitp_participant_response_invalid"
+    },
+    {
+      "competitionId": "04E75F1B-5BB8-4D6C-AFE2-E8236F7085BC",
+      "tournamentName": "7' TORNEO \"CORSI GROUP\" 3' E 4' CATEGORIA SINGOLARE M e F, DOPPIO MASCHILE E MISTO",
+      "retainedPreviousCache": true,
+      "error": "fitp_participant_response_invalid"
+    },
+    {
+      "competitionId": "B43B3C4C-A681-48C2-8269-EC3ABC95443A",
+      "tournamentName": "Torneo Natalizio 2026-2027",
+      "retainedPreviousCache": true,
+      "error": "fitp_participant_response_invalid"
+    },
+    {
+      "competitionId": "D74554A9-BF1E-42AE-97C1-B84922999C15",
+      "tournamentName": "TORNEO UNDER SCUOLATENNIS.IT - BOLZANO",
+      "retainedPreviousCache": true,
+      "error": "fitp_participant_response_invalid"
+    },
+    {
+      "competitionId": "2426E0B8-D32B-4B8E-9903-B339347316C8",
+      "tournamentName": "RAIFFEISEN WINTERTURNIER 2026/2027",
+      "retainedPreviousCache": true,
+      "error": "fitp_participant_response_invalid"
+    },
+    {
+      "competitionId": "F4B04DF5-DC60-4B9B-B5F5-B590C5EADD04",
+      "tournamentName": "\" NORTH SAILS OPEN \" MONTEPREMI € 1.495     ",
+      "retainedPreviousCache": true,
+      "error": "fitp_participant_response_invalid"
+    }
+  ],
+  "refreshErrors": [
+    {
+      "competitionId": "CBC35D0D-BEFC-4ED9-BBBF-999388B9D612",
+      "tournamentName": "Open Rodeo di Natale Città di Corigliano-Rossano - 4ª cat. SM-SF € 200",
+      "retainedPreviousCache": true,
+      "error": "fitp_participant_response_invalid"
+    },
+    {
+      "competitionId": "7B230D11-D587-49FC-B50C-DDA77E5F7243",
+      "tournamentName": "ABRUZZO - CAMPIONATI REGIONALI GIOVANILI U10-12-14-16 M/F INDOOR TENNIS 2027",
+      "retainedPreviousCache": true,
+      "error": "fitp_participant_response_invalid"
+    },
+    {
+      "competitionId": "CFF750F7-3EF6-475B-B0DF-3E7549655F69",
+      "tournamentName": "TORNEO 3 CAT PAUSA PRANZO E WEEK END, SING. MAS.- DOPPIO MAS - DOPPIO MISTO ",
+      "retainedPreviousCache": true,
+      "error": "fitp_participant_response_invalid"
+    },
+    {
+      "competitionId": "D2657692-1449-4D09-9EC7-10AC65E9F42B",
+      "tournamentName": "TOS - T.  746   Torneo III^ Categoria Maschile - Anchetta",
+      "retainedPreviousCache": true,
+      "error": "fitp_participant_response_invalid"
+    },
+    {
+      "competitionId": "D6413494-6DC1-421F-AB49-11694645D5EA",
+      "tournamentName": "OPEN DI MERATE 3^ EDIZIONE",
+      "retainedPreviousCache": true,
+      "error": "fitp_participant_response_invalid"
+    },
+    {
+      "competitionId": "BE8A5FE2-7E11-4D34-A814-3265DB22198C",
+      "tournamentName": "Memorial Volpara",
+      "retainedPreviousCache": true,
+      "error": "fitp_participant_response_invalid"
+    },
+    {
+      "competitionId": "DDB326FE-032B-4F6D-A260-64ECFC2F3E6D",
+      "tournamentName": "TOS - T.  739   CVA 2027 TORNEO DELLA BEFANA UNDER 14-16",
+      "retainedPreviousCache": true,
+      "error": "fitp_participant_response_invalid"
+    },
+    {
+      "competitionId": "61BBFB02-0FDD-4997-B234-334795905966",
+      "tournamentName": "LOMB. 1358 PRO TENNIS PANDINO - TORNEO DI SPINO D'ADDA - LIM 4.NC - 2.7 SM/SF",
+      "retainedPreviousCache": true,
+      "error": "fitp_participant_response_invalid"
+    },
+    {
+      "competitionId": "36D4CFED-D221-4A04-A75C-1F6D3DFD19B8",
+      "tournamentName": "rodeo M.C.X. 3^cat maschile",
+      "retainedPreviousCache": true,
+      "error": "fitp_participant_response_invalid"
+    },
+    {
+      "competitionId": "9E684D92-2EA5-4DA1-BD5F-4C39AE72F630",
+      "tournamentName": "1 Trofeo Pasta Felicia",
+      "retainedPreviousCache": true,
+      "error": "fitp_participant_response_invalid"
+    },
+    {
+      "competitionId": "9260031C-E7E1-4A92-9E4F-0E601E80BF6E",
+      "tournamentName": "SAR26 - T136 - TORNEO DI FINE ANNO GT ROSSI -OPEN",
+      "retainedPreviousCache": true,
+      "error": "fitp_participant_response_invalid"
+    },
+    {
+      "competitionId": "39FF8C0F-1C53-46AA-AE18-14B085EB10CC",
+      "tournamentName": "C.T. Faenza",
+      "retainedPreviousCache": true,
+      "error": "fitp_participant_response_invalid"
+    },
+    {
+      "competitionId": "04E75F1B-5BB8-4D6C-AFE2-E8236F7085BC",
+      "tournamentName": "7' TORNEO \"CORSI GROUP\" 3' E 4' CATEGORIA SINGOLARE M e F, DOPPIO MASCHILE E MISTO",
+      "retainedPreviousCache": true,
+      "error": "fitp_participant_response_invalid"
+    },
+    {
+      "competitionId": "B43B3C4C-A681-48C2-8269-EC3ABC95443A",
+      "tournamentName": "Torneo Natalizio 2026-2027",
+      "retainedPreviousCache": true,
+      "error": "fitp_participant_response_invalid"
+    },
+    {
+      "competitionId": "D74554A9-BF1E-42AE-97C1-B84922999C15",
+      "tournamentName": "TORNEO UNDER SCUOLATENNIS.IT - BOLZANO",
+      "retainedPreviousCache": true,
+      "error": "fitp_participant_response_invalid"
+    },
+    {
+      "competitionId": "2426E0B8-D32B-4B8E-9903-B339347316C8",
+      "tournamentName": "RAIFFEISEN WINTERTURNIER 2026/2027",
+      "retainedPreviousCache": true,
+      "error": "fitp_participant_response_invalid"
+    },
+    {
+      "competitionId": "F4B04DF5-DC60-4B9B-B5F5-B590C5EADD04",
+      "tournamentName": "\" NORTH SAILS OPEN \" MONTEPREMI € 1.495     ",
+      "retainedPreviousCache": true,
+      "error": "fitp_participant_response_invalid"
+    }
+  ]
 }
