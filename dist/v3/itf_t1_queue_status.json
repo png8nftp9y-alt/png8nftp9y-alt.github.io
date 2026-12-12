@@ -1,6 +1,6 @@
 {
   "version": 5,
-  "generatedAt": "2026-12-12T09:37:32.139Z",
+  "generatedAt": "2026-12-12T09:54:49.933Z",
   "today": "2026-12-12",
   "windowEnd": "2026-12-15",
   "criterion": "Artefatto acquisito e non vuoto, senza controllo righe/BYE; tutti i gironi RR dichiarati acquisiti; singolare main draw KO escluso nella stessa famiglia RR.",
@@ -51,15 +51,15 @@
         "tournamentName": "J30 Santiago",
         "startDate": "2026-12-14",
         "endDate": "2026-12-20",
-        "status": "inventory_required",
-        "inventoryError": "GetEventFilters_incapsula_challenge",
+        "status": "inventory_empty",
+        "inventoryError": "empty_inventory",
         "knownDraws": null,
         "acquiredDraws": null,
         "missingDraws": null,
         "missingEvents": [],
         "resolvedEvents": [],
         "needsInventory": true,
-        "checkedAt": "2026-12-12T09:31:06.713Z",
+        "checkedAt": "2026-12-12T09:45:45.760Z",
         "eligibleFrom": "2026-12-13"
       },
       {
@@ -78,10 +78,10 @@
             "family": "B-S-M",
             "structure": "KO",
             "acquired": false,
-            "reasonCode": "draw_without_players",
-            "detail": "tabellone restituito senza giocatori; acquisizione non completata",
-            "lastError": "draw_not_published_or_incomplete",
-            "lastAttemptAt": "2026-12-12T09:31:48.887Z",
+            "reasonCode": "incapsula_blocked",
+            "detail": "richiesta bloccata da Incapsula",
+            "lastError": "GetDrawsheet_incapsula_challenge",
+            "lastAttemptAt": "2026-12-12T09:46:38.010Z",
             "rowParity": null,
             "sources": []
           },
@@ -90,10 +90,10 @@
             "family": "B-D-M",
             "structure": "KO",
             "acquired": false,
-            "reasonCode": "draw_without_players",
-            "detail": "tabellone restituito senza giocatori; acquisizione non completata",
-            "lastError": "draw_not_published_or_incomplete",
-            "lastAttemptAt": "2026-12-12T09:31:48.887Z",
+            "reasonCode": "incapsula_blocked",
+            "detail": "richiesta bloccata da Incapsula",
+            "lastError": "GetDrawsheet_incapsula_challenge",
+            "lastAttemptAt": "2026-12-12T09:46:38.010Z",
             "rowParity": null,
             "sources": []
           },
@@ -102,10 +102,10 @@
             "family": "G-S-M",
             "structure": "KO",
             "acquired": false,
-            "reasonCode": "draw_without_players",
-            "detail": "tabellone restituito senza giocatori; acquisizione non completata",
-            "lastError": "draw_not_published_or_incomplete",
-            "lastAttemptAt": "2026-12-12T09:31:48.887Z",
+            "reasonCode": "incapsula_blocked",
+            "detail": "richiesta bloccata da Incapsula",
+            "lastError": "GetDrawsheet_incapsula_challenge",
+            "lastAttemptAt": "2026-12-12T09:46:38.010Z",
             "rowParity": null,
             "sources": []
           },
@@ -114,17 +114,17 @@
             "family": "G-D-M",
             "structure": "KO",
             "acquired": false,
-            "reasonCode": "draw_without_players",
-            "detail": "tabellone restituito senza giocatori; acquisizione non completata",
-            "lastError": "draw_not_published_or_incomplete",
-            "lastAttemptAt": "2026-12-12T09:31:48.887Z",
+            "reasonCode": "incapsula_blocked",
+            "detail": "richiesta bloccata da Incapsula",
+            "lastError": "GetDrawsheet_incapsula_challenge",
+            "lastAttemptAt": "2026-12-12T09:46:38.010Z",
             "rowParity": null,
             "sources": []
           }
         ],
         "resolvedEvents": [],
         "needsInventory": false,
-        "checkedAt": "2026-12-12T09:31:48.887Z",
+        "checkedAt": "2026-12-12T09:46:38.010Z",
         "eligibleFrom": "2026-12-13"
       }
     ],
@@ -132,10 +132,10 @@
     "missingDraws": 4,
     "acquiredDraws": 1,
     "missingByReason": {
-      "draw_without_players": 4
+      "incapsula_blocked": 4
     },
     "byStatus": {
-      "inventory_required": 1,
+      "inventory_empty": 1,
       "missing": 1
     }
   },
