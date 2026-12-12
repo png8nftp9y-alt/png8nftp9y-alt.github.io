@@ -11,7 +11,7 @@ test('Coverage gives the exact critical failed run and reason; current active wo
  assert.equal(renderCoverageCauses({overall:'green',items:[]}), '');assert.match(renderCoverageCauses({overall:'red',items:[]}),/dettaglio.*non è disponibile/);
  assert.match(renderCoverageCauses({overall:'red',items:[{label:'Controllo dati',critical:true,status:'red',detail:'dato mancante'}]}),/Run non registrato/);
 });
-test('complete Diagnostics reading, Coverage and failed-run links stay together until explicit refresh; normal opening needs zero D1/HTTP reads',async()=>{
+test('saved diagnostic states and failed-run links stay fixed while Coverage uses its current observed-player section; opening HTML needs zero D1/HTTP reads',async()=>{
  const d=database();const values=new Map();let reads=0,saves=0,requests=0;
  const db={prepare(sql){reads++;return d.db.prepare(sql)}};
  const env={ADMIN_TOKEN:'secret',DB:db,ARCHIVE:{async get(key){return values.has(key)?{json:async()=>JSON.parse(values.get(key))}:null},async put(key,value){saves++;values.set(key,value)}}};
@@ -19,8 +19,9 @@ test('complete Diagnostics reading, Coverage and failed-run links stay together 
  const publish=(status,items)=>d.publishRuntimeDocuments({'dist/v3/sync_status.json':{coverageFrom:'2025-12-18',checks:{players:23,tournamentEntries:513}},'dist/v3/diagnostics.json':{generatedAt:'2026-10-26T12:00:00Z',overall:status,items},'dist/v3/operational_status.json':{generatedAt:'2026-10-26T12:00:00Z',items,workflowStates:items}});
  const beforeFetch=globalThis.fetch;globalThis.fetch=async()=>{requests++;throw Error('external reads forbidden')};
  try{
-  publish('red',[issue]);let writes=d.writes();const response=await worker.fetch(req(true),env),red=await response.text();assert.equal(response.status,200);assert.match(red,/Dal: <b>2025-12-18/);assert.match(red,/Giocatori: <b>23/);assert.match(red,/Presenze visibili: <b>513/);assert.match(red,/run 701/);assert.match(red,/event_switch_failed/);assert.match(red,/src="\/admin\/panels.js"/);assert.equal((red.match(/id="admin-identity-refresh"/g)||[]).length,0);assert.doesNotMatch(red,/currentPanels=1|admin-panel-loader/);assert.equal(d.writes(),writes);assert.equal(saves,1);
+  publish('red',[issue]);let writes=d.writes();const response=await worker.fetch(req(true),env),red=await response.text();assert.equal(response.status,200);assert.match(red,/Dal: <b>2025-12-18/);assert.match(red,/id="admin-observed-coverage"/);assert.match(red,/id="admin-coverage-content"/);assert.match(red,/Caricamento copertura corrente/);assert.doesNotMatch(red,/Giocatori: <b>23|Presenze visibili: <b>513/);assert.equal((red.match(/<h2>Copertura<\/h2>/g)||[]).length,1);assert.match(red,/run 701/);assert.match(red,/event_switch_failed/);assert.match(red,/src="\/admin\/panels.js"/);assert.equal((red.match(/id="admin-identity-refresh"/g)||[]).length,0);assert.doesNotMatch(red,/currentPanels=1|admin-panel-loader/);assert.equal(d.writes(),writes);assert.equal(saves,1);
   publish('green',[]);writes=d.writes();const priorReads=reads;const retained=await worker.fetch(req(false),env);assert.equal(await retained.text(),red);assert.equal(reads,priorReads);assert.equal(saves,1);
   const refreshed=await worker.fetch(req(true),env),green=await refreshed.text();const coverage=green.match(/<h2>Copertura<\/h2>[\s\S]*?<\/section>/)[0];assert.match(coverage,/pill ok">green/);assert.doesNotMatch(coverage,/run 701|event_switch_failed/);assert.equal(saves,2);assert.equal(d.writes(),writes);assert.equal(requests,0);
  }finally{globalThis.fetch=beforeFetch;d.close()}
 });
+
