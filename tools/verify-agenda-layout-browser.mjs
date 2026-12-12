@@ -49,19 +49,15 @@ try{
    assert.equal(await page.locator('#weeklyAgendaContent .weeklyTournament').count(),1);
    await page.locator('#weeklyAgendaToggle').click();
    await page.locator('#weeklyAgendaToggle').click();
-   const currentWeekTitle=await page.locator('#weeklyAgendaTitle').textContent();
-   await page.locator('#prevAgenda').click();
-   assert.equal(await page.locator('#weeklyAgendaToggle').isVisible(),false,'previous Sunday is outside the actual current week');
-   assert.equal(await page.locator('#weeklyAgendaPanel').isVisible(),false,'leaving the current week closes the summary');
-   assert.equal(await page.locator('#weeklyAgendaToggle').getAttribute('aria-expanded'),'false');
-   await page.locator('#nextAgenda').click();
-   assert.equal(await page.locator('#weeklyAgendaToggle').isVisible(),true,'returning to current Monday restores the control');
-   assert.equal(await page.locator('#weeklyAgendaPanel').isVisible(),false);
-   await page.locator('#weeklyAgendaToggle').click();
-   await page.locator('#nextAgenda').click();
-   assert.equal(await page.locator('#weeklyAgendaToggle').isVisible(),true,'current Tuesday keeps the control');
-   assert.equal(await page.locator('#weeklyAgendaTitle').textContent(),currentWeekTitle,'the summary stays bound to the actual week');
-   await page.locator('#prevAgenda').click();
+   assert.equal(await page.locator('#weeklyAgendaTitle').textContent(),'Tornei in corso');
+   for(const direction of ['prevAgenda','nextAgenda','nextAgenda','prevAgenda']){
+    await page.locator('#'+direction).click();
+    assert.equal(await page.locator('#weeklyAgendaToggle').isVisible(),true,'ongoing control is independent of selected agenda week');
+    assert.equal(await page.locator('#weeklyAgendaPanel').isVisible(),true,'agenda navigation retains the open ongoing panel');
+    assert.equal(await page.locator('#weeklyAgendaToggle').getAttribute('aria-expanded'),'true');
+    assert.equal(await page.locator('#weeklyAgendaTitle').textContent(),'Tornei in corso');
+    assert.equal(await page.locator('#weeklyAgendaContent .weeklyTournament').count(),1,'today participation stays visible independently of agenda date');
+   }
    await page.locator('#weeklyAgendaToggle').click();
    await page.locator('#agendaDemographicFilter summary').click();
    await page.evaluate(()=>{navigationRenderCalls={};});
@@ -140,6 +136,28 @@ try{
    assert.equal(await page.locator('#playersList .avatarCompeting').count(),3,circuit+': acquired registration without results lights every player in both groups');
    assert.equal(await page.locator('#weeklyAgendaContent .weeklyTournament').count(),1,circuit+': weekly summary uses the same rule');
   }
+  // Two-week tournament persists into week two; an explicit result still removes the player.
+  await page.evaluate(()=>{
+   state.data.matches=[];
+   state.data.tournaments=state.data.tournaments.map(t=>({...t,startDate:'2026-09-20',endDate:'2026-10-04'}));
+   state.agenda=new Date(2026,7,1,12);
+  });
+  for(const date of ['2026-09-28','2026-10-04']){
+   await page.clock.setFixedTime(new Date(date+'T12:00:00Z'));
+   await page.evaluate(()=>{renderPlayers();renderWeeklyAgenda();});
+   assert.equal(await page.locator('#weeklyAgendaContent .weeklyTournament').count(),1,'two-week event remains through actual end: '+date);
+   assert.equal(await page.locator('#playersList .avatarCompeting').count(),3);
+  }
+  await page.evaluate(()=>{
+   state.data.matches=state.data.tournaments.map(t=>({playerId:t.playerId,competitionId:t.competitionId,circuit:t.circuit,date:'2026-10-04',event:'GS14',round:'Quarter final',status:'completed',outcomeConfirmed:true,won:false}));
+   renderPlayers();renderWeeklyAgenda();
+  });
+  assert.equal(await page.locator('#weeklyAgendaContent .weeklyTournament').count(),0,'verified elimination removes participants before the date interval expires');
+  await page.evaluate(()=>{state.data.matches=[];});
+  await page.clock.setFixedTime(new Date('2026-10-05T12:00:00Z'));
+  await page.evaluate(()=>{renderPlayers();renderWeeklyAgenda();});
+  assert.equal(await page.locator('#weeklyAgendaContent .weeklyTournament').count(),0,'event leaves after actual end even with no results');
+  await page.clock.setFixedTime(new Date('2026-09-21T12:00:00Z'));
   await page.evaluate(()=>renderProfile('layout-a'));
   assert.equal(await page.locator('.profileHero .avatarCompeting').count(),0,'profile avatar retains original appearance');
   await page.evaluate(original=>{state.data.tournaments=original;},activityTournaments);
