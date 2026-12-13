@@ -1,4 +1,5 @@
-import {listR2Inventory} from './r2-inventory-pages.mjs';
+import {listR2InventoryAsync} from './r2-inventory-pages.mjs';
+import {persistentInventoryClient} from './r2-inventory-client.mjs';
 import {appendFileSync} from 'node:fs';
 import {readObservabilityTelemetry} from '../../cloudflare/app-api/lib/cloudflare-observability-usage.mjs';
 // R2 semantic audit rerun after ITF archive recovery.
@@ -30,7 +31,7 @@ async function api(path, { method = 'GET', body, readToken } = {}) {
   return { status: response.status, success: Boolean(payload.success), result: payload.result ?? null, errors: payload.errors ?? [] };
 }
 async function graphql(name, query) {
-  const response = await fetch('https://api.cloudflare.com/client/v4/graphql', { method: 'POST', headers, body: JSON.stringify({ query, variables: { accountTag: account, from, to } }) });
+  const response = await fetch('https://api.cloudflare.com/client/v4/graphql', { method: 'POST', headers, body: JSON.stringify({ query, variables: { accountTag: account, from, to } }), signal:AbortSignal.timeout(30000) });
   const body = await response.json().catch(() => ({}));
   return { name, status: response.status, success: response.ok && !body.errors?.length, data: body.data ?? null, errors: body.errors ?? [] };
 }
@@ -52,18 +53,20 @@ function r2ListFailure(result){
   const redact=value=>{let text=String(value||'');for(const [key,value]of Object.entries(process.env))if(/TOKEN|SECRET|ACCESS_KEY|ACCOUNT_ID|BUCKET/.test(key)&&value)text=text.split(value).join('[redacted]');return text.slice(0,2000)};
   return {status:result.status??null,signal:result.signal||null,errorCode:result.error?.code||null,errorMessage:redact(result.error?.message),stderr:redact(result.stderr),stdoutBytes:Buffer.byteLength(result.stdout||''),maxBufferBytes:64*1024*1024};
 }
-function auditR2Structure(){
+async function auditR2Structure(){
   const bucket=process.env.R2_BUCKET,endpoint=`https://${process.env.R2_ACCOUNT_ID}.r2.cloudflarestorage.com`;
   if(!bucket||!process.env.R2_ACCOUNT_ID||!process.env.R2_ACCESS_KEY_ID||!process.env.R2_SECRET_ACCESS_KEY)return{success:false,reason:'missing_r2_credentials'};
   const env={...process.env,AWS_ACCESS_KEY_ID:process.env.R2_ACCESS_KEY_ID,AWS_SECRET_ACCESS_KEY:process.env.R2_SECRET_ACCESS_KEY,AWS_DEFAULT_REGION:'auto'},aws=args=>spawnSync('aws',['--endpoint-url',endpoint,...args],{encoding:'utf8',env,maxBuffer:64*1024*1024});
-  const listing=listR2Inventory(aws,bucket,{failure:r2ListFailure,onPage:progress=>{if(progress.pages%50===0)console.log('R2_INVENTORY_PROGRESS='+JSON.stringify(progress))}});
+  const inventoryStarted=Date.now(),client=persistentInventoryClient();let listing;try{listing=await listR2InventoryAsync(token=>client.page(token),{onPage:progress=>{if(progress.pages%50===0)console.log('R2_INVENTORY_PROGRESS='+JSON.stringify(progress))}})}finally{client.close()}
   if(!listing.success){console.log('R2_INVENTORY_FAILURE='+JSON.stringify(listing));return listing;}
-  console.log('R2_INVENTORY_COMPLETE='+JSON.stringify({pages:listing.pages,objects:listing.objects.length}));
+  console.log('R2_INVENTORY_COMPLETE='+JSON.stringify({pages:listing.pages,objects:listing.objects.length,elapsedMs:Date.now()-inventoryStarted,client:"persistent_s3"}));
   const objects=listing.objects,referenced=new Map(),prefixes=new Map(),duplicates=new Map();
   for(const item of objects){const match=String(item.Key||'').match(/^([^/]+\/[^/]+)\/pointers\/(?:current|backup-1|backup-2)\.json$/);if(!match)continue;const read=aws(['s3','cp',`s3://${bucket}/${item.Key}`,'-','--only-show-errors']);if(read.status!==0)continue;try{const generation=JSON.parse(read.stdout).generation;if(generation){let keep=referenced.get(match[1]);if(!keep){keep=new Set();referenced.set(match[1],keep)}keep.add(generation)}}catch{}}
   for(const item of objects){const key=String(item.Key||''),prefix=key.split('/').slice(0,2).join('/')||'(root)',size=Number(item.Size||0),row=prefixes.get(prefix)||{objects:0,bytes:0,generations:new Map(),nonGenerationBytes:0};row.objects++;row.bytes+=size;const generation=key.match(/^[^/]+\/[^/]+\/generations\/([^/]+)\//);if(generation)row.generations.set(generation[1],(row.generations.get(generation[1])||0)+size);else row.nonGenerationBytes+=size;prefixes.set(prefix,row);const etag=String(item.ETag||'').replaceAll('"','');if(etag){const id=`${size}:${etag}`,dup=duplicates.get(id)||{count:0,size};dup.count++;duplicates.set(id,dup)}}
   const objectByKey=new Map(objects.map(item=>[String(item.Key||''),item])),etagOf=item=>String(item?.ETag||'').replaceAll('"','');
-  const readGenerationJson=key=>{const read=spawnSync('aws',['--endpoint-url',endpoint,'s3','cp',`s3://${bucket}/${key}`,'-','--only-show-errors'],{env,maxBuffer:64*1024*1024});if(read.status!==0)return null;try{const body=key.endsWith('.gz')?gunzipSync(read.stdout):read.stdout;return JSON.parse(body.toString('utf8'))}catch{return null}};
+  const generationJsonCache=new Map();let generationReads=0,generationCacheHits=0;
+  const readGenerationJson=key=>{if(generationJsonCache.has(key)){generationCacheHits++;return generationJsonCache.get(key);}const value=readGenerationJsonOnce(key);generationJsonCache.set(key,value);return value};
+  const readGenerationJsonOnce=key=>{generationReads++;const read=spawnSync('aws',['--endpoint-url',endpoint,'s3','cp',`s3://${bucket}/${key}`,'-','--only-show-errors'],{env,maxBuffer:64*1024*1024});if(read.status!==0)return null;try{const body=key.endsWith('.gz')?gunzipSync(read.stdout):read.stdout;return JSON.parse(body.toString('utf8'))}catch{return null}};
   const identityContainers=new Set(['relations','targets','tournaments','players','results','participants','draws','matches','entries']);
   const identityFields=['id','competitionId','tournamentId','sourceTournamentId','playerId','worldTennisId','matchId','profileId'];
   const semanticIds=(value,path='',out=new Set())=>{if(Array.isArray(value)){value.forEach((item,index)=>semanticIds(item,`${path}[]`,out));return out}if(!value||typeof value!=='object')return out;const parts=identityFields.filter(field=>value[field]!=null&&String(value[field])!=='').map(field=>`${field}:${String(value[field])}`);if(parts.length)out.add(`record:${parts.join('|')}`);for(const[key,child]of Object.entries(value)){if(identityContainers.has(key)&&child&&typeof child==='object'&&!Array.isArray(child))for(const childKey of Object.keys(child))out.add(`${key}:${childKey}`);semanticIds(child,path?`${path}.${key}`:key,out)}return out};
@@ -90,6 +93,7 @@ function auditR2Structure(){
     });
     result[prefix]={objects:row.objects,bytes:row.bytes,generations:row.generations.size,referencedGenerations:keep.size,referencedGenerationIds:[...keep],unreferencedGenerations:unused.length,unreferencedGenerationBytes:unused.reduce((sum,[,bytes])=>sum+bytes,0),unreferencedGenerationDetails,nonGenerationBytes:row.nonGenerationBytes};
   }
+  console.log('R2_SEMANTIC_READS='+JSON.stringify({reads:generationReads,cacheHits:generationCacheHits}));
   return{success:true,pages:listing.pages,objects:objects.length,bytes:objects.reduce((sum,row)=>sum+Number(row.Size||0),0),duplicateBytes:[...duplicates.values()].reduce((sum,row)=>sum+(row.count>1?(row.count-1)*row.size:0),0),prefixes:result};
 }
 function persistR2Snapshot(snapshot){
@@ -99,7 +103,7 @@ function persistR2Snapshot(snapshot){
   const result=spawnSync('aws',['--endpoint-url',`https://${accountId}.r2.cloudflarestorage.com`,'s3','cp','-',`s3://${bucket}/monitoring/cloudflare-usage/current.json`,'--content-type','application/json','--only-show-errors'],{encoding:'utf8',env,input:JSON.stringify(snapshot),maxBuffer:4*1024*1024});
   return{success:result.status===0,status:result.status,reason:result.status===0?null:'r2_upload_failed',stderr:String(result.stderr||'').slice(0,500)};
 }
-const r2Structure=auditR2Structure(),subscriptionRows=safeList(subscriptions.result);
+const r2Structure=await auditR2Structure(),subscriptionRows=safeList(subscriptions.result);
 const snapshot={observability,schemaVersion:1,generatedAt:now.toISOString(),cycle:{start:from,end:target,billingDay,elapsedDays,remainingDays},subscriptions:{active:subscriptionRows.filter(row=>String(row.status).toLowerCase()==='active').length,listed:subscriptionRows.length,recurringPrice:Number(subscriptionRows.reduce((sum,row)=>sum+Number(row.price||0),0).toFixed(2)),currencies:[...new Set(subscriptionRows.map(row=>row.rate_plan?.currency).filter(Boolean))]},d1:{success:d1.success,totals:d1Totals,daily:daily(d1Groups,['rowsRead','rowsWritten']),storedBytes:inventory.d1StoredBytes,rowsRead:project(d1Totals.rowsRead,25_000_000_000),rowsWritten:project(d1Totals.rowsWritten,50_000_000),storage:storageUsageMetric(inventory.d1StoredBytes,5_000_000_000)},workers:{success:workers.success,totals:workerTotals,daily:daily(workerGroups,['requests','errors','subrequests','duration']),requests:project(workerTotals.requests,10_000_000),cpu:project(workerTotals.duration,30_000_000)},r2:{success:r2Operations.success&&r2Structure.success,totals:r2Totals,daily:daily(r2Groups,['requests','responseBytes']),structure:r2Structure,operationClasses:r2OperationUsage(r2Groups,project),storage:storageUsageMetric(r2Structure.success?r2Structure.bytes:null,10_000_000_000),note:'Standard R2: Class A and B have separate monthly allowances. Free and unknown actions are reported separately; analytics forecasts are estimates, not an invoice.'},inventory,endpoints:{subscriptions:subscriptions.status,databases:databases.status,buckets:buckets.status,kv:kv.status,queues:queues.status,scripts:scripts.status}};
 const persisted=persistR2Snapshot(snapshot);
 console.log('CLOUDFLARE_USAGE_SNAPSHOT='+JSON.stringify(snapshot));
