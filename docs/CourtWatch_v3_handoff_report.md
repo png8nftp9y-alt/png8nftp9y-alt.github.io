@@ -12472,3 +12472,8 @@ Il workflow FITP entries ora pubblica prima iscrizioni e calendario, poi esegue 
 ## 2026-12-13 — Allineamento complessivo dei contesti test per renderer stabili
 Worker 49048051307 e D1 API 49048152913 fallivano nello stesso simulatore della pagina torneo FITP per updateMatchContent assente. Verificati anche gli altri test che invocano renderTournament e renderOpponentHistory in VM: aggiunto il solo adattatore HTML ai contesti delle date FITP, acceptance avversario, partecipazione in corso, storico Europe e presentazione tornei. Nessuna asserzione rimossa e nessun cambiamento applicativo o database. Le immagini reali rimangono controllate dal run browser 49047474450 verde in Chromium e WebKit. Validazione locale: tutti i 57 test degli otto file correlati passano, compresi ranking e storico ITF gia corretti. Suite completa Worker e D1 API da verificare su GitHub dopo pubblicazione.
 
+
+
+## 2026-12-13 — Verifica revisione del job FITP draw-links
+Il run Worker 49048609468 ha superato i precedenti errori dei renderer e si e fermato sul controllo engine-d1-routing: il commit 2c70fed8d7a9bc2f8f3f80652000f2ae21dffe20 ha separato draw-links e lo fa leggere dalla revisione pubblicata da entries. Il test ora ammette questa sola catena verificando nome del workflow, dipendenza needs: entries, output published_ref, checkout iniziale main e registrazione git rev-parse HEAD dopo il passo di pubblicazione. Revisioni arbitrarie, output github.sha, dipendenza diversa e produttore diverso sono ancora rifiutati e coperti da test negativi. Nessun workflow o codice applicativo modificato. Sette test routing passati localmente; deploy e suite completa da verificare su GitHub.
+

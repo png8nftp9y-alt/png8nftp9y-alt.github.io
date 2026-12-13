@@ -28,14 +28,32 @@ test('ITF draw, metadata and ranking motors retain explicit direct D1 writes and
  assert.match(read('cloudflare/app-api/lib/personal-tennis-europe-history.mjs'),/match_participants/);
  assert.match(read('cloudflare/app-api/src/index.js'),/tennis_europe_ranking_history/);
 });
-test('motor runs resolve main at start and keep one code revision across their acquisition shards',()=>{
- for(const file of new Set([...routes.map(route=>route.producer),'courtwatch-tennis-europe-ranking-history.yml','courtwatch-tennis-europe-oop-backfill.yml'])){
-  const source=read('.github/workflows/'+file);
-  const checkouts=[...source.matchAll(/uses: actions\/checkout@[^\n]+\n([\s\S]*?)(?=^      - |$(?![\s\S]))/gm)];
-  assert.ok(checkouts.length,file+': checkout missing');
-  for(const checkout of checkouts)assert.match(checkout[1],/ref: (?:main\b|"?\$\{\{ needs.engine-source.outputs.sha \}\})/,file+': event SHA can execute stale engine code');
-  if(source.includes('needs.engine-source.outputs.sha')){assert.match(source,/engine-source:\n[\s\S]*?ref: main/);assert.match(source,/sha: \$\{\{ steps.source.outputs.sha \}\}/);}
+function verifyMotorRevision(source,file){
+ const checkouts=[...source.matchAll(/uses: actions\/checkout@[^\n]+\n([\s\S]*?)(?=^      - |$(?![\s\S]))/gm)];
+ assert.ok(checkouts.length,file+': checkout missing');
+ for(const checkout of checkouts){
+  if(/ref: (?:main\b|"?\$\{\{ needs.engine-source.outputs.sha \}\})/.test(checkout[1]))continue;
+  // FITP draw links consume the exact revision recorded after successful entries publication.
+  assert.equal(file,'courtwatch-v3-fitp-entries.yml',file+': unsupported revision producer');
+  assert.match(checkout[1],/ref: \$\{\{ needs.entries.outputs.published_sha \}\}/);
+  const job=source.slice(source.lastIndexOf('\n  draw-links:',checkout.index),checkout.index);
+  assert.match(job,/^\n  draw-links:\n[\s\S]*?^    needs: entries\s*$/m);
+  const entries=source.slice(source.indexOf('\n  entries:'),source.indexOf('\n  draw-links:'));
+  assert.match(entries,/published_sha: \$\{\{ steps.published_ref.outputs.sha \}\}/);
+  assert.match(entries,/uses: actions\/checkout@[^\n]+\n\s+with:\n\s+ref: main\b/);
+  assert.match(entries,/if git push origin HEAD:main; then\n\s+exit 0\n\s+fi/);
+  assert.match(entries,/exit 1\n\s+- name: Record published source revision\n\s+id: published_ref\n\s+run: echo "sha=\$\(git rev-parse HEAD\)" >> "\$GITHUB_OUTPUT"/);
  }
+ if(source.includes('needs.engine-source.outputs.sha')){assert.match(source,/engine-source:\n[\s\S]*?ref: main/);assert.match(source,/sha: \$\{\{ steps.source.outputs.sha \}\}/);}
+}
+test('motor runs resolve main at start and keep a verified code revision across acquisition and publication jobs',()=>{
+ for(const file of new Set([...routes.map(route=>route.producer),'courtwatch-tennis-europe-ranking-history.yml','courtwatch-tennis-europe-oop-backfill.yml']))verifyMotorRevision(read('.github/workflows/'+file),file);
+});
+test('FITP published revision is accepted only with its producer, dependency and exact recorded HEAD',()=>{
+ const file='courtwatch-v3-fitp-entries.yml',source=read('.github/workflows/'+file);
+ verifyMotorRevision(source,file);
+ for(const changed of [source.replace('needs: entries','needs: unrelated'),source.replace('published_sha: ${{ steps.published_ref.outputs.sha }}','published_sha: ${{ github.sha }}'),source.replace('sha=$(git rev-parse HEAD)','sha=arbitrary'),source.replace('ref: ${{ needs.entries.outputs.published_sha }}','ref: ${{ github.sha }}')])assert.throws(()=>verifyMotorRevision(changed,file));
+ assert.throws(()=>verifyMotorRevision(source,'unrelated-engine.yml'));
 });
 test('D1 runtime publication remains completion-driven without a periodic schedule',()=>{
  for(const file of ['courtwatch-runtime-documents-d1.yml']){
