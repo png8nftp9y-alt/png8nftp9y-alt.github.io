@@ -9,23 +9,46 @@ permissions:
 jobs:
   diagnose:
     runs-on: ubuntu-latest
-    timeout-minutes: 3
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Compare native request and existing loader without storage writes
+      - name: Compare exact publisher with read-only storage and in-memory writes
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          CLOUDFLARE_D1_DATABASE_ID: cc3b23ac-7f90-4a4d-9ec3-44f0f22e6fda
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_BUCKET: ${{ secrets.R2_BUCKET }}
         run: |
           node --input-type=module <<'JS'
-          import {execFileSync} from 'node:child_process';
           import {loadFitpDrawLinks} from './cloudflare/app-api/lib/fitp-draw-links.mjs';
+          import {fitpOfficialCliFetch} from './cloudflare/app-api/lib/fitp-official-cli-fetch.mjs';
+          import {pacedFitpFetch} from './cloudflare/app-api/lib/fitp-paced-fetch.mjs';
+          import {openReadOnlyD1} from './cloudflare/app-api/lib/read-only-d1-client.mjs';
+          import {privateR2Client} from './cloudflare/app-api/lib/private-r2-client.mjs';
+          import {selectedFitpLinksPlayers,publishFitpLinksLite} from './cloudflare/app-api/lib/fitp-draw-links-lite-producer.mjs';
           const id='19022DB1-3EFF-416F-8939-695F3C1ED4E7';
-          const url='https://dp-myfit-test-function-v2.azurewebsites.net/api/v3/puc/competizione/dettaglio';
-          const headers={'Content-Type':'application/json',Accept:'application/json',Origin:'https://www.fitp.it',Referer:'https://www.fitp.it/Tornei/Ricerca-tornei','User-Agent':'Mozilla/5.0 CourtWatch/fitp-draw-links'};
-          const body=JSON.stringify({competitionUid:id});
-          function summary(text){let d;try{d=JSON.parse(text)}catch{}return {bytes:Buffer.byteLength(text),json:!!d,matchingId:d?.CompetitionUid?.toUpperCase()===id,tournaments:Array.isArray(d?.Tournaments)?d.Tournaments.length:null};}
-          try{const r=await fetch(url,{method:'POST',headers,body,signal:AbortSignal.timeout(20000)});console.log('NODE_DETAIL='+JSON.stringify({status:r.status,...summary(await r.text())}));}catch(e){console.log('NODE_ERROR='+JSON.stringify({name:e.name,code:e.cause?.code}));}
-          try{const args=['--silent','--show-error','--connect-timeout','5','--max-time','20','--request','POST'];for(const [k,v]of Object.entries(headers))args.push('--header',k+': '+v);args.push('--data-binary',body,'--write-out','\n%{http_code}',url);const out=execFileSync('curl',args,{encoding:'utf8',timeout:22000,maxBuffer:4*1024*1024}),i=out.lastIndexOf('\n');console.log('CURL_DETAIL='+JSON.stringify({status:Number(out.slice(i+1)),...summary(out.slice(0,i))}));}catch(e){console.log('CURL_ERROR='+JSON.stringify({status:e.status,code:e.code}));}
-          try{const r=await loadFitpDrawLinks(id);console.log('EXISTING_LOADER='+JSON.stringify({competitionId:r.competitionId,draws:r.draws.length}));}catch(e){console.log('LOADER_ERROR='+JSON.stringify({message:e.message}));process.exitCode=1;}
+          const metrics={},transport=fitpOfficialCliFetch({metrics,fallbackPauseMs:2000});
+          const fetcher=pacedFitpFetch(async(url,init)=>{
+           const r=await transport(url,init),text=await r.clone().text();
+           console.log('FITP_RESPONSE='+JSON.stringify({stage:url.includes('/dettaglio')?'detail':'phase',status:r.status,bytes:Buffer.byteLength(text)}));
+           return r;
+          });
+          const load=(id,fetcher,options)=>loadFitpDrawLinks(id,fetcher,{...options,participantConcurrency:1,participantBudgetMs:120000});
+          try{
+           const before=await loadFitpDrawLinks(id,fetcher);
+           console.log('BEFORE_D1='+JSON.stringify({draws:before.draws.length}));
+           const client=await openReadOnlyD1(),players=await selectedFitpLinksPlayers(client);
+           console.log('SELECTION='+JSON.stringify({players:players.length}));
+           const remote=privateR2Client(),memory=new Map();
+           const archive={get:async key=>memory.has(key)?{json:async()=>JSON.parse(memory.get(key))}:remote.get(key),put:async(key,value)=>{memory.set(key,value);}};
+           const result=await publishFitpLinksLite({competitionId:id,aliases:[],cards:players.map(p=>p.membershipCard)},players,archive,{fetcher,load});
+           console.log('FULL_PUBLISHER_DRY_RUN='+JSON.stringify({...result,storageWrites:0,transport:metrics}));
+           if(!result.complete)process.exitCode=1;
+          }catch(e){console.log('FITP_DIAGNOSTIC_ERROR='+JSON.stringify({name:e.name,stage:e.fitpLinksStage,message:/^[a-zA-Z0-9_:.-]+$/.test(e.message)?e.message:'unexpected_error',transport:metrics}));process.exitCode=1;}
           JS

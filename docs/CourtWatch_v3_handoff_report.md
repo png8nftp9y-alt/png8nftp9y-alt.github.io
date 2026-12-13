@@ -12455,3 +12455,8 @@ Il deploy Worker 49024298866 si fermava nel test HTML degli eventi manuali: il s
 ## 2026-12-13 — Contesto test storico avversario compatibile con rendering stabile
 Il run Worker 49047474481 si fermava nel test HTML dello storico ITF: il simulatore VM parziale non esponeva updateMatchContent ora usato da renderOpponentHistory. Aggiunto il solo adattatore HTML al contesto di quel test. Restano tutte le asserzioni: avviso con storico incompleto e sua rimozione alla risposta completa. Nessuna modifica applicativa, nessun controllo disattivato. Tutti i 22 test del file passano localmente. Il run browser 49047474450 ha gia superato tutte le verifiche Chromium e WebKit, comprese le bandierine. Il nuovo deploy Worker resta da verificare dopo pubblicazione.
 
+
+
+## 2026-12-13 — Isolamento publisher link FITP
+
+Il run FITP 49020464191 ha restituito 24 dettagli vuoti in entrambi i tentativi; il test isolato 49023307284 ha invece letto tre fasi di Settimo. Il confronto ora esegue gli stessi adattatori, selezione D1 e publisher del flusso reale. Le sole scritture sono intercettate in memoria; D1 e R2 sono letti senza modifiche persistenti. Si registrano soltanto status HTTP, dimensioni, conteggi e classi di errore, senza credenziali o corpi dei partecipanti. Verificata la sintassi JavaScript. Questo commit è diagnostico e non dichiara risolto il difetto. Nessun endpoint prod o cambio di stato dei workflow.
