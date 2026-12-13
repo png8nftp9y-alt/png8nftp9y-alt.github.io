@@ -1,5 +1,5 @@
 import test from 'node:test';import assert from 'node:assert/strict';
-import {compactFitpLinks,validateFitpLinksLite,readFitpLinksLite,fitpLinksLiteKey} from '../lib/fitp-draw-links-lite.mjs';
+import {compactFitpLinks,validateFitpLinksLite,readFitpLinksLite,fitpLinksLiteKey,FITP_LINKS_LITE_STATE} from '../lib/fitp-draw-links-lite.mjs';
 import {fitpLinksTargets,planFitpLinksLite,publishFitpLinksLite,runFitpLinksLite,selectedFitpLinksPlayers} from '../lib/fitp-draw-links-lite-producer.mjs';
 const id='6844878B-20BB-4033-8511-0C27C81BFBFE',alias='D8AC8D21-3421-4734-B4B4-AD2BA381A773',phase='B1840F49-A849-4212-B7CF-E227DFE51C93';
 const players=[{name:'Giacomo Rizzi',membershipCard:'9067755267'}],row={url:`https://www.fitp.it/Tornei/Areas/Federtennis/Scripts/Puc/Tabellone_v3?tournamentId=213466&phaseId=${phase}`,label:'SM14 INIZIALE',category:'Singolare Maschile Under 14',categoryCode:'SM14',phase:'TABELLONE INIZIALE',participantsLoaded:true,participants:[{name:'Rizzi Giacomo',membershipCard:'0679707086',membershipCardComparable:false}]};
@@ -44,4 +44,17 @@ test('malformed official detail never overwrites previously published compact li
  const a=archive();await publishFitpLinksLite(target,players,a,{load:async()=>result()});const before=[...a.map];let calls=0;
  await assert.rejects(publishFitpLinksLite(target,players,a,{load:competitionId=>loadFitpDrawLinks(competitionId,async()=>{calls++;return new Response('<html>unavailable</html>')},{wait:async()=>{}})}),error=>error.message==='fitp_detail_invalid_json'&&error.fitpLinksStage==='official_load');
  assert.equal(calls,3);assert.deepEqual([...a.map],before);
+});
+
+test('serial publisher reports each result and preserves failed work for retry',async()=>{
+ const events=[],a=archive(),targets=[target,{...target,competitionId:alias}];
+ const report=await runFitpLinksLite({targets,players,archive:a,concurrency:1,onProgress:row=>events.push(row),publish:async t=>{
+  if(t.competitionId===id)throw Object.assign(Error('fitp_detail_empty_response'),{fitpLinksStage:'official_load'});
+  return{complete:true,checkedAt:new Date().toISOString(),links:1,associations:1,bytes:500};
+ }});
+ assert.equal(report.failed,1);assert.equal(report.complete,1);
+ assert.deepEqual(events.map(r=>r.event),['start','failed','start','complete']);
+ assert.equal(events[1].reason,'fitp_detail_empty_response');
+ const state=JSON.parse(a.map.get(FITP_LINKS_LITE_STATE));assert.equal(state.tournaments[id].complete,false);
+ assert.equal(planFitpLinksLite([target],state.tournaments,new Date()).selected.length,1);
 });

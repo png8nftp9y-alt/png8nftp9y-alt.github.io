@@ -55,15 +55,15 @@ export function fitpDrawParticipants(body){
   for(const person of values)person.nameAmbiguous=values.filter(other=>nameKey(other.name)===nameKey(person.name)).length>1;
   return values;
 }
-export async function loadFitpDrawLinks(competitionId, fetcher=fetch, {withParticipants=false,participantConcurrency=4,participantBudgetMs=20000,wait=ms=>new Promise(resolve=>setTimeout(resolve,ms))}={}) {
+export async function loadFitpDrawLinks(competitionId, fetcher=fetch, {withParticipants=false,participantConcurrency=4,participantBudgetMs=20000,request=(url,buildInit)=>fetcher(url,buildInit()),wait=ms=>new Promise(resolve=>setTimeout(resolve,ms))}={}) {
   if (!GUID.test(competitionId)) {const error=new Error('invalid_fitp_competition_id');error.status=400;throw error;}
   // Match the native FITP request; never interpret an empty/invalid body as no draws.
   let detail;
   for(let attempt=0;attempt<3;attempt++){
-    const response=await fetcher('https://dp-myfit-test-function-v2.azurewebsites.net/api/v3/puc/competizione/dettaglio',{
+    const response=await request('https://dp-myfit-test-function-v2.azurewebsites.net/api/v3/puc/competizione/dettaglio',()=>({
       method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json',Origin:'https://www.fitp.it',Referer:'https://www.fitp.it/Tornei/Ricerca-tornei','User-Agent':'Mozilla/5.0 CourtWatch/fitp-draw-links'},
       body:JSON.stringify({competitionUid:competitionId}),signal:AbortSignal.timeout(15000)
-    });
+    }));
     if(!response.ok)throw new Error('fitp_unavailable_http_'+response.status);
     const text=await response.text();
     let failure='';
@@ -86,7 +86,7 @@ export async function loadFitpDrawLinks(competitionId, fetcher=fetch, {withParti
       if(saved&&Date.now()-saved.at<300000){Object.assign(row,{participants:saved.participants.map(person=>({...person,nameAmbiguous:person.nameAmbiguous||ambiguousNames.get(row.tournamentId)?.has(nameKey(person.name))||false})),participantsLoaded:true});return;}
       try{
         const query=new URLSearchParams({tournamentId:row.tournamentId,phaseId:row.phaseId});
-        const response=await fetcher('https://dp-myfit-test-function-v2.azurewebsites.net/api/v3/puc/competizione/tabellone?'+query,{headers:{Accept:'application/json',Origin:'https://www.fitp.it',Referer:row.url,'User-Agent':'Mozilla/5.0 CourtWatch/fitp-draw-links'},signal:AbortSignal.timeout(Math.max(1,Math.min(8000,deadline-Date.now())))});
+        const response=await request('https://dp-myfit-test-function-v2.azurewebsites.net/api/v3/puc/competizione/tabellone?'+query,()=>({headers:{Accept:'application/json',Origin:'https://www.fitp.it',Referer:row.url,'User-Agent':'Mozilla/5.0 CourtWatch/fitp-draw-links'},signal:AbortSignal.timeout(Math.max(1,Math.min(8000,deadline-Date.now())))}));
         if(!response.ok)return;const participants=fitpDrawParticipants(await response.json());if(participants===null)return;
         for(const person of participants)if(ambiguousNames.get(row.tournamentId)?.has(nameKey(person.name)))person.nameAmbiguous=true;
         Object.assign(row,{participants,participantsLoaded:true});participantCache.set(key,{at:Date.now(),participants});
