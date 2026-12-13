@@ -1,6 +1,6 @@
 {
   "version": 5,
-  "generatedAt": "2026-12-13T08:09:00.441Z",
+  "generatedAt": "2026-12-13T08:20:22.715Z",
   "today": "2026-12-13",
   "windowEnd": "2026-12-16",
   "criterion": "Artefatto acquisito e non vuoto, senza controllo righe/BYE; tutti i gironi RR dichiarati acquisiti; singolare main draw KO escluso nella stessa famiglia RR.",
@@ -62,10 +62,10 @@
             "family": "B-S-M",
             "structure": "KO",
             "acquired": false,
-            "reasonCode": "incapsula_blocked",
-            "detail": "richiesta bloccata da Incapsula",
-            "lastError": "GetDrawsheet_incapsula_challenge",
-            "lastAttemptAt": "2026-12-13T08:01:33.144Z",
+            "reasonCode": "draw_without_players",
+            "detail": "tabellone restituito senza giocatori; acquisizione non completata",
+            "lastError": "draw_not_published_or_incomplete",
+            "lastAttemptAt": "2026-12-13T08:16:30.260Z",
             "rowParity": null,
             "sources": []
           },
@@ -74,10 +74,10 @@
             "family": "B-D-M",
             "structure": "KO",
             "acquired": false,
-            "reasonCode": "incapsula_blocked",
-            "detail": "richiesta bloccata da Incapsula",
-            "lastError": "GetDrawsheet_incapsula_challenge",
-            "lastAttemptAt": "2026-12-13T08:01:33.144Z",
+            "reasonCode": "draw_without_players",
+            "detail": "tabellone restituito senza giocatori; acquisizione non completata",
+            "lastError": "draw_not_published_or_incomplete",
+            "lastAttemptAt": "2026-12-13T08:16:30.260Z",
             "rowParity": null,
             "sources": []
           },
@@ -86,10 +86,10 @@
             "family": "G-S-M",
             "structure": "KO",
             "acquired": false,
-            "reasonCode": "incapsula_blocked",
-            "detail": "richiesta bloccata da Incapsula",
-            "lastError": "GetDrawsheet_incapsula_challenge",
-            "lastAttemptAt": "2026-12-13T08:01:33.144Z",
+            "reasonCode": "draw_without_players",
+            "detail": "tabellone restituito senza giocatori; acquisizione non completata",
+            "lastError": "draw_not_published_or_incomplete",
+            "lastAttemptAt": "2026-12-13T08:16:30.260Z",
             "rowParity": null,
             "sources": []
           },
@@ -98,17 +98,17 @@
             "family": "G-D-M",
             "structure": "KO",
             "acquired": false,
-            "reasonCode": "incapsula_blocked",
-            "detail": "richiesta bloccata da Incapsula",
-            "lastError": "GetDrawsheet_incapsula_challenge",
-            "lastAttemptAt": "2026-12-13T08:01:33.144Z",
+            "reasonCode": "draw_without_players",
+            "detail": "tabellone restituito senza giocatori; acquisizione non completata",
+            "lastError": "draw_not_published_or_incomplete",
+            "lastAttemptAt": "2026-12-13T08:16:30.260Z",
             "rowParity": null,
             "sources": []
           }
         ],
         "resolvedEvents": [],
         "needsInventory": false,
-        "checkedAt": "2026-12-13T08:01:33.144Z",
+        "checkedAt": "2026-12-13T08:16:30.260Z",
         "eligibleFrom": "2026-12-13"
       },
       {
@@ -130,7 +130,7 @@
             "reasonCode": "draw_without_players",
             "detail": "tabellone restituito senza giocatori; acquisizione non completata",
             "lastError": "draw_not_published_or_incomplete",
-            "lastAttemptAt": "2026-12-13T08:01:24.229Z",
+            "lastAttemptAt": "2026-12-13T08:16:24.696Z",
             "rowParity": null,
             "sources": []
           },
@@ -142,7 +142,7 @@
             "reasonCode": "draw_without_players",
             "detail": "tabellone restituito senza giocatori; acquisizione non completata",
             "lastError": "draw_not_published_or_incomplete",
-            "lastAttemptAt": "2026-12-13T08:01:24.229Z",
+            "lastAttemptAt": "2026-12-13T08:16:24.696Z",
             "rowParity": null,
             "sources": []
           },
@@ -154,7 +154,7 @@
             "reasonCode": "draw_without_players",
             "detail": "tabellone restituito senza giocatori; acquisizione non completata",
             "lastError": "draw_not_published_or_incomplete",
-            "lastAttemptAt": "2026-12-13T08:01:24.229Z",
+            "lastAttemptAt": "2026-12-13T08:16:24.696Z",
             "rowParity": null,
             "sources": []
           },
@@ -166,14 +166,14 @@
             "reasonCode": "draw_without_players",
             "detail": "tabellone restituito senza giocatori; acquisizione non completata",
             "lastError": "draw_not_published_or_incomplete",
-            "lastAttemptAt": "2026-12-13T08:01:24.229Z",
+            "lastAttemptAt": "2026-12-13T08:16:24.696Z",
             "rowParity": null,
             "sources": []
           }
         ],
         "resolvedEvents": [],
         "needsInventory": false,
-        "checkedAt": "2026-12-13T08:01:24.229Z",
+        "checkedAt": "2026-12-13T08:16:24.696Z",
         "eligibleFrom": "2026-12-13"
       }
     ],
@@ -181,8 +181,7 @@
     "missingDraws": 8,
     "acquiredDraws": 3,
     "missingByReason": {
-      "incapsula_blocked": 4,
-      "draw_without_players": 4
+      "draw_without_players": 8
     },
     "byStatus": {
       "missing": 2
