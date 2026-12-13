@@ -12460,3 +12460,10 @@ Il run Worker 49047474481 si fermava nel test HTML dello storico ITF: il simulat
 ## 2026-12-13 — Isolamento publisher link FITP
 
 Il run FITP 49020464191 ha restituito 24 dettagli vuoti in entrambi i tentativi; il test isolato 49023307284 ha invece letto tre fasi di Settimo. Il confronto ora esegue gli stessi adattatori, selezione D1 e publisher del flusso reale. Le sole scritture sono intercettate in memoria; D1 e R2 sono letti senza modifiche persistenti. Si registrano soltanto status HTTP, dimensioni, conteggi e classi di errore, senza credenziali o corpi dei partecipanti. Verificata la sintassi JavaScript. Questo commit è diagnostico e non dichiara risolto il difetto. Nessun endpoint prod o cambio di stato dei workflow.
+
+
+## 2026-12-13 — Publisher link FITP isolato dopo pubblicazione iscrizioni
+
+Evidenza: run 49020464191, due tentativi con 24 fitp_detail_empty_response; test isolato 49023307284 legge tre fasi di Settimo. Il confronto completo 49048288299, con adattatori reali, selezione D1 reale e precedenti R2 reali, legge tre fasi e produce in memoria un link con due associazioni: complete=true, storageWrites=0. Il fallimento non è riprodotto nel publisher isolato; la causa di rete/rate-limiting non è ancora dimostrata.
+
+Il workflow FITP entries ora pubblica prima iscrizioni e calendario, poi esegue il publisher compatto in un job separato senza il precedente traffico delle acquisizioni massive sul medesimo runner. Il job dipende dal successo entries, usa la revisione effettivamente pubblicata esposta tramite output SHA e ripristina la cache R2 verificata. Trigger, frequenza, endpoints, criteri di associazione e protezione degli oggetti precedenti non cambiano. Il job link propaga gli errori senza continue-on-error e mantiene rosso il workflow se l'acquisizione rimane irrisolta. Nessuna nuova frequenza o endpoint prod. Validata la sintassi YAML, dipendenza dal successo, passaggio SHA, restore e visibilità degli errori. I 49 test mirati erano già superati sul codice invariato. Occorre il conteggio reale FITP_LINKS_LITE prima di dichiarare risolto.
