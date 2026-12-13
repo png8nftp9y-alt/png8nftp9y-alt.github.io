@@ -30,9 +30,9 @@ jobs:
         with: {ref: '${{ github.sha }}', fetch-depth: 1}
       - uses: actions/setup-node@v4
         with: {node-version: '22'}
-      - name: Test full-row copies, retry queue and durable resume
+      - name: Test packed copies, v1 compatibility and durable resume
         run: node --test cloudflare/app-api/test/match-data-r2-archive.test.mjs cloudflare/app-api/test/runtime-archive-d1-query.test.mjs cloudflare/app-api/test/private-r2-client.test.mjs
-      - name: Copy and verify four source tables without modifying D1
+      - name: Copy verified row packs while preserving previous single-row objects
         run: node cloudflare/app-api/scripts/archive-match-data-r2.mjs
       - uses: actions/upload-artifact@v4
         if: always()
