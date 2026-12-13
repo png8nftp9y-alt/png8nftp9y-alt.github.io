@@ -42,5 +42,7 @@ export function r2UsageRows(r2, render, today) {
   if (!r2?.operationClasses) return '<tr><td><b>R2 operazioni A / B</b></td><td colspan="5">Ripartizione non disponibile: in attesa del prossimo audit Cloudflare.</td></tr>';
   const classes = r2.operationClasses;
   const rows = ['classA','classB'].map((key,index)=>render('R2 operazioni Class '+(index ? 'B' : 'A'), classes[key], classes.daily?.find(row=>row.date===today)?.[key] ?? null));
-  return rows.join('');
+  const inventory=r2.inventory;
+  const detail=inventory&&Number.isFinite(Date.parse(inventory.checkedAt))?'<tr><td colspan="6">Inventario R2 completo al '+new Date(inventory.checkedAt).toISOString()+' · scansione giornaliera; contatori operazioni aggiornati a ogni audit. Run manuale: scansione completa.</td></tr>':'';
+  return rows.join('')+detail;
 }

@@ -68,6 +68,7 @@ export async function publishFitpLinksLite(target,players,archive,{load=loadFitp
 
 export async function runFitpLinksLite({targets,players,archive,publish=publishFitpLinksLite,now=new Date(),limit=120,maxDurationMs=240000,concurrency=4,onProgress=()=>{}}){
  const object=await archive.get(FITP_LINKS_LITE_STATE),state=object?await object.json():{version:1,tournaments:{}};if(state?.version!==1||!state.tournaments||typeof state.tournaments!=='object'||Array.isArray(state.tournaments))throw Error('fitp_links_lite_state_invalid');
+ const previousStateText=JSON.stringify(state);
  const plan=planFitpLinksLite(targets,state.tournaments,now,limit),started=Date.now(),report={targets:targets.length,selected:plan.selected.length,pending:plan.pending,processed:0,complete:0,incomplete:0,failed:0,links:0,associations:0,writtenBytes:0,errors:[]};let cursor=0;
  async function worker(){while(cursor<plan.selected.length&&Date.now()-started<maxDurationMs){const t=plan.selected[cursor++],old=state.tournaments[t.competitionId]||{};
   onProgress({event:'start',competitionId:t.competitionId});
@@ -75,5 +76,6 @@ export async function runFitpLinksLite({targets,players,archive,publish=publishF
   catch(error){state.tournaments[t.competitionId]={...old,attemptedAt:now.toISOString(),complete:false};report.failed++;report.errors.push({competitionId:t.competitionId,...fitpLinksFailureEvidence(error)});onProgress({event:'failed',competitionId:t.competitionId,...fitpLinksFailureEvidence(error)});}report.processed++;
  }}
  await Promise.all(Array.from({length:Math.max(1,Math.min(4,concurrency))},worker));report.deferred=plan.selected.length-report.processed;
- await archive.put(FITP_LINKS_LITE_STATE,JSON.stringify(state));const saved=await archive.get(FITP_LINKS_LITE_STATE);if(!saved||JSON.stringify(await saved.json())!==JSON.stringify(state))throw Error('fitp_links_lite_state_readback_failed');return report;
+ if(JSON.stringify(state)===previousStateText){report.stateWritten=false;return report;}
+ report.stateWritten=true;await archive.put(FITP_LINKS_LITE_STATE,JSON.stringify(state));const saved=await archive.get(FITP_LINKS_LITE_STATE);if(!saved||JSON.stringify(await saved.json())!==JSON.stringify(state))throw Error('fitp_links_lite_state_readback_failed');return report;
 }

@@ -58,3 +58,9 @@ test('serial publisher reports each result and preserves failed work for retry',
  const state=JSON.parse(a.map.get(FITP_LINKS_LITE_STATE));assert.equal(state.tournaments[id].complete,false);
  assert.equal(planFitpLinksLite([target],state.tournaments,new Date()).selected.length,1);
 });
+test('unchanged completed FITP history produces no checkpoint PUT; changed acquisition still persists',async()=>{
+ const a=archive();let puts=0;const original=a.put;a.put=async(...args)=>{puts++;return original(...args)};
+ const old={...target,endDate:'2026-10-01'},now=new Date('2026-12-13T00:00:00Z');
+ await a.put(FITP_LINKS_LITE_STATE,JSON.stringify({version:1,tournaments:{[id]:{complete:true,checkedAt:'2026-12-12T00:00:00Z',scope:JSON.stringify([target.cards,[]])}}}));puts=0;
+ const report=await runFitpLinksLite({targets:[old],players,archive:a,now,publish:async()=>{throw Error('must not reacquire complete history')}});assert.equal(report.processed,0);assert.equal(puts,0);assert.equal(report.stateWritten,false);
+});

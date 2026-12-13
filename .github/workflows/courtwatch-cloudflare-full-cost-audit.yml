@@ -1,12 +1,19 @@
 name: Court Watch Cloudflare full cost audit
 on:
   workflow_dispatch:
+    inputs:
+      periodic:
+        description: Reuse a verified inventory for at most 24 hours; manual default performs a full scan
+        type: boolean
+        default: false
   push:
     branches: [main]
     paths:
       - '.github/workflows/courtwatch-cloudflare-full-cost-audit.yml'
       - '.github/scripts/cloudflare-full-cost-audit.mjs'
       - '.github/scripts/r2-inventory-pages.mjs'
+      - '.github/scripts/r2-inventory-policy.mjs'
+      - 'cloudflare/app-api/test/r2-class-a-policy.test.mjs'
       - '.github/scripts/r2-inventory-client.mjs'
       - '.github/scripts/r2-inventory-client.py'
       - 'cloudflare/app-api/test/r2-inventory-client.test.mjs'
@@ -33,10 +40,11 @@ jobs:
       R2_BUCKET: ${{ secrets.R2_BUCKET }}
       CLOUDFLARE_BILLING_READ_TOKEN: ${{ secrets.CLOUDFLARE_BILLING_READ_TOKEN }}
       CLOUDFLARE_BILLING_DAY: '15'
+      CLOUDFLARE_AUDIT_PERIODIC: ${{ inputs.periodic || 'false' }}
     steps:
       - uses: actions/checkout@v4
       - name: Verify storage and counter metrics
-        run: node --test cloudflare/app-api/test/r2-inventory-client.test.mjs cloudflare/app-api/test/r2-inventory-pages.test.mjs cloudflare/app-api/test/cloudflare-storage-usage.test.mjs cloudflare/app-api/test/cloudflare-observability-usage.test.mjs
+        run: node --test cloudflare/app-api/test/r2-class-a-policy.test.mjs cloudflare/app-api/test/r2-inventory-client.test.mjs cloudflare/app-api/test/r2-inventory-pages.test.mjs cloudflare/app-api/test/cloudflare-storage-usage.test.mjs cloudflare/app-api/test/cloudflare-observability-usage.test.mjs
       - name: Install persistent inventory client
         run: python3 -m pip install --disable-pip-version-check 'boto3>=1.35,<2'
       - name: Read Cloudflare account usage

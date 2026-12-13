@@ -209,7 +209,7 @@ async function dispatch(target, env) {
   const response = await fetch(`${API_BASE}/actions/workflows/${target.workflow}/dispatches`, {
     method: "POST",
     headers: { ...githubHeaders(env), "Content-Type": "application/json" },
-    body: JSON.stringify(target.id === "itf-junior-recovery" ? {ref: "main", inputs: {periodic: true}} : target.id === "d1" ? { ref: "main", inputs: { periodic: true } } : { ref: "main" }),
+    body: JSON.stringify(["itf-junior-recovery","cloudflare-cost-audit"].includes(target.id) ? {ref: "main", inputs: {periodic: true}} : target.id === "d1" ? { ref: "main", inputs: { periodic: true } } : { ref: "main" }),
   });
   if (response.status !== 204) throw new Error(`dispatch ${target.id}: HTTP ${response.status}`);
   return true;

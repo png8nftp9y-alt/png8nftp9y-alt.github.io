@@ -23,7 +23,7 @@ async function tick(cron, runs = [], failWorkflow = null, scheduledTime = slot) 
     requests.push({ url, method: init.method || "GET", body: init.body });
     if (failWorkflow && url.includes(failWorkflow)) return new Response("", {status: 503});
     if (init.method === "POST") {
-      assert.deepEqual(JSON.parse(init.body), (url.includes("courtwatch-cloudflare-app-api.yml") || url.includes("courtwatch-itf-junior-rankings.yml"))
+      assert.deepEqual(JSON.parse(init.body), (url.includes("courtwatch-cloudflare-app-api.yml") || url.includes("courtwatch-itf-junior-rankings.yml") || url.includes("courtwatch-cloudflare-full-cost-audit.yml"))
         ? {ref: "main", inputs: {periodic: true}} : {ref: "main"});
       return new Response(null, {status: 204});
     }
@@ -187,3 +187,7 @@ test("daily audit has one external timer, no GitHub cron or push trigger, and ke
   assert.match(workflow, /cancel-in-progress: false/);
 });
 
+test('hourly cost audit explicitly selects periodic inventory reuse rather than manual full scans',async()=>{
+ const calls=await tick('12 * * * *',[]),post=calls.find(r=>r.method==='POST'&&r.url.includes('courtwatch-cloudflare-full-cost-audit.yml'));
+ assert.ok(post);assert.deepEqual(JSON.parse(post.body),{ref:'main',inputs:{periodic:true}});
+});
