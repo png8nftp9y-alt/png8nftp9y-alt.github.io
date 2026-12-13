@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
 const source=readFileSync(new URL('../../v3.js',import.meta.url),'utf8');
-const context=vm.createContext({circuit:t=>t.circuit,iso:()=> '2026-11-19',Date,
+const context=vm.createContext({updateMatchContent:(container,markup)=>{container.innerHTML=markup;return true},circuit:t=>t.circuit,iso:()=> '2026-11-19',Date,
  $:()=>null,opponentHistoryProjection:x=>x,esc:x=>String(x),readableText:x=>x,
  state:{data:{tournaments:[]}},tournamentOfficialUrl:()=>'',tournamentSurfaceLabel:()=>'',
  opponentTournamentStatusHtml:()=>'',opponentTournamentEventLinks:()=>'',opponentTournamentDateLabel:()=> '23–29 novembre',

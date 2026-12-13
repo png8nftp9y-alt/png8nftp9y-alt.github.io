@@ -4,7 +4,7 @@ import vm from 'node:vm';import fs from 'node:fs';
 import {opponentTournamentWindow} from '../../cloudflare/app-api/lib/opponent-tournament-window.mjs';
 const source=fs.readFileSync(new URL('../../v3.js',import.meta.url),'utf8');
 const body={setAttribute(){},innerHTML:'',insertAdjacentHTML(){}};
-const context=vm.createContext({circuit:t=>t.circuit||'tennis-europe',iso:()=> '2026-11-21',Date,
+const context=vm.createContext({updateMatchContent:(container,markup)=>{container.innerHTML=markup;return true},circuit:t=>t.circuit||'tennis-europe',iso:()=> '2026-11-21',Date,
  $:id=>id==='opponentTournamentHistory'?body:null,esc:x=>String(x),readableText:x=>x,
  withoutPucItfReferences:x=>x,state:{data:{tournaments:[]}},tournamentOfficialUrl:()=>'',tournamentSurfaceLabel:()=>'',
  opponentTournamentEventLinks:()=>'',opponentTournamentDateLabel:()=> '16–25 novembre',
