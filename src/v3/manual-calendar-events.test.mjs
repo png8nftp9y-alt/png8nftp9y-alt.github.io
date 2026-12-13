@@ -73,6 +73,8 @@ test('actual tournament page: federal camp has no draws, one date, real map and 
   Object.assign(x.ctx,{groups:()=>[t],tournamentKey:()=>event.id,tournamentPageKey:event.id,circuit:()=> 'manual',openTournamentPlayerKeys:new Set(),saveUiState(){},tournamentOfficialUrl:()=>'',tournamentAcceptanceUrl:()=>'',tournamentPlace:()=>t.location,tournamentMapsUrl:()=>'',tournamentDrawLinks:()=>'',tournamentSurfaceLabel:()=>'',bindParticipantNavigation(){},location:{hash:''}});
   for(const node of [x.node('removeProfilePlayer')])node.setAttribute=()=>{};for(const id of ['homeView','profileView'])x.node(id).classList={add(){},remove(){}};
   x.node('profileContent').insertAdjacentHTML=function(_,markup){this.innerHTML+=markup};
+  // This harness checks generated HTML; real DOM preservation is covered by the browser suite.
+  x.ctx.updateMatchContent=(container,markup)=>{container.innerHTML=markup;return true};
   vm.runInContext(source.slice(source.indexOf('function calendarEventAnalysisButton('),source.indexOf('function wireCalendarEventLocation('))+source.slice(source.indexOf('function renderTournament(key)'),source.indexOf('const renderProfileWithoutStats')),x.ctx);
   x.ctx.renderTournament(event.id);const markup=x.node('profileContent').innerHTML;
   assert.equal(markup.includes('Tabelloni:'),color!=='purple');assert.equal(x.node('removeProfilePlayer').textContent,'Rimuovi evento');assert.equal(x.node('editCalendarEventParticipants').hidden,false);assert.match(markup,/query=45.59,9.27/);assert.equal((markup.match(/2026-12-01/g)||[]).length,1);assert.doesNotMatch(markup,/Inserito manualmente|Evento manuale/);

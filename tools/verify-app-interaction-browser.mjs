@@ -42,6 +42,9 @@ try{
   await page.evaluate(()=>location.hash='opponent-profile/other/Opponent%20Fixture/-');
   await page.locator('#opponentTournamentHistory img.countryFlag').first().waitFor();
   await page.waitForFunction(()=>!opponentHistoryRequests.size);
+  // Settle initial lazy flag loads before measuring a refresh of existing rows.
+  await page.locator('#opponentTournamentHistory img.countryFlag').evaluateAll(async images=>{for(const image of images){image.loading='eager';await image.decode();}});
+  await page.waitForFunction(()=>[...document.querySelectorAll('#profileContent img.countryFlag')].every(e=>e.complete&&e.naturalWidth>0));
   const beforeRequests=flagRequests;
   await page.evaluate(packet=>{
    window.retainedFlags=[...document.querySelectorAll('#profileContent img.countryFlag')];
@@ -51,13 +54,17 @@ try{
   },structuredClone(packet));
   assert.equal(await page.evaluate(()=>retainedFlags.every(e=>e.isConnected)),true,group+': opponent summary/history refresh retained flags');
   assert.equal(await page.locator('.opponentHistoryIncomplete').count(),1);
+  await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+  assert.equal(flagRequests,beforeRequests,group+': unchanged existing flags require no additional downloads');
   await page.evaluate(packet=>{
    window.retainedFlags=[...document.querySelectorAll('#profileContent img.countryFlag')];
    packet.tournaments[0].matches.unshift({...packet.tournaments[0].matches[0],id:'h-new',round:'Qualification round 1'});
    renderOpponentHistory(packet);
   },structuredClone(packet));
   assert.equal(await page.evaluate(()=>retainedFlags.every(e=>e.isConnected)),true,group+': inserted history does not replace existing flags');
-  assert.equal(flagRequests,beforeRequests,group+': unchanged flags require no additional downloads');
+  // A newly inserted row legitimately loads its own image; existing image identity must survive.
+  await page.locator('#opponentTournamentHistory img.countryFlag').evaluateAll(async images=>{for(const image of images){image.loading='eager';await image.decode();}});
+  assert.equal(await page.evaluate(()=>retainedFlags.every(e=>e.isConnected)),true);
   await page.evaluate(packet=>{packet.profile.nationality='FRA';renderOpponentHistory(packet);},structuredClone(packet));
   assert.match(await page.locator('#opponentProfileCurrentNationality img').getAttribute('src'),/fr\.svg$/);
 
