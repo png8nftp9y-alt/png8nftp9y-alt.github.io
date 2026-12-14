@@ -136,5 +136,5 @@ test('production prepares archive annotations before both relational and app pro
  const workflow=await fs.readFile(new URL('../../../.github/workflows/courtwatch-tennis-europe-agenda.yml',import.meta.url),'utf8');
  const prepare=workflow.indexOf('node scripts/prepare-tennis-europe-designation-projection.mjs'),relational=workflow.indexOf('node scripts/generate-tennis-europe-oop-seed.mjs'),app=workflow.indexOf('node scripts/generate-tennis-europe-app-candidates.mjs');
  assert(prepare>0&&prepare<relational&&relational<app);
- assert(workflow.includes("TE_INCREMENTAL: '1'"));assert(workflow.includes("github.event_name == 'push' ||"));
+ assert(workflow.includes("TE_INCREMENTAL: '1'"));assert(!workflow.includes("github.event_name == 'push' ||"));
 });

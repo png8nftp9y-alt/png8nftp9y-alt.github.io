@@ -54,6 +54,7 @@ jobs:
           npm install
           node scripts/configure-d1.mjs
           npx wrangler d1 migrations apply courtwatch-app --remote --config wrangler.generated.jsonc
+          node scripts/guard-d1-import.mjs ../../seed-itf-draws/*.sql
           for file in ../../seed-itf-draws/*.sql; do
             npx wrangler d1 execute courtwatch-app --remote --config wrangler.generated.jsonc --file "$file"
           done

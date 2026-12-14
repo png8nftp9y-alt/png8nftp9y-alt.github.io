@@ -1,3 +1,5 @@
+import {publishMatchImport} from '../lib/match-data-live-r2.mjs';
+import {privateR2Client} from '../lib/private-r2-client.mjs';
 import fs from 'node:fs';
 
 const files=process.argv.slice(2);
@@ -24,3 +26,7 @@ for(const file of files){
   if(failures.length&&mode==='block')throw new Error(`Import D1 bloccato prima dell'esecuzione: ${file}: ${failures.join(', ')}`);
   if(failures.length&&mode!=='block')console.warn(`::warning title=Budget D1 superato::${file}: ${failures.join(', ')}`);
 }
+
+// Persist and read back the exact planned match rows before permitting any D1 import.
+const proof=await publishMatchImport({sqlTexts:files.map(file=>fs.readFileSync(file,'utf8')),archive:privateR2Client()});
+console.log('MATCH_DATA_R2_BEFORE_D1='+JSON.stringify(proof));

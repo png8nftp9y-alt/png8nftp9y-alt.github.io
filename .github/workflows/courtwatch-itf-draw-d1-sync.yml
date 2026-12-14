@@ -35,6 +35,10 @@ jobs:
     env:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+      R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+      R2_BUCKET: ${{ secrets.R2_BUCKET }}
+      R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+      R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
     steps:
       - uses: actions/checkout@v4
         with: {ref: main}
@@ -97,6 +101,9 @@ jobs:
           sql_files=(../../seed-itf-draws/*.sql)
           if [ "${#sql_files[@]}" -eq 0 ]; then
             echo "NO_COMPLETE_DOCUMENTS: pending artifacts only; no D1 parity claim."
+          fi
+          if [ "${#sql_files[@]}" -gt 0 ]; then
+            node scripts/guard-d1-import.mjs "${sql_files[@]}"
           fi
           for sql_file in "${sql_files[@]}"; do
             imported=0

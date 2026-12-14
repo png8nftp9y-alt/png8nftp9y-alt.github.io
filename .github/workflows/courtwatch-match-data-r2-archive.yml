@@ -3,6 +3,11 @@ name: Court Watch matches results schedules participants R2 archive
 on:
   workflow_dispatch:
     inputs:
+      mode:
+        description: copy for first acquisition; reconcile for current-row comparison with existing archives
+        type: choice
+        options: [copy, reconcile]
+        default: copy
       reset:
         description: Rescan current rows instead of resuming an incomplete pass
         type: boolean
@@ -24,6 +29,7 @@ jobs:
       R2_BUCKET: ${{ secrets.R2_BUCKET }}
       R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
       R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+      MATCH_ARCHIVE_MODE: ${{ inputs.mode }}
       MATCH_ARCHIVE_RESET: ${{ inputs.reset }}
     steps:
       - uses: actions/checkout@v4

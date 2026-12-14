@@ -92,7 +92,7 @@ jobs:
       # Historical merge considers the full source locally; D1 receives only the delta.
       TE_INCREMENTAL: '1'
       TE_DELTA_FULL_CHECK: ${{ github.event_name == 'workflow_dispatch' && inputs.full_archive && '1' || '0' }}
-      TE_SYNC_HISTORICAL: ${{ (github.event_name == 'push' || (github.event_name == 'workflow_run' && github.event.workflow_run.name == 'Court Watch Tennis Europe OOP historical merge') || (github.event_name == 'workflow_dispatch' && inputs.full_archive)) && '1' || '0' }}
+      TE_SYNC_HISTORICAL: ${{ ((github.event_name == 'workflow_run' && github.event.workflow_run.name == 'Court Watch Tennis Europe OOP historical merge') || (github.event_name == 'workflow_dispatch' && inputs.full_archive)) && '1' || '0' }}
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
       R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
