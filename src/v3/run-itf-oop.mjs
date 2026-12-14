@@ -1,3 +1,5 @@
+import {cancellationEvidence} from './itf-cancelled-tournaments.mjs';
+import {createOopReader} from './itf-oop-http.mjs';
 import fs from 'node:fs/promises';
 import {fileURLToPath} from 'node:url';
 import {API,HISTORY_FROM,TODAY} from './itf-common.mjs';
@@ -7,6 +9,7 @@ import {ITF_OOP_PREFIX} from '../../cloudflare/app-api/lib/itf-oop.mjs';
 const shift=(day,n)=>new Date(Date.parse(day+'T00:00:00Z')+n*86400000).toISOString().slice(0,10);
 export function selectOopTournaments(tournaments,mode,today,state={},retryGaps=false){
  return tournaments.filter(t=>{
+  if(cancellationEvidence(t))return false;
   if(!t.competitionId||!t.startDate||!t.endDate||!/^https:\/\/www\.itftennis\.com\/en\/tournament\//.test(t.sourceUrl||''))return false;
   if(mode==='live')return (t.qualificationStartDate||t.startDate)<=shift(today,1)&&t.endDate>=shift(today,-3);
   const previous=state[t.competitionId.toUpperCase()];return t.endDate>=HISTORY_FROM&&t.endDate<today&&(!previous||['error'].includes(previous.status)||retryGaps&&previous.status==='gap');
@@ -30,31 +33,33 @@ export async function historicalOopCatalogue({get=fetchOopJson,today=TODAY}={}){
  if(!tournaments.length)throw Error('itf_oop_historical_catalogue_unexpectedly_empty');
  return {version:1,coverageFrom:HISTORY_FROM,coverageUntil:until,tournaments};
 }
-export async function runOop({mode,store,get=fetchOopJson,catalogue,today=TODAY,batchSize=8,retryGaps=false,deadline=Date.now()+18*60000}={}){
+export async function runOop({mode,store,get=fetchOopJson,catalogue,today=TODAY,batchSize=8,retryGaps=false,deadline=Date.now()+18*60000,onSourceFailure=event=>console.warn(JSON.stringify({event:'itf_oop_source_failure',...event}))}={}){
  if(!['live','history'].includes(mode))throw Error('Invalid ITF OOP mode');
+ const reader=createOopReader({read:get,deadline,onFailure:onSourceFailure});
  const saved=await store.get(`${ITF_OOP_PREFIX}/${mode}/checkpoint.json`),publisher=new OopPublisher(store,mode,saved,{defer:true});
  if(mode==='history'){
   catalogue=await store.get(`${ITF_OOP_PREFIX}/history/catalogue.json`);
   if(!catalogue||catalogue.coverageFrom!==HISTORY_FROM||catalogue.coverageUntil<shift(today,-1)){
-   catalogue=await historicalOopCatalogue({get,today});await store.put(`${ITF_OOP_PREFIX}/history/catalogue.json`,catalogue);
+   catalogue=await historicalOopCatalogue({get:reader,today});await store.put(`${ITF_OOP_PREFIX}/history/catalogue.json`,catalogue);
   }
  }
  if(!Array.isArray(catalogue?.tournaments))throw Error('itf_oop_missing_catalogue');
+ const cancelledExcluded=catalogue.tournaments.filter(t=>cancellationEvidence(t)&&(mode==='history'?t.endDate>=HISTORY_FROM&&t.endDate<today:(t.qualificationStartDate||t.startDate)<=shift(today,1)&&t.endDate>=shift(today,-3))).map(t=>t.competitionId);
  const queue=selectOopTournaments(catalogue.tournaments,mode,today,publisher.state.competitions,retryGaps);
- const selected=mode==='history'?queue.slice(0,batchSize):queue,failures=[],processed=[],gaps=[];
+ const selected=mode==='history'?queue.slice(0,batchSize):queue,failures=[],processed=[],gaps=[],unpublished=[];
  for(const tournament of selected){
   if(Date.now()>deadline){failures.push({competitionId:tournament.competitionId,reason:'batch_time_budget_exceeded'});break;}
   const id=tournament.competitionId.toUpperCase(),previous=publisher.state.competitions[id];
   try{
-   const snapshot=await acquireOop(tournament,{get,previousDays:previous?.days||[],deadline});
+   const snapshot=await acquireOop(tournament,{get:reader,previousDays:previous?.days||[],deadline});
    if(mode==='history')snapshot.matches=snapshot.matches.filter(m=>m.date>=HISTORY_FROM);
    // The live engine rereads every published day even if already acquired.
    if(mode==='history'&&(!snapshot.days.length||!snapshot.matches.length)){
     publisher.state.competitions[id]={...previous,status:'gap',reason:'official_oop_unavailable_or_empty'};gaps.push(id);continue;
    }
-   await publisher.publish(snapshot);processed.push({competitionId:id,days:snapshot.days.length,matches:snapshot.matches.length});
+   await publisher.publish(snapshot);if(!snapshot.days.length){unpublished.push({competitionId:id,evidence:'official_GetOrderOfPlayDays_empty_array'});continue;}processed.push({competitionId:id,days:snapshot.days.length,matches:snapshot.matches.length});
   }catch(error){
-   failures.push({competitionId:id,reason:error.message});
+   failures.push({competitionId:id,reason:error.message,...(error.diagnostic?{diagnostic:error.diagnostic}:{})});
    // Keep the last good publication and its inventory. Errors never certify empty.
    if(!previous)publisher.state.competitions[id]={status:'error',reason:error.message};
   }
@@ -63,14 +68,14 @@ export async function runOop({mode,store,get=fetchOopJson,catalogue,today=TODAY,
  await publisher.checkpoint();
  const remaining=mode==='history'?selectOopTournaments(catalogue.tournaments,mode,today,publisher.state.competitions,false).length:0;
  const allGaps=Object.entries(publisher.state.competitions).filter(([,v])=>v.status==='gap').map(([competitionId,v])=>({competitionId,reason:v.reason}));
- return {version:1,mode,generatedAt:new Date().toISOString(),status:failures.length?'red':mode==='history'&&remaining===0&&allGaps.length?'partial':'green',historyFrom:HISTORY_FROM,selected:selected.length,processed,failures,gaps:allGaps,remaining,bucketWrites:publisher.writes,historyComplete:mode==='history'&&remaining===0&&allGaps.length===0&&failures.length===0};
+ return {version:1,mode,generatedAt:new Date().toISOString(),status:failures.length?'red':mode==='history'&&remaining===0&&allGaps.length?'partial':'green',historyFrom:HISTORY_FROM,selected:selected.length,cancelledExcluded,processed,unpublished,sourceRequests:reader.stats,failures,gaps:allGaps,remaining,bucketWrites:publisher.writes,historyComplete:mode==='history'&&remaining===0&&allGaps.length===0&&failures.length===0};
 }
 if(process.argv[1]===fileURLToPath(import.meta.url)){
  const mode=process.argv[2];let result;
  try{
   const catalogue=mode==='live'?JSON.parse(await fs.readFile('dist/v3/source_itf_tournaments.json','utf8')):null;
   result=await runOop({mode,store:awsOopStore(),catalogue,batchSize:Number(process.env.ITF_OOP_BATCH_SIZE||8),retryGaps:process.env.ITF_OOP_RETRY_GAPS==='true'});
- }catch(error){result={mode,status:'red',failures:[{reason:error.message}]};}
+ }catch(error){result={mode,status:'red',failures:[{reason:error.message,...(error.diagnostic?{diagnostic:error.diagnostic}:{})}]};}
  await fs.mkdir('dist/v3/itf-oop',{recursive:true});await fs.writeFile(`dist/v3/itf-oop/${mode}-summary.json`,JSON.stringify(result,null,2)+'\n');
  console.log(JSON.stringify(result,null,2));
  if(process.env.GITHUB_STEP_SUMMARY)await fs.appendFile(process.env.GITHUB_STEP_SUMMARY,`\n## ITF OOP ${mode}\n\nStato: **${result.status}** · acquisiti: ${result.processed?.length||0} · rimanenti: ${result.remaining??'?'} · lacune: ${result.gaps?.length||0}\n\n\`\`\`json\n${JSON.stringify(result,null,2)}\n\`\`\`\n`);
