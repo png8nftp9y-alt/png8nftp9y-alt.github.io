@@ -26,13 +26,16 @@ export function compactFitpLinks(result,players,previous,ambiguityPlayers=player
  const ambiguousNames=new Map();for(const p of ambiguityPlayers)for(const n of [p.name,...(p.aliases||[])]){const k=nameKey(n),set=ambiguousNames.get(k)||new Set();set.add(String(p.membershipCard));ambiguousNames.set(k,set);}
  const draws=[];
  for(const row of result.draws){
-  let cards=[];
-  if(row.participantsLoaded!==true)cards=(old.get(row.url)?.playerCards||[]).filter(c=>byCard.has(c));
-  else for(const [c,names] of byCard){if((row.participants||[]).some(p=>{
+  let cards=(old.get(row.url)?.playerCards||[]).filter(c=>byCard.has(c));
+  if(row.participantsLoaded===true)for(const [c,names] of byCard){if((row.participants||[]).some(p=>{
    if(p.membershipCard&&p.membershipCardComparable!==false)return String(p.membershipCard)===c;
    const n=nameKey(p.name);return !p.nameAmbiguous&&n.split(' ').length>=2&&names.has(n)&&ambiguousNames.get(n)?.size===1;
   }))cards.push(c);}
   if(cards.length)draws.push({url:row.url,label:row.label,category:row.category,categoryCode:row.categoryCode,phase:row.phase,playerCards:[...new Set(cards)].sort()});
+ }
+ // Previously verified links remain reusable even if the latest catalogue omits a phase.
+ for(const row of previous?.draws||[])if(!draws.some(current=>current.url===row.url)){
+  const playerCards=row.playerCards.filter(c=>byCard.has(c));if(playerCards.length)draws.push({...row,playerCards});
  }
  return validateFitpLinksLite({version:1,competitionId:result.competitionId,checkedAt:result.checkedAt,complete:result.participantsComplete===true,draws},result.competitionId);
 }

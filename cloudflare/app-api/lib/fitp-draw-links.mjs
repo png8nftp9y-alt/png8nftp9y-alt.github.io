@@ -55,7 +55,7 @@ export function fitpDrawParticipants(body){
   for(const person of values)person.nameAmbiguous=values.filter(other=>nameKey(other.name)===nameKey(person.name)).length>1;
   return values;
 }
-export async function loadFitpDrawLinks(competitionId, fetcher=fetch, {withParticipants=false,participantConcurrency=4,participantBudgetMs=20000,request=(url,buildInit)=>fetcher(url,buildInit()),wait=ms=>new Promise(resolve=>setTimeout(resolve,ms))}={}) {
+export async function loadFitpDrawLinks(competitionId, fetcher=fetch, {withParticipants=false,knownDraws=[],checkedPhases={},selectedCards=[],participantConcurrency=4,participantBudgetMs=20000,request=(url,buildInit)=>fetcher(url,buildInit()),wait=ms=>new Promise(resolve=>setTimeout(resolve,ms))}={}) {
   if (!GUID.test(competitionId)) {const error=new Error('invalid_fitp_competition_id');error.status=400;throw error;}
   // Match the native FITP request; never interpret an empty/invalid body as no draws.
   let detail;
@@ -81,7 +81,16 @@ export async function loadFitpDrawLinks(competitionId, fetcher=fetch, {withParti
   for(const tournament of detail.Tournaments){const counts=new Map();for(const person of tournament.Participants||[]){const key=nameKey([person.Name,person.Surname].join(' '));if(key)counts.set(key,(counts.get(key)||0)+1);}ambiguousNames.set(String(tournament.TournamentId),new Set([...counts].filter(([,count])=>count>1).map(([key])=>key)));}
   if(withParticipants){
     const batchSize=Math.max(1,Math.min(4,participantConcurrency)),deadline=Date.now()+participantBudgetMs;
-    for(let i=0;i<Math.min(draws.length,48)&&Date.now()<deadline;i+=batchSize)await Promise.all(draws.slice(i,i+batchSize).map(async row=>{
+    const known=new Map(knownDraws.map(row=>[row.url,row]));
+    const pending=draws.filter(row=>{
+      const saved=known.get(row.url);
+      const checked=checkedPhases[row.url]||[];
+      if(selectedCards.length&&selectedCards.every(card=>saved?.playerCards?.includes(String(card))||checked.includes(String(card)))){
+        Object.assign(row,{playerCards:[...(saved?.playerCards||[])],participantsReused:true});return false;
+      }
+      return true;
+    });
+    for(let i=0;i<pending.length&&Date.now()<deadline;i+=batchSize)await Promise.all(pending.slice(i,i+batchSize).map(async row=>{
       const key=row.tournamentId+'|'+row.phaseId,saved=participantCache.get(key);
       if(saved&&Date.now()-saved.at<300000){Object.assign(row,{participants:saved.participants.map(person=>({...person,nameAmbiguous:person.nameAmbiguous||ambiguousNames.get(row.tournamentId)?.has(nameKey(person.name))||false})),participantsLoaded:true});return;}
       try{
@@ -94,5 +103,5 @@ export async function loadFitpDrawLinks(competitionId, fetcher=fetch, {withParti
       }catch{}
     }));
   }
-  return {competitionId,draws,participantsComplete:withParticipants&&draws.every(row=>row.participantsLoaded===true),checkedAt:new Date().toISOString()};
+  return {competitionId,draws,participantsComplete:withParticipants&&draws.every(row=>row.participantsLoaded===true||row.participantsReused===true),checkedAt:new Date().toISOString()};
 }
