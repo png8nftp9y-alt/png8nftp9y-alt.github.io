@@ -1,4 +1,4 @@
-import {API,request} from './itf-common.mjs';
+import {API} from './itf-common.mjs';
 import {officialItfPlayerId} from '../../cloudflare/app-api/lib/itf-oop.mjs';
 
 // Contracts verified against ITF's official bundle.js module 208 and
@@ -13,7 +13,7 @@ export function oopDate(value){
  return new Date(ms).toISOString().slice(0,10);
 }
 export function parseOopDays(raw){
- if(!Array.isArray(raw))throw Error('itf_oop_invalid_days_schema');
+ if(!Array.isArray(raw)){const error=Error('itf_oop_invalid_days_schema');error.diagnostic={responseKind:'json',jsonType:raw===null?'null':typeof raw};throw error;}
  const days=raw.map(day=>{
   const id=String(day?.orderOfPlayDayId||'');if(!/^\d+$/.test(id))throw Error('itf_oop_invalid_day_id');
   return {id,date:oopDate(day.playDateString)};
@@ -38,7 +38,7 @@ function scores(teams){
  }return formatted.join(' ');
 }
 export function parseOopDay(raw,tournament,day,observedAt){
- if(!Array.isArray(raw))throw Error('itf_oop_invalid_courts_schema');
+ if(!Array.isArray(raw)){const error=Error('itf_oop_invalid_courts_schema');error.diagnostic={responseKind:'json',jsonType:raw===null?'null':typeof raw};throw error;}
  const rows=[],seen=new Set();
  for(const court of raw){
   if(!Array.isArray(court.matches))throw Error('itf_oop_invalid_matches_schema');
@@ -59,24 +59,17 @@ export function parseOopDay(raw,tournament,day,observedAt){
  }
  return rows;
 }
-export async function fetchOopJson(url,sourceUrl,{fetcher=fetch,env=process.env}={}){
- const endpoint=String(env.ITF_ACQUISITION_URL||'').replace(/\/v1\/factsheet\/?$/,'/v1/fetch');
- if(endpoint&&env.ITF_ACQUIRER_TOKEN){
-  const r=await fetcher(endpoint,{method:'POST',signal:AbortSignal.timeout(60000),headers:{authorization:`Bearer ${env.ITF_ACQUIRER_TOKEN}`,'content-type':'application/json'},body:JSON.stringify({url,referer:sourceUrl,responseType:'json'})});
-  if(!r.ok)throw Error('itf_oop_acquirer_http_'+r.status);
-  const data=await r.json();if(!data.ok||data.responseKind!=='json'||data.json==null)throw Error('itf_oop_source_unavailable_'+(data.status||data.responseKind||'unknown'));
-  return data.json;
- }
- const r=await request(url);if(!r.ok||r.incapsula||!r.json)throw Error('itf_oop_source_http_'+r.status);
- return r.json;
-}
+export {fetchOopJson} from './itf-oop-http.mjs';
+import {fetchOopJson} from './itf-oop-http.mjs';
 export async function acquireOop(tournament,{get=fetchOopJson,now=new Date().toISOString(),previousDays=[],deadline=Infinity}={}){
- const days=parseOopDays(await get(`${API}/GetOrderOfPlayDays?tournamentKey=${encodeURIComponent(tournament.competitionId.toLowerCase())}`,tournament.sourceUrl));
+ let days;try{days=parseOopDays(await get(`${API}/GetOrderOfPlayDays?tournamentKey=${encodeURIComponent(tournament.competitionId.toLowerCase())}`,tournament.sourceUrl));}
+ catch(error){error.diagnostic={stage:'days_inventory',tournamentKey:tournament.competitionId,...error.diagnostic};throw error;}
  const missing=previousDays.filter(id=>!days.some(day=>day.id===id));if(missing.length)throw Error('itf_oop_days_disappeared:'+missing.join(','));
  const matches=new Map();for(const day of days){
   if(Date.now()>deadline)throw Error('batch_time_budget_exceeded');
-  const raw=await get(`${API}/GetOrderOfPlay?orderOfPlayDayId=${encodeURIComponent(day.id)}`,tournament.sourceUrl);
-  for(const row of parseOopDay(raw,tournament,day,now)){
+  let rows;try{const raw=await get(`${API}/GetOrderOfPlay?orderOfPlayDayId=${encodeURIComponent(day.id)}`,tournament.sourceUrl);rows=parseOopDay(raw,tournament,day,now);}
+  catch(error){error.diagnostic={stage:'oop_day',orderOfPlayDayId:day.id,date:day.date,...error.diagnostic};throw error;}
+  for(const row of rows){
    const previous=matches.get(row.sourceMatchId);if(previous?.status==='completed'&&row.status!=='completed')throw Error('itf_oop_completed_match_regressed');
    matches.set(row.sourceMatchId,row);
   }

@@ -1,3 +1,4 @@
+import {createOopReader} from './itf-oop-http.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
@@ -79,11 +80,53 @@ test('live has no dependency on T-1 tasks and includes T-1 plus final-result gra
  assert.equal(selectOopTournaments(values,'live','2026-12-14').length,1);
 });
 test('authorized source errors are visible and HTML cannot be interpreted as empty JSON',async()=>{
- await assert.rejects(()=>fetchOopJson('https://www.itftennis.com/tennis/api/TournamentApi/GetOrderOfPlay?orderOfPlayDayId=1','',{env:{ITF_ACQUISITION_URL:'https://acquirer.invalid/v1/fetch',ITF_ACQUIRER_TOKEN:'fixture'},fetcher:async()=>Response.json({ok:false,status:403,responseKind:'incapsula_challenge'})}),/source_unavailable_403/);
+ await assert.rejects(()=>fetchOopJson('https://www.itftennis.com/tennis/api/TournamentApi/GetOrderOfPlay?orderOfPlayDayId=1','',{env:{ITF_ACQUISITION_URL:'https://acquirer.invalid/v1/fetch',ITF_ACQUIRER_TOKEN:'fixture'},fetcher:async()=>Response.json({ok:false,status:403,responseKind:'incapsula_challenge'})}),/access_protected/);
 });
 test('live is registered in workflow diagnostics, monitoring and the watchdog',async()=>{
  const read=path=>readFile(new URL('../../'+path,import.meta.url),'utf8');
  assert.match(await read('cloudflare/watchdog/src/scheduler.mjs'),/id: "itf-oop-live", workflow: "courtwatch-itf-oop-live.yml"/);
  assert.match(await read('cloudflare/app-api/lib/admin-operational-workflows.mjs'),/courtwatch-itf-oop-live.yml/);
  assert.match(await read('src/v3/operational-workflow-status.mjs'),/courtwatch-itf-oop-live.yml/);
+});
+
+test('HTTP 200 security page is terminal protection, with endpoint evidence and no false unpublished state',async()=>{
+ let calls=0;const failures=[];
+ const read=(url,sourceUrl)=>fetchOopJson(url,sourceUrl,{env:{},fetcher:async()=>{calls++;return new Response('<html><script src="/_Incapsula_Resource?fixture"></script></html>',{status:200,headers:{'content-type':'text/html'}});}});
+ const reader=createOopReader({read,sleep:async()=>{},onFailure:event=>failures.push(event)});
+ await assert.rejects(()=>acquireOop(tournament,{get:reader}),error=>{
+  assert.equal(error.message,'itf_oop_access_protected');assert.equal(error.diagnostic.stage,'days_inventory');assert.equal(error.diagnostic.status,200);assert.equal(error.diagnostic.responseKind,'security_challenge');assert.equal(error.diagnostic.acquirerConfigured,false);return true;
+ });
+ assert.equal(calls,1);assert.equal(failures[0].retry,false);
+});
+test('only the transient failed OOP request is retried and completed responses remain cached',async()=>{
+ const calls=new Map(),pauses=[],url='https://www.itftennis.com/tennis/api/TournamentApi/GetOrderOfPlay?orderOfPlayDayId=102';
+ const reader=createOopReader({sleep:async n=>pauses.push(n),read:(u,s)=>fetchOopJson(u,s,{env:{},fetcher:async request=>{
+  calls.set(request,(calls.get(request)||0)+1);
+  if(request===url&&calls.get(request)===1)return new Response('unavailable',{status:503});
+  return Response.json(request.includes('GetOrderOfPlayDays')?[...days,{orderOfPlayDayId:102,playDateString:'15 December 2026'}]:raw());
+ }})});
+ await acquireOop(tournament,{get:reader});await acquireOop(tournament,{get:reader});
+ assert.equal([...calls].find(([u])=>u.includes('GetOrderOfPlayDays'))[1],1);
+ assert.equal([...calls].find(([u])=>u.endsWith('orderOfPlayDayId=101'))[1],1);
+ assert.equal(calls.get(url),2);assert.equal(pauses.length,1);assert.equal(reader.stats.retries,1);
+});
+test('cancelled tournament is excluded and the full final three-day window is preserved',()=>{
+ const ended={...tournament,startDate:'2026-12-07',endDate:'2026-12-11'};
+ const cancelled={...ended,tournamentName:'J30 Fixture (CANCELLED)'};
+ assert.equal(selectOopTournaments([ended,cancelled],'live','2026-12-14').length,1);
+ assert.equal(selectOopTournaments([ended],'live','2026-12-15').length,0);
+ assert.equal(selectOopTournaments([cancelled],'history','2026-12-14').length,0);
+});
+test('only an official empty day array is unpublished; protection preserves last good data and stays red',async()=>{
+ const store=memory();
+ const empty=await runOop({mode:'live',store,get:async()=>[],catalogue:{tournaments:[tournament]},today:'2026-12-14'});
+ assert.equal(empty.status,'green');assert.equal(empty.processed.length,0);assert.equal(empty.unpublished[0].evidence,'official_GetOrderOfPlayDays_empty_array');
+ const result=await runOop({mode:'live',store,get:(url,s)=>fetchOopJson(url,s,{env:{},fetcher:async()=>new Response('<script src="/_Incapsula_Resource"></script>',{headers:{'content-type':'text/html'}})}),catalogue:{tournaments:[tournament]},today:'2026-12-14',onSourceFailure:()=>{}});
+ assert.equal(result.status,'red');assert.equal(result.unpublished.length,0);assert.equal(result.failures[0].diagnostic.stage,'days_inventory');assert.equal(result.bucketWrites,0);
+});
+test('null, malformed JSON, HTML and partial acquirer configuration are never accepted as unpublished OOP',async()=>{
+ for(const body of ['null','<html>Unavailable</html>','bad json']){
+  await assert.rejects(()=>acquireOop(tournament,{get:(url,s)=>fetchOopJson(url,s,{env:{},fetcher:async()=>new Response(body)})}));
+ }
+ await assert.rejects(()=>fetchOopJson('https://www.itftennis.com/tennis/api/TournamentApi/GetOrderOfPlayDays?tournamentKey=j-test','',{env:{ITF_ACQUISITION_URL:'https://fixture.invalid/v1/fetch'},fetcher:()=>{throw Error('Must not call an incompletely configured service');}}),/configuration_incomplete/);
 });
