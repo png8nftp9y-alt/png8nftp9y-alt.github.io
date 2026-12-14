@@ -1,0 +1,61 @@
+name: Court Watch ITF OOP and results history
+on:
+  workflow_dispatch:
+    inputs:
+      continue_batches:
+        description: Continue eight-tournament batches until no unseen tournament remains
+        type: boolean
+        default: true
+      retry_gaps:
+        description: Retry tournaments whose official OOP was unavailable
+        type: boolean
+        default: false
+permissions: {contents: read, actions: write}
+concurrency:
+  group: courtwatch-itf-oop-history
+  cancel-in-progress: false
+jobs:
+  history:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with: {ref: main}
+      - uses: actions/setup-node@v4
+        with: {node-version: 22}
+      - name: Validate OOP engines and Agenda projection
+        run: node --test src/v3/itf-oop.test.mjs
+      - name: Configure private R2 access
+        env:
+          ACCOUNT: ${{ secrets.R2_ACCOUNT_ID }}
+          BUCKET: ${{ secrets.R2_BUCKET }}
+          ACCESS: ${{ secrets.R2_ACCESS_KEY_ID }}
+          SECRET: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+        run: |
+          test -n "$ACCOUNT" && test -n "$BUCKET" && test -n "$ACCESS" && test -n "$SECRET"
+          echo "R2_ACCOUNT_ID=$ACCOUNT" >> "$GITHUB_ENV"
+          echo "R2_BUCKET=$BUCKET" >> "$GITHUB_ENV"
+          echo "AWS_ACCESS_KEY_ID=$ACCESS" >> "$GITHUB_ENV"
+          echo "AWS_SECRET_ACCESS_KEY=$SECRET" >> "$GITHUB_ENV"
+          echo "AWS_DEFAULT_REGION=auto" >> "$GITHUB_ENV"
+          if ! command -v aws >/dev/null; then pip install --disable-pip-version-check awscli; fi
+      - name: Acquire official OOP and publish changed R2 buckets
+        id: oop
+        env:
+          ITF_ACQUISITION_URL: ${{ secrets.ITF_ACQUISITION_URL }}
+          ITF_ACQUIRER_TOKEN: ${{ secrets.ITF_ACQUIRER_TOKEN }}
+          ITF_OOP_RETRY_GAPS: ${{ inputs.retry_gaps || 'false' }}
+        run: node src/v3/run-itf-oop.mjs history
+      - name: Preserve acquisition evidence and coverage gaps
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: itf-oop-history-${{ github.run_id }}
+          path: dist/v3/itf-oop/history-summary.json
+          if-no-files-found: warn
+          retention-days: 14
+      - name: Continue the next historical batch
+        if: success() && inputs.continue_batches && !inputs.retry_gaps && steps.oop.outputs.remaining != '0'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run courtwatch-itf-oop-history.yml --repo "$GITHUB_REPOSITORY" --ref main -f continue_batches=true -f retry_gaps=false

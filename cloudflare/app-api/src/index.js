@@ -1,3 +1,5 @@
+import {readItfOop,mergeItfOopMatches} from '../lib/itf-oop.mjs';
+import {playerCircuitIdentities as oopPlayerIdentities} from '../lib/player-circuit-profiles.mjs';
 import {loadObservedCoverage,renderObservedCoverage} from '../lib/admin-observed-coverage.mjs';
 import {mergeTennisEuropeProjection} from '../lib/tennis-europe-participant-labels.mjs';
 import {readOpponentProfilePayload} from '../lib/opponent-profile-r2-reader.mjs';
@@ -366,6 +368,12 @@ async function protectedApp(request,env,path,url,timing=playerLoadTiming()){
       return privateJson({group,membershipIds,players:visiblePlayers.map(p=>({id:p.id})),tournaments:visibleTournaments.map(t=>({playerId:t.playerId,circuit:t.circuit,competitionId:t.competitionId,itfTournamentKey:t.itfTournamentKey,teTournamentId:t.teTournamentId,calendarEventId:t.calendarEventId,id:t.id}))});
     }
     const rankingProfiles=timing.measure('profile_links',()=>resolveCircuitProfiles(env.DB,players,scopedData[6]));
+    const oopProfiles=await rankingProfiles;for(const player of players)player.circuitProfiles=oopProfiles.get(player)||player.circuitProfiles||[];
+    const oop=await timing.measure('itf_oop',()=>readItfOop(env.ARCHIVE,players,p=>oopPlayerIdentities(p).find(x=>x.circuit==='itf')?.profileId||''));
+    matches.splice(0,matches.length,...mergeItfOopMatches(matches,oop.matches));
+    const oopTournaments=new Map(tournaments.map(t=>[`${t.playerId}|${t.circuit}|${String(t.competitionId).toUpperCase()}`,t]));
+    for(const t of oop.tournaments){const key=`${t.playerId}|itf|${t.competitionId}`;if(!oopTournaments.has(key))oopTournaments.set(key,t);}
+    tournaments.splice(0,tournaments.length,...oopTournaments.values());
     const rankPlayers=async()=>{try{await timing.measure('rankings',async()=>{
       await applyPreparedTennisEuropeRankings(env,players,matches,[...new Set(players.map(p=>p.id))],scopedData?.[3]);
       const profiles=await rankingProfiles;for(const p of players)p.circuitProfiles=profiles.get(p)||p.circuitProfiles||[];

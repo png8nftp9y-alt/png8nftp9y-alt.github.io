@@ -8,6 +8,7 @@ const itfWorkflows = [
   "courtwatch-v3-itf-t-minus-one.yml",
 ];
 const europeWorkflows = [
+  "courtwatch-itf-oop-live.yml",
   "courtwatch-tennis-europe-oop-live.yml",
   "courtwatch-v3-tennis-europe-live.yml",
 ];

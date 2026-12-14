@@ -14,6 +14,8 @@ export const ADMIN_OPERATIONAL_WORKFLOWS=[
  ['courtwatch-v3-itf-live.yml','ITF · discovery e iscrizioni'],
  ['courtwatch-v3-itf-known-fast.yml','ITF · aggiornamento iscrizioni note'],
  ['courtwatch-v3-itf-safety-120d.yml','ITF · sicurezza iscrizioni 120 giorni'],
+ ['courtwatch-itf-oop-live.yml','ITF · OOP e risultati live'],
+ ['courtwatch-itf-oop-history.yml','ITF · storico OOP e risultati dal 18/12/2025'],
  ['courtwatch-v3-itf-t-minus-one.yml','ITF · tabelloni ordinari T−1'],
  ['courtwatch-itf-meta-engine.yml','ITF · metadati'],
  ['courtwatch-acceptance-player-profiles.yml','Acceptance · profili e ID'],

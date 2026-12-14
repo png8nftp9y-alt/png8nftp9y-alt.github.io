@@ -4,6 +4,7 @@ import {database} from './search-sqlite-fixture.mjs';
 import {snapshotHistoryPlayers,snapshotEntryPlayer} from '../lib/snapshot-history-players.mjs';
 import worker from '../src/index.js';
 import {readFileSync} from 'node:fs';
+import {oopBucket,oopBucketKey} from '../lib/itf-oop.mjs';
 
 const user='user-federico-181099',native='800123456';
 const configured={id:'configured-itf',name:'Configured Player',nationality:'ITA'};
@@ -57,5 +58,21 @@ test('configured player snapshot includes every acquired ITF tournament and matc
   assert.ok(!scoped.tournaments.some(t=>t.competitionId==='J-TEST-9'));
   const before=d.writes();const replay=await request('?playerId='+configured.id);assert.equal(replay.status,200);assert.deepEqual((await replay.json()).tournaments,scoped.tournaments);assert.equal(d.writes(),before);
   const whole=await request('');assert.equal(whole.status,200);const broad=await whole.json();assert.deepEqual(broad.matches,scoped.matches);assert.deepEqual(broad.tournaments,scoped.tournaments);
+ }finally{d.close()}
+});
+
+test('authenticated Agenda reads current ITF OOP directly from R2, preserving membership and zero D1 writes',async()=>{
+ const d=database({identityMapping:true});try{
+  link(d);await d.query(readFileSync(new URL('../migrations/0022_opponent_entry_profiles.sql',import.meta.url),'utf8'));
+  d.execute('INSERT INTO app_players(seq,id,payload) VALUES(?,?,?)',[1,configured.id,JSON.stringify(configured)]);
+  d.execute('INSERT INTO user_app_players VALUES(?,?,?)',[user,configured.id,'2026-10-29']);
+  const row={competitionId:'J-J30-ITA-2026-001',sourceMatchId:'123',date:'2026-12-14',time:'09:00',court:'Court 1',score:'6-4',observedAt:'2026-12-14T08:00:00Z',tournament:{name:'R2 OOP fixture',startDate:'2026-12-14',endDate:'2026-12-20'},teams:[{players:[{officialId:native,name:configured.name,nationality:'ITA'}],isWinner:true},{players:[{officialId:'800654321',name:'Opponent',nationality:'FRA'}],isWinner:false}]};
+  const reads=[],ARCHIVE={get:async key=>{reads.push(key);return key===oopBucketKey('live',oopBucket(native))?{json:async()=>({version:1,players:{[native]:[row],'800999999':[{...row,sourceMatchId:'hidden-other-player'}]}})}:null;}};
+  const request=path=>worker.fetch(new Request('https://test/app/api/app-snapshot'+path,{headers:{'Cf-Access-Authenticated-User-Email':'federico181099@gmail.com'}}),{DB:d.db,ARCHIVE});
+  const before=d.writes(),response=await request('?playerId='+configured.id);assert.equal(response.status,200,await response.clone().text());const scoped=await response.json();
+  assert.equal(scoped.matches.length,1);assert.equal(scoped.matches[0].time,'09:00');assert.equal(scoped.matches[0].won,true);assert.equal(scoped.matches[0].playerId,configured.id);assert.equal(scoped.tournaments[0].name,'R2 OOP fixture');assert.equal(d.writes(),before);
+  const whole=await request('');assert.equal(whole.status,200);assert.deepEqual((await whole.json()).matches,scoped.matches);assert.equal(d.writes(),before);
+  const denied=await request('?playerId=not-a-member');assert.equal(denied.status,404);
+  assert.ok(reads.some(key=>key===oopBucketKey('live',oopBucket(native))));
  }finally{d.close()}
 });
