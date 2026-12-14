@@ -1,5 +1,6 @@
 import {cancellationEvidence} from './itf-cancelled-tournaments.mjs';
 import {createOopReader} from './itf-oop-http.mjs';
+import {createOopBrowserSource} from './itf-oop-browser.mjs';
 import fs from 'node:fs/promises';
 import {fileURLToPath} from 'node:url';
 import {API,HISTORY_FROM,TODAY} from './itf-common.mjs';
@@ -71,11 +72,15 @@ export async function runOop({mode,store,get=fetchOopJson,catalogue,today=TODAY,
  return {version:1,mode,generatedAt:new Date().toISOString(),status:failures.length?'red':mode==='history'&&remaining===0&&allGaps.length?'partial':'green',historyFrom:HISTORY_FROM,selected:selected.length,cancelledExcluded,processed,unpublished,sourceRequests:reader.stats,failures,gaps:allGaps,remaining,bucketWrites:publisher.writes,historyComplete:mode==='history'&&remaining===0&&allGaps.length===0&&failures.length===0};
 }
 if(process.argv[1]===fileURLToPath(import.meta.url)){
- const mode=process.argv[2];let result;
+ const mode=process.argv[2];let result,browser;
  try{
   const catalogue=mode==='live'?JSON.parse(await fs.readFile('dist/v3/source_itf_tournaments.json','utf8')):null;
-  result=await runOop({mode,store:awsOopStore(),catalogue,batchSize:Number(process.env.ITF_OOP_BATCH_SIZE||8),retryGaps:process.env.ITF_OOP_RETRY_GAPS==='true'});
+  if(process.env.ITF_OOP_TRANSPORT==='browser')browser=await createOopBrowserSource();
+  else if(process.env.ITF_OOP_TRANSPORT&&!['direct','authorized_acquirer'].includes(process.env.ITF_OOP_TRANSPORT))throw Error('itf_oop_unknown_transport');
+  result=await runOop({mode,store:awsOopStore(),catalogue,...(browser?{get:browser.read}:{}),batchSize:Number(process.env.ITF_OOP_BATCH_SIZE||8),retryGaps:process.env.ITF_OOP_RETRY_GAPS==='true'});
+  result.transport=browser?'browser_session':'direct_or_configured_acquirer';if(browser)result.browser=browser.stats;
  }catch(error){result={mode,status:'red',failures:[{reason:error.message,...(error.diagnostic?{diagnostic:error.diagnostic}:{})}]};}
+ finally{await browser?.close();}
  await fs.mkdir('dist/v3/itf-oop',{recursive:true});await fs.writeFile(`dist/v3/itf-oop/${mode}-summary.json`,JSON.stringify(result,null,2)+'\n');
  console.log(JSON.stringify(result,null,2));
  if(process.env.GITHUB_STEP_SUMMARY)await fs.appendFile(process.env.GITHUB_STEP_SUMMARY,`\n## ITF OOP ${mode}\n\nStato: **${result.status}** · acquisiti: ${result.processed?.length||0} · rimanenti: ${result.remaining??'?'} · lacune: ${result.gaps?.length||0}\n\n\`\`\`json\n${JSON.stringify(result,null,2)}\n\`\`\`\n`);

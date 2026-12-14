@@ -3,7 +3,7 @@ function failure(code,diagnostic,retryable=false){const error=new Error(code);er
 const transient=status=>status===429||status>=500;
 export function oopSourceContext(url){const u=new URL(url);return {endpoint:u.pathname.split('/').at(-1),...(u.searchParams.has('tournamentKey')?{tournamentKey:u.searchParams.get('tournamentKey')}:{}),...(u.searchParams.has('orderOfPlayDayId')?{orderOfPlayDayId:u.searchParams.get('orderOfPlayDayId')}:{})};}
 
-export async function fetchOopJson(url,sourceUrl,{fetcher,env=process.env,directRequest=u=>request(u,3)}={}){
+export async function fetchOopJson(url,sourceUrl,{fetcher,env=process.env,directRequest=u=>request(u,3),transport='direct'}={}){
  const configured=String(env.ITF_ACQUISITION_URL||'').trim(),token=String(env.ITF_ACQUIRER_TOKEN||'').trim();
  const diagnostic={...oopSourceContext(url),acquirerConfigured:Boolean(configured&&token)};
  if(Boolean(configured)!==Boolean(token))throw failure('itf_oop_acquirer_configuration_incomplete',{...diagnostic,responseKind:'configuration_error'});
@@ -11,7 +11,7 @@ export async function fetchOopJson(url,sourceUrl,{fetcher,env=process.env,direct
   const u=new URL(configured);if(u.protocol!=='https:'||u.username||u.password||u.search||u.hash)throw failure('itf_oop_acquirer_invalid_url',diagnostic);
   endpoint=configured.replace(/\/v1\/factsheet\/?$/,'/v1/fetch');
  }
- diagnostic.transport=endpoint?'authorized_acquirer':'direct';
+ diagnostic.transport=endpoint?'authorized_acquirer':transport;
  let response;
  try{
   if(!endpoint&&!fetcher){

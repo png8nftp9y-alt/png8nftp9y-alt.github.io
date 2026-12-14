@@ -22,7 +22,11 @@ jobs:
       - uses: actions/checkout@v4
         with: {ref: main}
       - uses: actions/setup-node@v4
-        with: {node-version: 22}
+        with: {node-version: 22, cache: npm}
+      - name: Install existing ITF browser dependency
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Verify the same Chrome channel used by ITF draws
+        run: google-chrome --version
       - name: Validate OOP engines and Agenda projection
         run: node --test src/v3/itf-oop.test.mjs
       - name: Configure private R2 access
@@ -44,6 +48,7 @@ jobs:
         env:
           ITF_ACQUISITION_URL: ${{ secrets.ITF_ACQUISITION_URL }}
           ITF_ACQUIRER_TOKEN: ${{ secrets.ITF_ACQUIRER_TOKEN }}
+          ITF_OOP_TRANSPORT: browser
           ITF_OOP_RETRY_GAPS: ${{ inputs.retry_gaps || 'false' }}
         run: node src/v3/run-itf-oop.mjs history
       - name: Preserve acquisition evidence and coverage gaps
