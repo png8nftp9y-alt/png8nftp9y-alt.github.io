@@ -1,0 +1,84 @@
+name: Court Watch FITP targeted historical links
+on:
+  workflow_dispatch:
+    inputs:
+      player_ids:
+        description: Observed player IDs separated by commas; includes newly added players
+        required: false
+        type: string
+        default: ''
+      competition_ids:
+        description: Exact observed FITP competition IDs separated by commas; specify this or player_ids
+        required: false
+        type: string
+        default: ''
+permissions:
+  contents: read
+# Same writer group as ordinary entries: the R2 checkpoint cannot have concurrent writers.
+concurrency:
+  group: court-watch-v3-fitp-player-entries
+  cancel-in-progress: false
+jobs:
+  draw-links:
+    name: FITP historical links for selected scope
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Require an explicit observed scope
+        env:
+          PLAYER_IDS: ${{ inputs.player_ids }}
+          COMPETITION_IDS: ${{ inputs.competition_ids }}
+        run: node --input-type=module -e 'if(![process.env.PLAYER_IDS,process.env.COMPETITION_IDS].some(x=>String(x||" ").trim()))throw Error("FITP history requires player_ids or competition_ids")'
+      - name: Configure private R2 cache
+        env:
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_BUCKET: ${{ secrets.R2_BUCKET }}
+        run: |
+          if test -n "$R2_ACCOUNT_ID" && test -n "$R2_ACCESS_KEY_ID" && test -n "$R2_SECRET_ACCESS_KEY" && test -n "$R2_BUCKET"; then
+            echo "R2_ACTIVE=1" >> "$GITHUB_ENV"
+            echo "R2_ACCOUNT_ID=$R2_ACCOUNT_ID" >> "$GITHUB_ENV"
+            echo "R2_BUCKET=$R2_BUCKET" >> "$GITHUB_ENV"
+            echo "AWS_ACCESS_KEY_ID=$R2_ACCESS_KEY_ID" >> "$GITHUB_ENV"
+            echo "AWS_SECRET_ACCESS_KEY=$R2_SECRET_ACCESS_KEY" >> "$GITHUB_ENV"
+            echo "AWS_DEFAULT_REGION=auto" >> "$GITHUB_ENV"
+          else
+            echo "R2_ACTIVE=0" >> "$GITHUB_ENV"
+          fi
+      - name: Install R2 client and restore last-known-good cache
+        if: env.R2_ACTIVE == '1'
+        run: |
+          python -m pip install --disable-pip-version-check --quiet awscli
+          bash src/v3/fitp-r2-cache.sh restore
+      - name: Publish compact player-to-draw links
+        env:
+          FITP_LINKS_MODE: history
+          FITP_LINKS_PLAYER_IDS: ${{ inputs.player_ids }}
+          FITP_LINKS_COMPETITION_IDS: ${{ inputs.competition_ids }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          CLOUDFLARE_D1_DATABASE_ID: cc3b23ac-7f90-4a4d-9ec3-44f0f22e6fda
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_BUCKET: ${{ secrets.R2_BUCKET }}
+        run: |
+          node --test cloudflare/app-api/test/fitp-draw-phase-evidence.test.mjs cloudflare/app-api/test/fitp-draw-links-scope.test.mjs cloudflare/app-api/test/fitp-paced-fetch.test.mjs cloudflare/app-api/test/fitp-official-cli-fetch.test.mjs cloudflare/app-api/test/fitp-draw-links.test.mjs cloudflare/app-api/test/fitp-draw-links-lite.test.mjs src/v3/fitp-inline-draw-links.test.mjs
+          node cloudflare/app-api/scripts/publish-fitp-draw-links-lite.mjs
+
+      - name: Save FITP link recovery evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: fitp-historical-links-recovery
+          path: reports/fitp-draw-links-recovery.json
+          if-no-files-found: warn

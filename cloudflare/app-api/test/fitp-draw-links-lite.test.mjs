@@ -78,7 +78,7 @@ test('targeted historical recovery runs once, records unresolved cards and retri
  const {FITP_LINKS_RECOVERY_VERSION}=await import('../lib/fitp-draw-links-lite-producer.mjs');
  const recovery={...target,competitionId:id,endDate:'2026-08-16'};
  const a=archive(),now=new Date('2026-12-13T21:00:00Z');
- await a.put(FITP_LINKS_LITE_STATE,JSON.stringify({version:1,tournaments:{[recovery.competitionId]:{complete:true,checkedAt:now.toISOString(),scope:JSON.stringify([target.cards,[]])}}}));
+ await a.put(FITP_LINKS_LITE_STATE,JSON.stringify({version:1,tournaments:{[recovery.competitionId]:{complete:false,checkedAt:now.toISOString(),scope:JSON.stringify([target.cards,[]])}}}));
  let calls=0;const publish=async()=>{calls++;return{complete:true,checkedAt:now.toISOString(),links:0,associations:0,bytes:0,missingCards:target.cards}};
  const first=await runFitpLinksLite({targets:[recovery],players,archive:a,now,publish});
  assert.equal(calls,1);assert.equal(first.recovery[0].status,'players_not_found');
@@ -89,12 +89,12 @@ test('targeted historical recovery runs once, records unresolved cards and retri
  const failed=JSON.parse(a.map.get(FITP_LINKS_LITE_STATE));assert.equal(planFitpLinksLite([recovery],failed.tournaments,now).selected.length,1);
 });
 
-test('historical recovery covers all ended targets except the two resolved cases',()=>{
+test('completed historical checkpoints are not invalidated by a new recovery marker',()=>{
  const now=new Date('2026-12-13T21:00:00Z'),ended={...target,endDate:'2026-08-16'};
  const ids=[id,alias,'13267468-DCCF-44C3-BA20-ED3606039646','78C364D2-E640-430E-B318-0C8205EDCEA0'];
  const targets=ids.map(competitionId=>({...ended,competitionId}));
  const state=Object.fromEntries(ids.map(id=>[id,{complete:true,finalChecked:true,checkedAt:now.toISOString(),scope:JSON.stringify([target.cards,[]])}]));
- assert.deepEqual(new Set(planFitpLinksLite(targets,state,now).selected.map(t=>t.competitionId)),new Set([id,alias]));
+ assert.deepEqual(new Set(planFitpLinksLite(targets,state,now).selected.map(t=>t.competitionId)),new Set());
 });
 
 test('historical coverage is stored and reused without preventing ongoing phase refresh',async()=>{
@@ -104,14 +104,14 @@ test('historical coverage is stored and reused without preventing ongoing phase 
  const stored=JSON.parse(a.map.get(FITP_LINKS_LITE_STATE));assert.deepEqual(stored.tournaments[id].checkedPhases[row.url],target.cards);
  const report=await runFitpLinksLite({targets:[past],players,archive:a,now:new Date(+now+864e5),publish:()=>assert.fail('complete history is not polled')});assert.equal(report.processed,0);
  await runFitpLinksLite({targets:[{...past,cards:[...target.cards,'1111111111']}],players,archive:a,now,publish});assert.deepEqual(received.checkedPhases[row.url],target.cards);
- await runFitpLinksLite({targets:[{...past,endDate:'2026-12-20'}],players,archive:a,now:new Date(+now+3600000),publish});assert.deepEqual(received.checkedPhases,{});
+ await runFitpLinksLite({targets:[{...past,endDate:'2026-12-20'}],players,archive:a,now:new Date(+now+3600000),publish});assert.deepEqual(received.checkedPhases[row.url],target.cards);
 });
 
-test('ongoing catalogue is polled until end, then one final check closes it without periodic historical polling',async()=>{
+test('ongoing catalogue is polled until end and completed tournaments stop immediately afterwards',async()=>{
  const a=archive(),ended={...target,endDate:'2026-12-14'},publish=async()=>({complete:true,checkedAt:'2026-12-14T12:00:00Z',links:1,associations:1,bytes:0});
  await runFitpLinksLite({targets:[ended],players,archive:a,now:new Date('2026-12-14T12:00:00Z'),publish});
  assert.equal(planFitpLinksLite([ended],JSON.parse(a.map.get(FITP_LINKS_LITE_STATE)).tournaments,new Date('2026-12-14T13:00:00Z')).selected.length,1);
- const final=await runFitpLinksLite({targets:[ended],players,archive:a,now:new Date('2026-12-15T12:00:00Z'),publish});assert.equal(final.processed,1);
+ const final=await runFitpLinksLite({targets:[ended],players,archive:a,now:new Date('2026-12-15T12:00:00Z'),publish});assert.equal(final.processed,0);
  const closed=await runFitpLinksLite({targets:[ended],players,archive:a,now:new Date('2026-12-16T12:00:00Z'),publish:()=>assert.fail('closed history must not be polled')});assert.equal(closed.processed,0);
 });
 
@@ -142,4 +142,34 @@ test('selected historical profiles use bound exact-card reads and reject a forei
  const history=await selectedFitpLinksHistory(client,[p]);assert.equal(history[0].playerId,p.id);assert.equal(history[0].competitionId,id);assert.deepEqual(called.params,[JSON.stringify([p.membershipCard])]);assert.match(called.sql,/JOIN opponent_entry_profiles/);assert.doesNotMatch(called.sql,/INSERT|UPDATE|DELETE/);
  await assert.rejects(selectedFitpLinksHistory({query:async()=>[{...row,source_player_id:'9999999999'}]},[p]),/history_identity/);
  assert.deepEqual(await selectedFitpLinksHistory({query:()=>assert.fail()},[]),[]);
+});
+
+test('closed Gallarate-style tournament with failed catalogue checkpoint reuses complete saved links without official requests',async()=>{
+ const a=archive();await publishFitpLinksLite(target,players,a,{load:async()=>result()});
+ const past={...target,endDate:'2026-12-13'};
+ await a.put(FITP_LINKS_LITE_STATE,JSON.stringify({version:1,tournaments:{[id]:{complete:false,scope:JSON.stringify([past.cards,[]]),attemptedAt:'2026-12-13T23:00:00Z'}}}));
+ const report=await runFitpLinksLite({targets:[past],players,archive:a,now:new Date('2026-12-14T01:00:00Z'),publish:()=>assert.fail('complete closed links must not query FITP')});
+ assert.equal(report.reusedClosed,1);assert.equal(report.processed,0);assert.equal(report.addedLinks,0);assert.equal(report.addedAssociations,0);
+ const repeat=await runFitpLinksLite({targets:[past],players,archive:a,now:new Date('2026-12-15T01:00:00Z'),publish:()=>assert.fail()});assert.equal(repeat.stateWritten,false);
+});
+test('new phase and new player association are measured against saved evidence, not counted as reconfirmations',async()=>{
+ const a=archive();const first=await publishFitpLinksLite(target,players,a,{load:async()=>result()});assert.equal(first.addedLinks,1);assert.equal(first.addedAssociations,1);
+ const same=await publishFitpLinksLite(target,players,a,{load:async()=>result()});assert.equal(same.addedLinks,0);assert.equal(same.addedAssociations,0);
+ const nextRow={...row,url:row.url.replace(phase,'11111111-1111-4111-8111-111111111111')};
+ const next=await publishFitpLinksLite(target,players,a,{load:async()=>result([row,nextRow])});assert.equal(next.addedLinks,1);assert.equal(next.addedAssociations,1);
+ const other={name:'Other Person',membershipCard:'1111111111'};
+ const more=await publishFitpLinksLite({...target,cards:[...target.cards,other.membershipCard]},[...players,other],a,{load:async()=>result([{...row,participants:[...row.participants,{name:other.name,membershipCard:other.membershipCard}]}])});
+ assert.equal(more.addedLinks,0);assert.equal(more.addedAssociations,1);
+});
+test('a genuinely missing closed historical target remains selected for recovery',async()=>{
+ const a=archive();let calls=0;
+ const report=await runFitpLinksLite({targets:[{...target,endDate:'2026-01-01'}],players,archive:a,now:new Date('2026-12-14T01:00:00Z'),publish:async()=>{calls++;return{complete:false,links:0,associations:0,bytes:0,addedLinks:0,addedAssociations:0,checkedAt:'2026-12-14T01:00:00Z'}}});
+ assert.equal(calls,1);assert.equal(report.incomplete,1);assert.equal(report.recovery[0].status,'pending');
+});
+
+test('targeted recovery of a new player preserves verified associations of the other observed players',()=>{
+ const other={name:'Other Person',membershipCard:'1111111111'},all=[...players,other];
+ const before=compactFitpLinks(result([{...row,participants:[...row.participants,{name:other.name,membershipCard:other.membershipCard}]}]),all);
+ const targeted=compactFitpLinks(result([{...row,participants:[]}]),[other],before,all);
+ assert.deepEqual(targeted.draws[0].playerCards,[players[0].membershipCard,other.membershipCard].sort());
 });

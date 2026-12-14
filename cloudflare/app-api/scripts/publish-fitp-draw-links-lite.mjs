@@ -1,3 +1,4 @@
+import {selectFitpLinksScope} from '../lib/fitp-draw-links-scope.mjs';
 import {loadFitpDrawLinks} from '../lib/fitp-draw-links.mjs';
 import {pacedFitpFetch} from '../lib/fitp-paced-fetch.mjs';
 import {fitpOfficialCliFetch} from '../lib/fitp-official-cli-fetch.mjs';
@@ -11,8 +12,12 @@ const players=await selectedFitpLinksPlayers(client),cache=JSON.parse(gunzipSync
 const transport={},fetcher=pacedFitpFetch(fitpOfficialCliFetch({metrics:transport,fallbackPauseMs:5000}),{pauseMs:5000,cooldownMs:60000,metrics:transport,onResponse:row=>console.log('FITP_LINKS_RESPONSE='+JSON.stringify(row))});
 const archive=privateR2Client(),persistedHistory=await selectedFitpLinksHistory(client,players,archive),history=JSON.parse(await fs.readFile(new URL('../../../history/player_tournaments.json',import.meta.url),'utf8'));
 if(!Array.isArray(history.entries))throw Error('fitp_links_history_invalid');
-const targets=fitpLinksTargets(cache,players,[...history.entries,...persistedHistory]),report=await runFitpLinksLite({onProgress:row=>console.log('FITP_LINKS_TOURNAMENT='+JSON.stringify(row)),concurrency:1,maxDurationMs:1200000,targets,players,archive,publish:(target,selected,archive)=>publishFitpLinksLite(target,selected,archive,{fetcher,load:(id,transport,options)=>loadFitpDrawLinks(id,transport,{...options,participantConcurrency:1,participantBudgetMs:600000,request:(url,buildInit)=>transport(url,buildInit)})})});
+const allTargets=fitpLinksTargets(cache,players,[...history.entries,...persistedHistory]),mode=process.env.FITP_LINKS_MODE||'ongoing';
+const targets=selectFitpLinksScope(allTargets,players,{mode,playerIds:process.env.FITP_LINKS_PLAYER_IDS,competitionIds:process.env.FITP_LINKS_COMPETITION_IDS});
+const scope={mode,observedPlayers:players.length,allTargets:allTargets.length,eligibleTargets:targets.length,playerIds:String(process.env.FITP_LINKS_PLAYER_IDS||'').split(/[\s,;]+/).filter(Boolean),competitionIds:String(process.env.FITP_LINKS_COMPETITION_IDS||'').split(/[\s,;]+/).filter(Boolean),undatedTargets:allTargets.filter(t=>!t.startDate||!t.endDate).map(t=>t.competitionId)};
+console.log('FITP_LINKS_SCOPE='+JSON.stringify(scope));
+const report=await runFitpLinksLite({onProgress:row=>console.log('FITP_LINKS_TOURNAMENT='+JSON.stringify(row)),concurrency:1,maxDurationMs:1200000,targets,players,archive,publish:(target,selected,archive)=>publishFitpLinksLite(target,selected,archive,{fetcher,load:(id,transport,options)=>loadFitpDrawLinks(id,transport,{...options,participantConcurrency:1,participantBudgetMs:600000,request:(url,buildInit)=>transport(url,buildInit)})})});
 await fs.mkdir('reports',{recursive:true});
-await fs.writeFile('reports/fitp-draw-links-recovery.json',JSON.stringify({...report,selectedPlayers:players.length,metrics,transport},null,2)+'\n');
-console.log('FITP_LINKS_LITE='+JSON.stringify({...report,selectedPlayers:players.length,metrics,transport}));
+await fs.writeFile('reports/fitp-draw-links-recovery.json',JSON.stringify({scope,result:targets.length?'processed':mode==='ongoing'?'no_ongoing_tournaments':'no_known_concluded_tournaments',...report,selectedPlayers:players.length,metrics,transport},null,2)+'\n');
+console.log('FITP_LINKS_LITE='+JSON.stringify({scope,result:targets.length?'processed':mode==='ongoing'?'no_ongoing_tournaments':'no_known_concluded_tournaments',...report,selectedPlayers:players.length,metrics,transport}));
 if(report.failed||report.incomplete)process.exitCode=1;

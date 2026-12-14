@@ -23,10 +23,11 @@ const nameKey=v=>String(v||'').normalize('NFKD').replace(/[\u0300-\u036f]/g,'').
 export function compactFitpLinks(result,players,previous,ambiguityPlayers=players){
  const old=new Map((previous?.draws||[]).map(r=>[r.url,r])),byCard=new Map();
  for(const p of players){if(!card(p.membershipCard)||!p.name)continue;const c=String(p.membershipCard),names=byCard.get(c)||new Set();for(const n of [p.name,...(p.aliases||[])])if(nameKey(n))names.add(nameKey(n));byCard.set(c,names);}
+ const retainedCards=new Set(ambiguityPlayers.map(p=>String(p.membershipCard)));
  const ambiguousNames=new Map();for(const p of ambiguityPlayers)for(const n of [p.name,...(p.aliases||[])]){const k=nameKey(n),set=ambiguousNames.get(k)||new Set();set.add(String(p.membershipCard));ambiguousNames.set(k,set);}
  const draws=[];
  for(const row of result.draws){
-  let cards=(old.get(row.url)?.playerCards||[]).filter(c=>byCard.has(c));
+  let cards=[...(old.get(row.url)?.playerCards||[]),...(row.evidenceVerified?row.playerCards||[]:[])].filter(c=>retainedCards.has(c));
   if(row.participantsLoaded===true)for(const [c,names] of byCard){if((row.participants||[]).some(p=>{
    if(p.membershipCard&&p.membershipCardComparable!==false)return String(p.membershipCard)===c;
    const n=nameKey(p.name);return !p.nameAmbiguous&&n.split(' ').length>=2&&names.has(n)&&ambiguousNames.get(n)?.size===1;
@@ -35,7 +36,7 @@ export function compactFitpLinks(result,players,previous,ambiguityPlayers=player
  }
  // Previously verified links remain reusable even if the latest catalogue omits a phase.
  for(const row of previous?.draws||[])if(!draws.some(current=>current.url===row.url)){
-  const playerCards=row.playerCards.filter(c=>byCard.has(c));if(playerCards.length)draws.push({...row,playerCards});
+  const playerCards=row.playerCards.filter(c=>retainedCards.has(c));if(playerCards.length)draws.push({...row,playerCards});
  }
  return validateFitpLinksLite({version:1,competitionId:result.competitionId,checkedAt:result.checkedAt,complete:result.participantsComplete===true,draws},result.competitionId);
 }

@@ -118,7 +118,7 @@ test('paced CLI reads seven phases sequentially beyond the ordinary twenty secon
  assert.equal(calls,7);assert.equal(peak,1);assert.equal(result.participantsComplete,true);
 });
 
-test('reuse saved phase links, fetch new phases and revisit phases for missing player associations',async()=>{
+test('reuse saved phases without refetching; legacy evidence gaps are explicit for new players',async()=>{
  const tournament={...singles,TournamentId:777555};
  const catalogue=fitpDrawLinks({Tournaments:[tournament]},id),card='1234567890';let phases=0;
  const fetcher=async url=>{if(url.endsWith('/dettaglio'))return Response.json({Tournaments:[tournament]});phases++;return Response.json({Results:[]});};
@@ -127,7 +127,7 @@ test('reuse saved phase links, fetch new phases and revisit phases for missing p
  const second=await loadFitpDrawLinks(id,fetcher,{withParticipants:true,knownDraws:catalogue.map(row=>({...row,playerCards:[card]})),selectedCards:[card]});
  assert.equal(phases,1);assert.ok(second.draws.every(row=>row.participantsReused));
  const third=await loadFitpDrawLinks(id,fetcher,{withParticipants:true,knownDraws:catalogue.map(row=>({...row,playerCards:[card]})),selectedCards:[card,'9999999999']});
- assert.ok(third.draws.every(row=>row.participantsLoaded));
+ assert.equal(phases,1);assert.equal(third.participantsComplete,false);assert.ok(third.draws.every(row=>row.legacyEvidenceMissing&&row.unresolvedCards.includes('9999999999')));
 });
 test('all phases beyond 48 are examined when time permits',async()=>{
  const Sections=Array.from({length:53},(_,i)=>section('abcdef12-1234-4234-8234-'+String(i).padStart(12,'0'),'Phase '+i));let phases=0;
@@ -141,5 +141,5 @@ test('closed historical phase coverage avoids repeated negative searches but dis
  const result=await loadFitpDrawLinks(id,fetcher,{withParticipants:true,knownDraws:[{...first,playerCards:[cards[0]]}],checkedPhases:{[first.url]:cards},selectedCards:cards});
  assert.equal(loads,known.length-1);assert.equal(result.draws[0].participantsReused,true);assert.equal(result.participantsComplete,true);
  const next=await loadFitpDrawLinks(id,fetcher,{withParticipants:true,knownDraws:[{...first,playerCards:[cards[0]]}],checkedPhases:Object.fromEntries(known.map(row=>[row.url,cards])),selectedCards:[...cards,'5555555555']});
- assert.ok(next.draws.every(row=>row.participantsLoaded));
+ assert.equal(loads,known.length-1);assert.equal(next.participantsComplete,false);assert.ok(next.draws.every(row=>row.unresolvedCards.includes('5555555555')));
 });

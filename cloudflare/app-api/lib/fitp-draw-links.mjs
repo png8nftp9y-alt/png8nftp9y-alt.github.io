@@ -1,3 +1,4 @@
+import {phaseEvidenceCards} from './fitp-draw-phase-evidence.mjs';
 const GUID = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
 export function fitpCategoryCode(tournament) {
   const name = String(tournament.TournamentDescription || '').trim();
@@ -55,7 +56,7 @@ export function fitpDrawParticipants(body){
   for(const person of values)person.nameAmbiguous=values.filter(other=>nameKey(other.name)===nameKey(person.name)).length>1;
   return values;
 }
-export async function loadFitpDrawLinks(competitionId, fetcher=fetch, {withParticipants=false,knownDraws=[],checkedPhases={},selectedCards=[],participantConcurrency=4,participantBudgetMs=20000,request=(url,buildInit)=>fetcher(url,buildInit()),wait=ms=>new Promise(resolve=>setTimeout(resolve,ms))}={}) {
+export async function loadFitpDrawLinks(competitionId, fetcher=fetch, {withParticipants=false,knownDraws=[],checkedPhases={},selectedCards=[],selectedPlayers=[],readEvidence,writeEvidence,participantConcurrency=4,participantBudgetMs=20000,request=(url,buildInit)=>fetcher(url,buildInit()),wait=ms=>new Promise(resolve=>setTimeout(resolve,ms))}={}) {
   if (!GUID.test(competitionId)) {const error=new Error('invalid_fitp_competition_id');error.status=400;throw error;}
   // Match the native FITP request; never interpret an empty/invalid body as no draws.
   let detail;
@@ -82,14 +83,15 @@ export async function loadFitpDrawLinks(competitionId, fetcher=fetch, {withParti
   if(withParticipants){
     const batchSize=Math.max(1,Math.min(4,participantConcurrency)),deadline=Date.now()+participantBudgetMs;
     const known=new Map(knownDraws.map(row=>[row.url,row]));
-    const pending=draws.filter(row=>{
-      const saved=known.get(row.url);
-      const checked=checkedPhases[row.url]||[];
-      if(selectedCards.length&&selectedCards.every(card=>saved?.playerCards?.includes(String(card))||checked.includes(String(card)))){
-        Object.assign(row,{playerCards:[...(saved?.playerCards||[])],participantsReused:true});return false;
+    const pending=[];
+    for(const row of draws){
+      const saved=known.get(row.url),checked=checkedPhases[row.url]||[],evidence=readEvidence?await readEvidence(row):null;
+      if(evidence){Object.assign(row,{playerCards:await phaseEvidenceCards(evidence,selectedPlayers),participantsReused:true,evidenceVerified:true});continue;}
+      if(saved||Object.hasOwn(checkedPhases,row.url)){
+        Object.assign(row,{playerCards:[...(saved?.playerCards||[])],participantsReused:selectedCards.length>0&&selectedCards.every(card=>saved?.playerCards?.includes(String(card))||checked.includes(String(card))),legacyEvidenceMissing:true,unresolvedCards:selectedCards.filter(card=>!saved?.playerCards?.includes(String(card))&&!checked.includes(String(card)))});continue;
       }
-      return true;
-    });
+      pending.push(row);
+    }
     for(let i=0;i<pending.length&&Date.now()<deadline;i+=batchSize)await Promise.all(pending.slice(i,i+batchSize).map(async row=>{
       const key=row.tournamentId+'|'+row.phaseId,saved=participantCache.get(key);
       if(saved&&Date.now()-saved.at<300000){Object.assign(row,{participants:saved.participants.map(person=>({...person,nameAmbiguous:person.nameAmbiguous||ambiguousNames.get(row.tournamentId)?.has(nameKey(person.name))||false})),participantsLoaded:true});return;}
@@ -102,6 +104,7 @@ export async function loadFitpDrawLinks(competitionId, fetcher=fetch, {withParti
         if(participantCache.size>128)participantCache.delete(participantCache.keys().next().value);
       }catch{}
     }));
+    if(writeEvidence)for(const row of pending)if(row.participantsLoaded===true){if(row.participants?.length)await writeEvidence(row,row.participants);else row.participantsLoaded=false;}
   }
   return {competitionId,draws,participantsComplete:withParticipants&&draws.every(row=>row.participantsLoaded===true||row.participantsReused===true),checkedAt:new Date().toISOString()};
 }
