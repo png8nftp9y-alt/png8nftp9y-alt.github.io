@@ -1,11 +1,11 @@
-// The live publisher must never turn a new observed player into a full-history scan.
+// Ongoing acquisition stays separate from automatic, checkpointed historical recovery.
 const guid=/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
 const tokens=value=>Array.isArray(value)?value.map(String):String(value||'').split(/[\s,;]+/).filter(Boolean);
 const day=value=>/^\d{4}-\d{2}-\d{2}$/.test(String(value||''))&&new Date(value+'T00:00:00Z').toISOString().slice(0,10)===value;
 export function selectFitpLinksScope(targets,players,{mode='ongoing',playerIds=[],competitionIds=[],now=new Date()}={}){
- if(!['ongoing','history'].includes(mode))throw Error('fitp_links_invalid_mode');
+ if(!['ongoing','history','history-auto'].includes(mode))throw Error('fitp_links_invalid_mode');
  const ids=new Set(tokens(playerIds)),competitions=new Set(tokens(competitionIds).map(id=>id.toUpperCase()));
- if(mode==='ongoing'&&(ids.size||competitions.size))throw Error('fitp_links_live_selectors_forbidden');
+ if(['ongoing','history-auto'].includes(mode)&&(ids.size||competitions.size))throw Error('fitp_links_live_selectors_forbidden');
  if(mode==='history'&&!ids.size&&!competitions.size)throw Error('fitp_links_history_selector_required');
  for(const id of competitions)if(!guid.test(id))throw Error('fitp_links_invalid_competition_selector');
  const byId=new Map(players.map(p=>[p.id,String(p.membershipCard)]));

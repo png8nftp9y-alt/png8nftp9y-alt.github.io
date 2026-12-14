@@ -1,9 +1,18 @@
-name: Court Watch FITP targeted historical links
+name: Court Watch FITP historical links
 on:
+  # Bootstrap once on installation; subsequent passes follow entries and observe D1 selections.
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/courtwatch-fitp-links-history.yml'
+  workflow_run:
+    workflows: [Court Watch v3 FITP player entries]
+    types: [completed]
+    branches: [main]
   workflow_dispatch:
     inputs:
       player_ids:
-        description: Observed player IDs separated by commas; includes newly added players
+        description: Optional player IDs; leave both selectors empty to recover all observed players
         required: false
         type: string
         default: ''
@@ -20,7 +29,8 @@ concurrency:
   cancel-in-progress: false
 jobs:
   draw-links:
-    name: FITP historical links for selected scope
+    name: FITP historical links — all observed or selected scope
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 35
     permissions:
@@ -32,11 +42,12 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Require an explicit observed scope
+      - name: Select automatic or targeted historical scope
         env:
           PLAYER_IDS: ${{ inputs.player_ids }}
           COMPETITION_IDS: ${{ inputs.competition_ids }}
-        run: node --input-type=module -e 'if(![process.env.PLAYER_IDS,process.env.COMPETITION_IDS].some(x=>String(x||" ").trim()))throw Error("FITP history requires player_ids or competition_ids")'
+        run: |
+          node --input-type=module -e 'import fs from "node:fs"; const targeted=[process.env.PLAYER_IDS,process.env.COMPETITION_IDS].some(x=>String(x||"").trim()); fs.appendFileSync(process.env.GITHUB_ENV,"FITP_LINKS_MODE="+(targeted?"history":"history-auto")+"\n")'
       - name: Configure private R2 cache
         env:
           R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
@@ -61,7 +72,6 @@ jobs:
           bash src/v3/fitp-r2-cache.sh restore
       - name: Publish compact player-to-draw links
         env:
-          FITP_LINKS_MODE: history
           FITP_LINKS_PLAYER_IDS: ${{ inputs.player_ids }}
           FITP_LINKS_COMPETITION_IDS: ${{ inputs.competition_ids }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
