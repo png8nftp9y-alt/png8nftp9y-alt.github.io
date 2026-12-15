@@ -1,20 +1,20 @@
 {
   "version": "cw-v3-fitp-entry-cache-v1",
-  "generatedAt": "2026-12-15T13:40:54.610Z",
-  "status": "fitp_entries_complete_from_cache_with_retained_refresh_errors",
+  "generatedAt": "2026-12-15T14:11:11.479Z",
+  "status": "fitp_entries_complete_from_versioned_participant_cache",
   "source": "Validated provincial FITP catalog plus permanent official P.U.C. participant snapshots. Active/future tournaments refresh every run; concluded tournaments remain queryable for future player onboarding.",
   "coverageFrom": "2025-12-18",
   "tournamentsInput": 7289,
   "baseTournamentsInput": 6231,
   "archivedTournamentsInput": 7289,
   "participantSnapshots": 7289,
-  "participantSnapshotsRefreshed": 126,
-  "participantSnapshotsReused": 7163,
+  "participantSnapshotsRefreshed": 135,
+  "participantSnapshotsReused": 7154,
   "refreshQueue": 135,
   "fullScan": false,
   "concurrency": 20,
-  "participantsScanned": 530873,
-  "participantsWithCard": 530873,
+  "participantsScanned": 530879,
+  "participantsWithCard": 530879,
   "entriesFound": 425,
   "playersWithEntries": 23,
   "homonymRejected": 1,
@@ -54,116 +54,6 @@
   "byDiscoveryMethod": {
     "fitp_permanent_tournament_archive_versioned_participant_cache_card_strict": 425
   },
-  "errors": [
-    {
-      "competitionId": "D2657692-1449-4D09-9EC7-10AC65E9F42B",
-      "tournamentName": "TOS - T.  746   Torneo III^ Categoria Maschile - Anchetta",
-      "retainedPreviousCache": true,
-      "error": "fitp_participant_response_invalid"
-    },
-    {
-      "competitionId": "9260031C-E7E1-4A92-9E4F-0E601E80BF6E",
-      "tournamentName": "SAR26 - T136 - TORNEO DI FINE ANNO GT ROSSI -OPEN",
-      "retainedPreviousCache": true,
-      "error": "fitp_participant_response_invalid"
-    },
-    {
-      "competitionId": "04E75F1B-5BB8-4D6C-AFE2-E8236F7085BC",
-      "tournamentName": "7' TORNEO \"CORSI GROUP\" 3' E 4' CATEGORIA SINGOLARE M e F, DOPPIO MASCHILE E MISTO",
-      "retainedPreviousCache": true,
-      "error": "fitp_participant_response_invalid"
-    },
-    {
-      "competitionId": "9E684D92-2EA5-4DA1-BD5F-4C39AE72F630",
-      "tournamentName": "1 Trofeo Pasta Felicia",
-      "retainedPreviousCache": true,
-      "error": "fitp_participant_response_invalid"
-    },
-    {
-      "competitionId": "D74554A9-BF1E-42AE-97C1-B84922999C15",
-      "tournamentName": "TORNEO UNDER SCUOLATENNIS.IT - BOLZANO",
-      "retainedPreviousCache": true,
-      "error": "fitp_participant_response_invalid"
-    },
-    {
-      "competitionId": "B43B3C4C-A681-48C2-8269-EC3ABC95443A",
-      "tournamentName": "Torneo Natalizio 2026-2027",
-      "retainedPreviousCache": true,
-      "error": "fitp_participant_response_invalid"
-    },
-    {
-      "competitionId": "2426E0B8-D32B-4B8E-9903-B339347316C8",
-      "tournamentName": "RAIFFEISEN WINTERTURNIER 2026/2027",
-      "retainedPreviousCache": true,
-      "error": "fitp_participant_response_invalid"
-    },
-    {
-      "competitionId": "39FF8C0F-1C53-46AA-AE18-14B085EB10CC",
-      "tournamentName": "C.T. Faenza",
-      "retainedPreviousCache": true,
-      "error": "fitp_participant_response_invalid"
-    },
-    {
-      "competitionId": "F4B04DF5-DC60-4B9B-B5F5-B590C5EADD04",
-      "tournamentName": "\" NORTH SAILS OPEN \" MONTEPREMI € 1.495     ",
-      "retainedPreviousCache": true,
-      "error": "fitp_participant_response_invalid"
-    }
-  ],
-  "refreshErrors": [
-    {
-      "competitionId": "D2657692-1449-4D09-9EC7-10AC65E9F42B",
-      "tournamentName": "TOS - T.  746   Torneo III^ Categoria Maschile - Anchetta",
-      "retainedPreviousCache": true,
-      "error": "fitp_participant_response_invalid"
-    },
-    {
-      "competitionId": "9260031C-E7E1-4A92-9E4F-0E601E80BF6E",
-      "tournamentName": "SAR26 - T136 - TORNEO DI FINE ANNO GT ROSSI -OPEN",
-      "retainedPreviousCache": true,
-      "error": "fitp_participant_response_invalid"
-    },
-    {
-      "competitionId": "04E75F1B-5BB8-4D6C-AFE2-E8236F7085BC",
-      "tournamentName": "7' TORNEO \"CORSI GROUP\" 3' E 4' CATEGORIA SINGOLARE M e F, DOPPIO MASCHILE E MISTO",
-      "retainedPreviousCache": true,
-      "error": "fitp_participant_response_invalid"
-    },
-    {
-      "competitionId": "9E684D92-2EA5-4DA1-BD5F-4C39AE72F630",
-      "tournamentName": "1 Trofeo Pasta Felicia",
-      "retainedPreviousCache": true,
-      "error": "fitp_participant_response_invalid"
-    },
-    {
-      "competitionId": "D74554A9-BF1E-42AE-97C1-B84922999C15",
-      "tournamentName": "TORNEO UNDER SCUOLATENNIS.IT - BOLZANO",
-      "retainedPreviousCache": true,
-      "error": "fitp_participant_response_invalid"
-    },
-    {
-      "competitionId": "B43B3C4C-A681-48C2-8269-EC3ABC95443A",
-      "tournamentName": "Torneo Natalizio 2026-2027",
-      "retainedPreviousCache": true,
-      "error": "fitp_participant_response_invalid"
-    },
-    {
-      "competitionId": "2426E0B8-D32B-4B8E-9903-B339347316C8",
-      "tournamentName": "RAIFFEISEN WINTERTURNIER 2026/2027",
-      "retainedPreviousCache": true,
-      "error": "fitp_participant_response_invalid"
-    },
-    {
-      "competitionId": "39FF8C0F-1C53-46AA-AE18-14B085EB10CC",
-      "tournamentName": "C.T. Faenza",
-      "retainedPreviousCache": true,
-      "error": "fitp_participant_response_invalid"
-    },
-    {
-      "competitionId": "F4B04DF5-DC60-4B9B-B5F5-B590C5EADD04",
-      "tournamentName": "\" NORTH SAILS OPEN \" MONTEPREMI € 1.495     ",
-      "retainedPreviousCache": true,
-      "error": "fitp_participant_response_invalid"
-    }
-  ]
+  "errors": [],
+  "refreshErrors": []
 }
