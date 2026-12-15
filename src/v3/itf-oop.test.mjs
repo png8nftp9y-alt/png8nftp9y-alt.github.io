@@ -99,7 +99,7 @@ test('HTTP 200 security page is terminal protection, with endpoint evidence and 
  assert.equal(calls,1);assert.equal(failures[0].retry,false);
 });
 test('only the transient failed OOP request is retried and completed responses remain cached',async()=>{
- const calls=new Map(),pauses=[],url='https://www.itftennis.com/tennis/api/TournamentApi/GetOrderOfPlay?orderOfPlayDayId=102';
+ const calls=new Map(),pauses=[],url='https://www.world.tennis/tennis/api/TournamentApi/GetOrderOfPlay?orderOfPlayDayId=102';
  const reader=createOopReader({sleep:async n=>pauses.push(n),read:(u,s)=>fetchOopJson(u,s,{env:{},fetcher:async request=>{
   calls.set(request,(calls.get(request)||0)+1);
   if(request===url&&calls.get(request)===1)return new Response('unavailable',{status:503});
@@ -116,6 +116,7 @@ test('cancelled tournament is excluded and the full final three-day window is pr
  assert.equal(selectOopTournaments([ended,cancelled],'live','2026-12-14').length,1);
  assert.equal(selectOopTournaments([ended],'live','2026-12-15').length,0);
  assert.equal(selectOopTournaments([cancelled],'history','2026-12-14').length,0);
+ assert.equal(selectOopTournaments([{...cancelled,sourceUrl:cancelled.sourceUrl.replace('www.itftennis.com','www.world.tennis')}],'live','2026-12-14').length,0);
 });
 test('only an official empty day array is unpublished; protection preserves last good data and stays red',async()=>{
  const store=memory();
@@ -134,7 +135,7 @@ test('null, malformed JSON, HTML and partial acquirer configuration are never ac
 test('OOP browser transport reuses one normal session and closes it without an external acquirer',async()=>{
  const {createOopBrowserSource}=await import('./itf-oop-browser.mjs');
  const counts={launch:0,context:0,page:0,goto:0,api:0,close:0};let current='';
- const page={goto:async url=>{counts.goto++;current=url;return {status:()=>200};},url:()=>current,title:async()=> 'ITF Tournament',locator:selector=>selector==='body'?{innerText:async()=> 'Official ITF tournament information'}:{waitFor:async()=>{}},evaluate:async(fn,arg)=>{counts.api++;assert.match(arg.url,/^https:\/\/www\.itftennis\.com\/tennis\/api\/TournamentApi\//);return {status:200,ok:true,contentType:'application/json',text:'[]'};}};
+ const page={goto:async url=>{counts.goto++;current=url;return {status:()=>200};},url:()=>current,title:async()=> 'ITF Tournament',locator:selector=>selector==='body'?{innerText:async()=> 'Official ITF tournament information'}:{waitFor:async()=>{}},evaluate:async(fn,arg)=>{counts.api++;assert.match(arg.url,/^https:\/\/www\.world\.tennis\/tennis\/api\/TournamentApi\//);return {status:200,ok:true,contentType:'application/json',text:'[]'};}};
  const source=await createOopBrowserSource({settle:async()=>{},launch:async()=>{counts.launch++;return {newContext:async options=>{counts.context++;assert.deepEqual(options,{locale:'en-GB',timezoneId:'Europe/Rome'});return {newPage:async()=>{counts.page++;return page;}};},close:async()=>{counts.close++;}};}});
  const api='https://www.itftennis.com/tennis/api/TournamentApi/';
  await source.read(api+'GetOrderOfPlayDays?tournamentKey='+tournament.competitionId.toLowerCase(),tournament.sourceUrl);
@@ -151,7 +152,7 @@ test('visible browser protection stops before any OOP API call or further naviga
 });
 test('browser API challenge remains a terminal error with no alternate transport',async()=>{
  const {createOopBrowserSource}=await import('./itf-oop-browser.mjs');let api=0;
- const page={goto:async()=>({status:()=>200}),url:()=>tournament.sourceUrl,title:async()=> 'ITF',locator:s=>s==='body'?{innerText:async()=> 'Official tournament'}:{waitFor:async()=>{}},evaluate:async()=>{api++;return {status:200,ok:true,contentType:'text/html',text:'<script src="/_Incapsula_Resource"></script>'};}};
+ const page={goto:async()=>({status:()=>200}),url:()=>tournament.sourceUrl.replace('www.itftennis.com','www.world.tennis'),title:async()=> 'ITF',locator:s=>s==='body'?{innerText:async()=> 'Official tournament'}:{waitFor:async()=>{}},evaluate:async()=>{api++;return {status:200,ok:true,contentType:'text/html',text:'<script src="/_Incapsula_Resource"></script>'};}};
  const source=await createOopBrowserSource({settle:async()=>{},launch:async()=>({newContext:async()=>({newPage:async()=>page}),close:async()=>{}})});
  const reader=createOopReader({read:source.read,sleep:async()=>{},onFailure:()=>{}});
  await assert.rejects(()=>reader('https://www.itftennis.com/tennis/api/TournamentApi/GetOrderOfPlayDays?tournamentKey='+tournament.competitionId.toLowerCase(),tournament.sourceUrl),e=>e.message==='itf_oop_access_protected'&&e.diagnostic.transport==='browser_session');
@@ -162,11 +163,30 @@ test('OOP browser validates official endpoints, tournament ownership and source 
  const api='https://www.itftennis.com/tennis/api/TournamentApi/';
  for(const endpoint of ['https://outside.invalid/tennis/api/TournamentApi/GetOrderOfPlay?orderOfPlayDayId=1',api+'GetDrawsheet?x=1',api+'GetOrderOfPlayDays?tournamentKey=j-wrong',api+'GetOrderOfPlay?orderOfPlayDayId=not-a-day'])assert.throws(()=>oopBrowserLocation(endpoint,tournament.sourceUrl));
  assert.throws(()=>oopBrowserLocation(api+'GetOrderOfPlay?orderOfPlayDayId=1','https://outside.invalid/'));
- assert.equal(oopBrowserLocation(api+'GetCalendar?circuitCode=JT','https://www.itftennis.com/en/tournament-calendar/world-tennis-tour-juniors-calendar/').api,api+'GetCalendar?circuitCode=JT');
+ assert.equal(oopBrowserLocation(api+'GetCalendar?circuitCode=JT','https://www.itftennis.com/en/tournament-calendar/world-tennis-tour-juniors-calendar/').api,api.replace('www.itftennis.com','www.world.tennis')+'GetCalendar?circuitCode=JT');
 });
 test('both ITF OOP workflows select the browser transport used by the draw engine',async()=>{
  for(const mode of ['live','history']){
   const workflow=await readFile(new URL(`../../.github/workflows/courtwatch-itf-oop-${mode}.yml`,import.meta.url),'utf8');
   assert.match(workflow,/ITF_OOP_TRANSPORT: browser/);assert.match(workflow,/npm ci --ignore-scripts/);assert.match(workflow,/google-chrome --version/);
  }
+});
+
+test('OOP uses the canonical World Tennis origin already used by junior rankings',async()=>{
+ const {canonicalOopUrl,OOP_API}=await import('./itf-oop-site.mjs');
+ const {oopBrowserLocation}=await import('./itf-oop-browser.mjs');
+ assert.equal(new URL(OOP_API).origin,'https://www.world.tennis');
+ assert.equal(canonicalOopUrl(tournament.sourceUrl),tournament.sourceUrl.replace('www.itftennis.com','www.world.tennis'));
+ assert.equal(oopBrowserLocation('https://www.itftennis.com/tennis/api/TournamentApi/GetOrderOfPlayDays?tournamentKey='+tournament.competitionId.toLowerCase(),tournament.sourceUrl).page,canonicalOopUrl(tournament.sourceUrl));
+ assert.equal(selectOopTournaments([{...tournament,sourceUrl:canonicalOopUrl(tournament.sourceUrl)}],'live','2026-12-14').length,1);
+ for(const value of ['https://www.world.tennis.evil.invalid/en/tournament/','http://www.world.tennis/en/tournament/','https://user:pass@www.world.tennis/en/tournament/'])assert.throws(()=>canonicalOopUrl(value));
+});
+test('canonical ITF profile links retain native identities for OOP and Agenda ownership',async()=>{
+ const {officialItfPlayerId}=await import('../../cloudflare/app-api/lib/itf-oop.mjs');
+ const {officialPlayerUrl,playerCircuitIdentities}=await import('../../cloudflare/app-api/lib/player-circuit-profiles.mjs');
+ const url='https://www.world.tennis/en/players/first-fixture/800123456/ita/jt/s/overview/';
+ assert.equal(officialItfPlayerId({playerId:42,profileLink:url}),'800123456');
+ assert.equal(officialPlayerUrl('itf',{profileUrl:url}),url);
+ assert.deepEqual(playerCircuitIdentities({circuitProfiles:[{circuit:'itf',url}]}),[{circuit:'itf',profileId:'800123456'}]);
+ assert.throws(()=>officialItfPlayerId({playerId:'800999999',profileLink:url}),/identity_conflict/);
 });

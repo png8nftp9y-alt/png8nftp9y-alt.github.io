@@ -3,7 +3,8 @@ import {createOopReader} from './itf-oop-http.mjs';
 import {createOopBrowserSource} from './itf-oop-browser.mjs';
 import fs from 'node:fs/promises';
 import {fileURLToPath} from 'node:url';
-import {API,HISTORY_FROM,TODAY} from './itf-common.mjs';
+import {HISTORY_FROM,TODAY} from './itf-common.mjs';
+import {OOP_ORIGIN,OOP_API as API,canonicalOopUrl} from './itf-oop-site.mjs';
 import {acquireOop,fetchOopJson} from './itf-oop-source.mjs';
 import {awsOopStore,OopPublisher} from './itf-oop-store.mjs';
 import {ITF_OOP_PREFIX} from '../../cloudflare/app-api/lib/itf-oop.mjs';
@@ -11,7 +12,7 @@ const shift=(day,n)=>new Date(Date.parse(day+'T00:00:00Z')+n*86400000).toISOStri
 export function selectOopTournaments(tournaments,mode,today,state={},retryGaps=false){
  return tournaments.filter(t=>{
   if(cancellationEvidence(t))return false;
-  if(!t.competitionId||!t.startDate||!t.endDate||!/^https:\/\/www\.itftennis\.com\/en\/tournament\//.test(t.sourceUrl||''))return false;
+  if(!t.competitionId||!t.startDate||!t.endDate||!/^https:\/\/www\.(?:itftennis\.com|world\.tennis)\/en\/tournament\//.test(t.sourceUrl||''))return false;
   if(mode==='live')return (t.qualificationStartDate||t.startDate)<=shift(today,1)&&t.endDate>=shift(today,-3);
   const previous=state[t.competitionId.toUpperCase()];return t.endDate>=HISTORY_FROM&&t.endDate<today&&(!previous||['error'].includes(previous.status)||retryGaps&&previous.status==='gap');
  }).sort((a,b)=>a.startDate.localeCompare(b.startDate)||a.competitionId.localeCompare(b.competitionId));
@@ -20,13 +21,13 @@ export async function historicalOopCatalogue({get=fetchOopJson,today=TODAY}={}){
  const until=shift(today,-1),tournaments=[],seen=new Set();let skip=0,total=Infinity;
  while(skip<total){
   const q=new URLSearchParams({circuitCode:'JT',searchString:'',skip:String(skip),take:'100',nationCodes:'',zoneCodes:'',dateFrom:shift(HISTORY_FROM,-14),dateTo:until,indoorOutdoor:'',categories:'',isOrderAscending:'true',orderField:'StartDate',surfaceCodes:'',singlesDrawFormat:''});
-  const raw=await get(`${API}/GetCalendar?${q}`,'https://www.itftennis.com/en/tournament-calendar/world-tennis-tour-juniors-calendar/');
+  const raw=await get(`${API}/GetCalendar?${q}`,OOP_ORIGIN+'/en/tournament-calendar/world-tennis-tour-juniors-calendar/');
   if(!Array.isArray(raw?.items)||!Number.isInteger(Number(raw.totalItems))||Number(raw.totalItems)<0)throw Error('itf_oop_calendar_schema');
   total=Number(raw.totalItems);if(!raw.items.length&&skip<total)throw Error('itf_oop_calendar_incomplete');
   for(const t of raw.items){
    const competitionId=String(t.tournamentKey||'').toUpperCase();if(!/^J-[A-Z0-9-]+$/.test(competitionId)||seen.has(competitionId))throw Error('itf_oop_calendar_duplicate_or_missing_key');seen.add(competitionId);
-   const sourceUrl=new URL(t.tournamentLink,'https://www.itftennis.com').href;
-   const source=new URL(sourceUrl);if(source.origin!=='https://www.itftennis.com'||!source.pathname.toUpperCase().endsWith('/'+competitionId+'/')||!/^\d{4}-\d{2}-\d{2}/.test(String(t.startDate||''))||!/^\d{4}-\d{2}-\d{2}/.test(String(t.endDate||'')))throw Error('itf_oop_calendar_invalid_tournament');
+   const sourceUrl=canonicalOopUrl(new URL(t.tournamentLink,OOP_ORIGIN).href);
+   const source=new URL(sourceUrl);if(source.origin!==OOP_ORIGIN||!source.pathname.toUpperCase().endsWith('/'+competitionId+'/')||!/^\d{4}-\d{2}-\d{2}/.test(String(t.startDate||''))||!/^\d{4}-\d{2}-\d{2}/.test(String(t.endDate||'')))throw Error('itf_oop_calendar_invalid_tournament');
    tournaments.push({competitionId,tournamentName:t.tournamentName||t.name||'',startDate:String(t.startDate||'').slice(0,10),endDate:String(t.endDate||'').slice(0,10),location:[t.venue,t.hostNation].filter(Boolean).join(', '),sourceUrl});
   }
   skip+=raw.items.length;if(skip>10000)throw Error('itf_oop_calendar_pagination_limit');

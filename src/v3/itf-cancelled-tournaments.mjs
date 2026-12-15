@@ -5,7 +5,7 @@ export function cancellationEvidence(row) {
  if (!/^J-[A-Z0-9]+-[A-Z]{3}-\d{4}-\d{3}$/.test(id)) return null;
  let url;
  try { url = new URL(row.sourceUrl); } catch { return null; }
- if (url.protocol !== 'https:' || !['itftennis.com','www.itftennis.com'].includes(url.hostname) || !url.pathname.toUpperCase().split('/').includes(id)) return null;
+ if (url.protocol !== 'https:' || !['itftennis.com','www.itftennis.com','world.tennis','www.world.tennis'].includes(url.hostname) || !url.pathname.toUpperCase().split('/').includes(id)) return null;
  return {competitionId:id, sourceUrl:row.sourceUrl, tournamentName:row.tournamentName, reason:'official_tournament_cancelled'};
 }
 export function resolveCancelledTournament(row) {

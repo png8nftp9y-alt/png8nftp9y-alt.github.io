@@ -12,7 +12,7 @@ export function officialPlayerUrl(circuit,player={}){
  for(const value of candidates)try{const u=new URL(value);if(u.protocol!=='https:'||u.username||u.password)continue;
   if(c==='fitp'&&['fitp.it','www.fitp.it'].includes(u.hostname)&&/^\/Pagina-Giocatore\/?$/i.test(u.pathname)&&u.searchParams.get('cardNumber'))return u.href;
   if(c==='tennis-europe'&&u.hostname==='te.tournamentsoftware.com'&&/^\/player-profile\/[a-f0-9-]{36}\/?$/i.test(u.pathname))return u.href;
-  if(c==='itf'&&['itftennis.com','www.itftennis.com'].includes(u.hostname)&&/^\/en\/players\/[^/]+\/800\d{6}\//i.test(u.pathname))return u.href;
+  if(c==='itf'&&['itftennis.com','www.itftennis.com','www.world.tennis','world.tennis'].includes(u.hostname)&&/^\/en\/players\/[^/]+\/800\d{6}\//i.test(u.pathname))return u.href;
  }catch{}
  if(c==='fitp'){const card=String(player.membershipCard||player.officialId||'');if(/^\d{6,12}$/.test(card))return 'https://www.fitp.it/Pagina-Giocatore/?cardNumber='+encodeURIComponent(btoa(card));}
  if(c==='tennis-europe'){const id=String(sync.profileId||player.officialId||'');if(guid.test(id))return 'https://te.tournamentsoftware.com/player-profile/'+id;}

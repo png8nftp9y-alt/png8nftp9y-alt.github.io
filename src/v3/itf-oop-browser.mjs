@@ -1,11 +1,11 @@
 import {fetchOopJson,oopSourceContext} from './itf-oop-http.mjs';
+import {OOP_ORIGIN as origin,canonicalOopUrl} from './itf-oop-site.mjs';
 
-const origin='https://www.itftennis.com';
 const endpoints=new Set(['GetOrderOfPlayDays','GetOrderOfPlay','GetCalendar']);
 const protection=/Incapsula|Additional security check|hCaptcha|captcha challenge|Access Denied|Request unsuccessful/i;
 function error(code,details,retryable=false){const e=Error(code);e.retryable=retryable;e.diagnostic={transport:'browser_session',...details};return e;}
 export function oopBrowserLocation(raw,source){
- const api=new URL(raw),page=new URL(source);
+ const api=new URL(canonicalOopUrl(raw)),page=new URL(canonicalOopUrl(source));
  if(api.origin!==origin||api.username||api.password||api.hash||!endpoints.has(api.pathname.split('/').at(-1))||!/^\/tennis\/api\/TournamentApi\/[^/]+$/.test(api.pathname))throw error('itf_oop_browser_endpoint_not_allowed',{});
  if(page.origin!==origin||page.username||page.password||page.search||page.hash)throw error('itf_oop_browser_source_not_allowed',{});
  const tournament=/^\/en\/tournament\/[^/]+\/[a-z]{3}\/\d{4}\/(j-[a-z0-9-]+)\/$/i.exec(page.pathname),calendar=page.pathname==='/en/tournament-calendar/world-tennis-tour-juniors-calendar/';
@@ -31,7 +31,7 @@ export async function createOopBrowserSource({launch,timeout=30000,settle=ms=>ne
    let visible=await state();
    if(protection.test(visible.title+'\n'+visible.body))throw error('itf_oop_access_protected',{...details,stage:'landing_page',status:landing?.status()||0,responseKind:'security_challenge'});
    if(landing&&landing.status()>=400)throw error('itf_oop_browser_landing_http_'+landing.status(),{...details,status:landing.status(),stage:'landing_page'},landing.status()===429||landing.status()>=500);
-   if(new URL(page.url()).origin!==origin)throw error('itf_oop_browser_unexpected_redirect',details);
+   if(new URL(page.url()).origin!==origin)throw error('itf_oop_browser_unexpected_redirect',{...details,redirectOrigin:new URL(page.url()).origin});
    try{await page.locator('#site-header').waitFor({state:'attached',timeout:Math.min(timeout,10000)});}
    catch{
     visible=await state();
@@ -41,7 +41,7 @@ export async function createOopBrowserSource({launch,timeout=30000,settle=ms=>ne
    // Allow the ordinary ITF frontend to initialize, as the draw reader does.
    await settle(3000);visible=await state();
    if(protection.test(visible.title+'\n'+visible.body))throw error('itf_oop_access_protected',{...details,stage:'landing_page',responseKind:'security_challenge'});
-   if(new URL(page.url()).origin!==origin)throw error('itf_oop_browser_unexpected_redirect',details);
+   if(new URL(page.url()).origin!==origin)throw error('itf_oop_browser_unexpected_redirect',{...details,redirectOrigin:new URL(page.url()).origin});
    current=location.page;
   }
   let response;try{
