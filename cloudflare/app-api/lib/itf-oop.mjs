@@ -4,7 +4,7 @@ export function oopBucket(id){let h=2166136261;for(const c of String(id))h=Math.
 export const oopBucketKey=(mode,bucket)=>`${ITF_OOP_PREFIX}/${mode}/players/${bucket}.json`;
 export function officialItfPlayerId(player={}){
  const link=String(player.profileLink||'');
- let urlId='';try{const u=new URL(link,'https://www.itftennis.com');if(['www.itftennis.com','itftennis.com'].includes(u.hostname))urlId=u.pathname.match(/\/en\/players\/[^/]+\/(800\d{6})\//i)?.[1]||'';}catch{}
+ let urlId='';try{const u=new URL(link,'https://www.itftennis.com');if(['www.itftennis.com','itftennis.com','www.world.tennis','world.tennis'].includes(u.hostname))urlId=u.pathname.match(/\/en\/players\/[^/]+\/(800\d{6})\//i)?.[1]||'';}catch{}
  const id=/^800\d{6}$/.test(String(player.playerId||''))?String(player.playerId):'';
  if(id&&urlId&&id!==urlId)throw Error('itf_oop_player_identity_conflict');
  return urlId||id;
