@@ -64,3 +64,13 @@ test('a retained year covers the selected player without any public profile requ
  assert.equal(requests,0);assert.equal(r.counts.year_only,1);assert.equal(r.players[0].birthYear,2012);
  }finally{d.close();}
 });
+
+test('unchanged birth evidence avoids redundant readback; actual updates retain readback verification',async()=>{
+ const d=fixture();try{
+  const calls=[],query=async(sql,args=[])=>{calls.push(sql);return d.execute(sql,args);};
+  const run=()=>syncObservedBirth({query,userId:'owner',fetchProfile:async()=>({birth_year:2012,status:'year_only',source_url:'https://example.test/verified'})});
+  const reads=()=>calls.filter(sql=>sql.startsWith('SELECT b.*')&&sql.includes('b.source_key=')).length;
+  const first=await run();assert.ok(first.writes>0);assert.equal(reads(),2);
+  calls.length=0;const before=d.writes(),second=await run();assert.equal(second.writes,0);assert.equal(d.writes(),before);assert.equal(reads(),1);assert.deepEqual(second.players,first.players);
+ }finally{d.close();}
+});

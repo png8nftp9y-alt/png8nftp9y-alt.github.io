@@ -39,19 +39,20 @@ export async function syncObservedBirth({query,write=query,fetchProfile=fetchOff
  const selected=await query(observedBirthScopeSql,[userId]);
  if(selected.length>500)throw Error('birth_membership_scope_too_large');
  if(selected.some(r=>{const p=parse(r.payload);return !p.name||typeof p.name!=='string'||p.id!==r.courtwatch_id||!r.canonical_id}))throw Error('birth_membership_payload_incomplete');
+ // Bind exact TEXT keys and keep the small selected list outermost, never the circuit-wide index.
  const ids=[...new Set(selected.map(p=>p.canonical_id))],links=[],current=[],retained=[];
  for(let i=0;i<ids.length;i+=50){
   const chunk=JSON.stringify(ids.slice(i,i+50));
-  links.push(...await query("SELECT l.* FROM json_each(?) ids JOIN player_circuit_identities l ON l.canonical_id=ids.value WHERE l.circuit IN ('fitp','tennis-europe','itf')",[chunk]));
+  links.push(...await query("SELECT l.* FROM json_each(?) ids CROSS JOIN player_circuit_identities l ON l.canonical_id=CAST(ids.value AS TEXT) WHERE l.circuit IN ('fitp','tennis-europe','itf')",[chunk]));
  }
  // Original source payloads can contain dates not retained in the canonical projection.
  const keys=[...new Set(links.map(l=>l.source_key))];
- for(let i=0;i<keys.length;i+=50){const chunk=JSON.stringify(keys.slice(i,i+50));retained.push(...await query("SELECT o.source_key,o.payload FROM json_each(?) ids JOIN observed_players o ON o.source_key=ids.value UNION ALL SELECT s.source_key,s.payload FROM json_each(?) ids JOIN search_acquired_players s ON s.source_key=ids.value",[chunk,chunk]));}
+ for(let i=0;i<keys.length;i+=50){const chunk=JSON.stringify(keys.slice(i,i+50));retained.push(...await query("SELECT o.source_key,o.payload FROM json_each(?) ids CROSS JOIN observed_players o ON o.source_key=CAST(ids.value AS TEXT) UNION ALL SELECT s.source_key,s.payload FROM json_each(?) ids CROSS JOIN search_acquired_players s ON s.source_key=CAST(ids.value AS TEXT)",[chunk,chunk]));}
  for(const key of new Set(links.map(nativeKey)))if(new Set(links.filter(l=>nativeKey(l)===key).map(l=>l.canonical_id)).size>1)throw Error('birth_ambiguous_native_identity');
  const sourceKeys=[...new Set([...links.map(nativeKey),...ids.map(id=>'courtwatch|'+id)])];
- for(let i=0;i<sourceKeys.length;i+=50)current.push(...await query('SELECT b.* FROM json_each(?) ids JOIN player_birth_metadata b ON b.source_key=ids.value',[JSON.stringify(sourceKeys.slice(i,i+50))]));
+ for(let i=0;i<sourceKeys.length;i+=50)current.push(...await query('SELECT b.* FROM json_each(?) ids CROSS JOIN player_birth_metadata b ON b.source_key=CAST(ids.value AS TEXT)',[JSON.stringify(sourceKeys.slice(i,i+50))]));
  const reviewed=[];
- for(let i=0;i<ids.length;i+=50)reviewed.push(...await query("SELECT b.* FROM json_each(?) ids JOIN player_birth_metadata b ON b.canonical_id=ids.value WHERE b.source_key LIKE 'reviewed-web|%'",[JSON.stringify(ids.slice(i,i+50))]));
+ for(let i=0;i<ids.length;i+=50)reviewed.push(...await query("SELECT b.* FROM json_each(?) ids CROSS JOIN player_birth_metadata b ON b.canonical_id=CAST(ids.value AS TEXT) WHERE b.source_key LIKE 'reviewed-web|%'",[JSON.stringify(ids.slice(i,i+50))]));
  const byKey=new Map(current.map(r=>[r.source_key,r])),incoming=[],external=[];
  for(const id of ids){
   const players=selected.filter(p=>p.canonical_id===id),groupLinks=links.filter(l=>l.canonical_id===id),groupKeys=new Set(groupLinks.map(l=>l.source_key));
@@ -80,7 +81,8 @@ export async function syncObservedBirth({query,write=query,fetchProfile=fetchOff
   const columns=[...fields,'checked_at'],params=[...fields.map(k=>row[k]),now()];
   await write(`INSERT INTO player_birth_metadata(${columns.join(',')}) VALUES(${columns.map(()=>'?').join(',')}) ON CONFLICT(source_key) DO UPDATE SET ${columns.filter(k=>k!=='source_key').map(k=>k+'=excluded.'+k).join(',')} WHERE ${fields.filter(k=>k!=='source_key').map(k=>'player_birth_metadata.'+k+' IS NOT excluded.'+k).join(' OR ')}`,params);
  }
- const saved=[];for(let i=0;i<sourceKeys.length;i+=50)saved.push(...await query('SELECT b.* FROM json_each(?) ids JOIN player_birth_metadata b ON b.source_key=ids.value',[JSON.stringify(sourceKeys.slice(i,i+50))]));
+ // An unchanged plan already has the persisted evidence; readback is needed only after writes.
+ const saved=plan.inserts.length||plan.updates.length?[]:current;for(let i=0;(plan.inserts.length||plan.updates.length)&&i<sourceKeys.length;i+=50)saved.push(...await query('SELECT b.* FROM json_each(?) ids CROSS JOIN player_birth_metadata b ON b.source_key=CAST(ids.value AS TEXT)',[JSON.stringify(sourceKeys.slice(i,i+50))]));
  const found=new Map(saved.map(r=>[r.source_key,view(r)]));
  if(incoming.some(r=>JSON.stringify(found.get(r.source_key))!==JSON.stringify(view(r))))throw Error('birth_write_readback_failed');
  const players=selected.map(r=>{const p=applyBirthEvidence({...parse(r.payload)},[...saved,...reviewed].filter(b=>b.canonical_id===r.canonical_id));return{id:r.courtwatch_id,name:p.name,birthYear:p.birthYear||null,status:p.birthYearStatus,sources:p.birthYearSources};});

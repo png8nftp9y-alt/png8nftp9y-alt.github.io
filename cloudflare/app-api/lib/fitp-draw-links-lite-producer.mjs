@@ -19,7 +19,8 @@ export async function selectedFitpLinksPlayers(client){
 }
 export async function selectedFitpLinksHistory(client,players,archive){
  const cards=[...new Set(players.map(p=>String(p.membershipCard)))];if(!cards.length)return [];
- const rows=await client.query(`SELECT p.circuit,p.source_player_id,p.normalized_name,p.display_name,p.payload,p.updated_at FROM json_each(?) selected JOIN opponent_entry_profiles p ON p.circuit='fitp' AND p.source_player_id=selected.value`,[JSON.stringify(cards)]);
+ // Keep the selected-card list outermost so SQLite seeks the complete native key.
+ const rows=await client.query(`SELECT p.circuit,p.source_player_id,p.normalized_name,p.display_name,p.payload,p.updated_at FROM json_each(?) selected CROSS JOIN opponent_entry_profiles p ON p.circuit='fitp' AND p.source_player_id=CAST(selected.value AS TEXT)`,[JSON.stringify(cards)]);
  const byCard=new Map(players.map(p=>[String(p.membershipCard),p.id])),entries=[];
  for(const row of rows){
   if(row.circuit!=='fitp'||!byCard.has(String(row.source_player_id)))throw Error('fitp_links_history_identity');
