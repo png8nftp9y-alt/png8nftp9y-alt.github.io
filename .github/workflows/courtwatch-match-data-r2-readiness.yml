@@ -1,0 +1,35 @@
+name: Court Watch match data R2 independent reader verification
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: courtwatch-match-data-r2-readiness
+  cancel-in-progress: false
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+      R2_BUCKET: ${{ secrets.R2_BUCKET }}
+      R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+      R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+        with: {ref: '${{ github.sha }}', fetch-depth: 1}
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - name: Verify Workers reader with D1 unavailable and both formats
+        run: node --test cloudflare/app-api/test/match-data-r2-reader.test.mjs cloudflare/app-api/test/match-data-r2-archive.test.mjs cloudflare/app-api/test/match-data-live-r2.test.mjs
+      - name: Install bounded R2 metadata client
+        run: python3 -m pip install --disable-pip-version-check 'boto3>=1.35,<2'
+      - name: Verify existing R2 objects without D1 queries or copying
+        run: node cloudflare/app-api/scripts/verify-match-data-r2-reads.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: match-data-r2-reader-verification
+          path: match-data-r2-reads-report.json
+          if-no-files-found: warn
+          retention-days: 30

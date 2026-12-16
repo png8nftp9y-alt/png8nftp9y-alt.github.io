@@ -3,21 +3,11 @@ import {createHash} from 'node:crypto';
 import {gzipSync,gunzipSync} from 'node:zlib';
 export const MATCH_ARCHIVE_DATABASE='cc3b23ac-7f90-4a4d-9ec3-44f0f22e6fda';
 export const MATCH_ARCHIVE_CHECKPOINT='match-data/v1/progress/archive.json';
-export const MATCH_TABLES=Object.freeze({
- matches:{keys:['id'],columns:['id','tournament_id','circuit','played_date','payload']},
- results:{keys:['id'],columns:['id','tournament_id','match_id','circuit','played_date','payload']},
- schedules:{keys:['id'],columns:['id','tournament_id','match_id','circuit','local_date','payload']},
- match_participants:{keys:['match_id','participant_key'],columns:['match_id','participant_key','source_player_id','display_name','normalized_name','nationality','team_index','is_winner','payload']}
-});
+import {MATCH_TABLES,matchDataRowText} from './match-data-r2-format.mjs';
+export {MATCH_TABLES,matchDataRowText} from './match-data-r2-format.mjs';
 const tables=Object.keys(MATCH_TABLES),hash=x=>createHash('sha256').update(x).digest('hex');
 function definition(table){const d=MATCH_TABLES[table];if(!Object.hasOwn(MATCH_TABLES,table)||!d)throw Error('match_archive_table');return d;}
 function identity(table,row){return definition(table).keys.map(k=>{if(typeof row[k]!=='string'||!row[k])throw Error('match_archive_identity');return row[k]});}
-export function matchDataRowText(table,row){
- const d=definition(table);identity(table,row);const ordered={};
- for(const field of d.columns){const value=row[field];if(value===undefined||!(value===null||typeof value==='string'||(typeof value==='number'&&Number.isFinite(value))))throw Error('match_archive_row');ordered[field]=value;}
- if(typeof row.payload!=='string')throw Error('match_archive_payload');JSON.parse(row.payload);
- const text=JSON.stringify({table,row:ordered});if(Buffer.byteLength(text)>64*1024*1024)throw Error('match_archive_row_too_large');return text;
-}
 function verify(value,table,text,sha){
  const bytes=Buffer.byteLength(text);
  if(value?.version!==1||value.table!==table||value.sha256!==sha||value.bytes!==bytes||value.encoding!=='gzip-base64'||typeof value.encoded!=='string')throw Error('match_archive_object_identity');
