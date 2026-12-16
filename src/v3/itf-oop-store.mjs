@@ -27,6 +27,21 @@ export function awsOopStore(env=process.env){
 export class OopPublisher{
  constructor(store,mode,state,{defer=false}={}){this.store=store;this.mode=mode;this.state=state||{version:1,competitions:{}};if(this.state.version!==1||!this.state.competitions)throw Error('itf_oop_invalid_checkpoint');this.cache=new Map();this.dirty=new Set();this.defer=defer;this.writes=0;}
  async bucket(id){if(!this.cache.has(id))this.cache.set(id,await this.store.get(oopBucketKey(this.mode,id))||{version:1,players:{}});const doc=this.cache.get(id);if(doc.version!==1||!doc.players)throw Error('itf_oop_invalid_player_bucket');return doc;}
+ // A live window replaces only positively reread native matches. Preserve older
+ // days, blocked days and ambiguous omissions; do not erase them as the window rolls.
+ async publishWindow(snapshot){
+  const previous=this.state.competitions[snapshot.competitionId],rows=new Map();
+  const windowHashes={...previous?.windowHashes};
+  for(const day of snapshot.days)windowHashes[day.id]=contentHash(snapshot.matches.filter(m=>m.orderOfPlayDayId===day.id));
+  if(previous&&snapshot.days.every(day=>previous.windowHashes?.[day.id]===windowHashes[day.id]))return {changed:false,omitted:(previous.windowOmissions||[]).filter(r=>snapshot.days.some(d=>d.date===r.date))};
+  for(const b of previous?.buckets||[]){const doc=await this.bucket(b);for(const list of Object.values(doc.players))for(const row of list)if(row.competitionId===snapshot.competitionId)rows.set(row.sourceMatchId,row);}
+  const incoming=new Set(snapshot.matches.map(m=>m.sourceMatchId)),readDates=new Set(snapshot.days.map(d=>d.date));
+  const omitted=[...rows.values()].filter(r=>readDates.has(r.date)&&!incoming.has(r.sourceMatchId)).map(r=>({sourceMatchId:r.sourceMatchId,date:r.date,orderOfPlayDayId:r.orderOfPlayDayId}));
+  for(const row of snapshot.matches){const old=rows.get(row.sourceMatchId);if(!old||row.date>=old.date)rows.set(row.sourceMatchId,row);}
+  const changed=await this.publish({competitionId:snapshot.competitionId,days:[...new Set([...(previous?.days||[]),...snapshot.days.map(d=>d.id)])].sort().map(id=>({id})),matches:[...rows.values()].sort((a,b)=>a.sourceMatchId.localeCompare(b.sourceMatchId))});
+  this.state.competitions[snapshot.competitionId]={...this.state.competitions[snapshot.competitionId],windowHashes,windowOmissions:omitted};
+  return {changed,omitted};
+ }
  async publish(snapshot){
   const id=snapshot.competitionId,previous=this.state.competitions[id],hash=contentHash(snapshot);
   if(previous?.hash===hash)return false;

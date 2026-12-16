@@ -20,12 +20,12 @@ export function projectOopMatch(row,player,id){
 }
 
 export async function readItfOop(bucket,players,identities){
- if(!bucket?.get)return {matches:[],tournaments:[]};
+ if(!bucket?.get)return {matches:[],tournaments:[],diagnostics:{bindingAvailable:false,players:players.map(p=>({playerId:p.id,officialId:identities(p)||'',matches:0})),errors:[]}};
  const wanted=players.map(p=>({p,id:identities(p)})).filter(x=>/^800\d{6}$/.test(x.id));
- const ids=[...new Set(wanted.map(x=>oopBucket(x.id)))],documents=new Map();
+ const ids=[...new Set(wanted.map(x=>oopBucket(x.id)))],documents=new Map(),errors=[];
  // Bound concurrent object reads; one GET per mode/bucket, independent of user count.
  for(let offset=0;offset<ids.length;offset+=4)await Promise.all(ids.slice(offset,offset+4).flatMap(b=>['history','live'].map(async mode=>{
-  try{const object=await bucket.get(oopBucketKey(mode,b));if(!object)return;const data=await object.json();if(data?.version!==1||!data.players)throw Error('invalid_itf_oop_bucket');documents.set(`${mode}|${b}`,data);}catch(error){console.error('itf_oop_read_failed',{mode,bucket:b,reason:error.message});}
+  try{const object=await bucket.get(oopBucketKey(mode,b));if(!object)return;const data=await object.json();if(data?.version!==1||!data.players)throw Error('invalid_itf_oop_bucket');documents.set(`${mode}|${b}`,data);}catch(error){errors.push({mode,bucket:b,reason:error.message});console.error('itf_oop_read_failed',{mode,bucket:b,reason:error.message});}
  })));
  const matches=[],tournaments=[];
  for(const {p,id} of wanted){
@@ -39,7 +39,7 @@ export async function readItfOop(bucket,players,identities){
    tourneys.set(row.competitionId,{...row.tournament,id:`itf_oop_${row.competitionId}`,circuit:'itf',competitionId:row.competitionId,playerId:p.id,playerName:p.name,calendarState:'draw_confirmed',entryStatus:'official_draw'});
   }tournaments.push(...tourneys.values());
  }
- return {matches,tournaments};
+ return {matches,tournaments,diagnostics:{bindingAvailable:true,players:players.map(p=>({playerId:p.id,officialId:identities(p)||'',matches:matches.filter(m=>m.playerId===p.id).length})),objectsRead:[...documents.keys()],errors}};
 }
 
 export function mergeItfOopMatches(existing,incoming){

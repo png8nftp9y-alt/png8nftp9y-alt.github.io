@@ -46,12 +46,12 @@ test('one batch coalesces shared player buckets across tournaments into one writ
  const key=oopBucketKey('live',oopBucket('800123456'));assert.equal(store.puts.filter(k=>k===key).length,1);assert.equal(store.data.get(key).players['800123456'].length,2);
 });
 test('disappearing source data or failed acquisition preserve the last good publication',async()=>{
- const store=memory(),pub=new OopPublisher(store,'live');await pub.publish(snapshot('09:00',true));await pub.checkpoint();const before=JSON.stringify([...store.data]);
- await assert.rejects(()=>pub.publish({...snapshot(),matches:[]}),/disappeared/);assert.equal(JSON.stringify([...store.data]),before);
- await assert.rejects(()=>pub.publish(snapshot('09:00',false)),/completed_result_disappeared/);assert.equal(JSON.stringify([...store.data]),before);
+ const store=memory(),pub=new OopPublisher(store,'live');await pub.publish(snapshot('09:00',true));await pub.checkpoint();const before=JSON.stringify([...store.data].filter(([key])=>!key.endsWith('/status.json')));
+ await assert.rejects(()=>pub.publish({...snapshot(),matches:[]}),/disappeared/);assert.equal(JSON.stringify([...store.data].filter(([key])=>!key.endsWith('/status.json'))),before);
+ await assert.rejects(()=>pub.publish(snapshot('09:00',false)),/completed_result_disappeared/);assert.equal(JSON.stringify([...store.data].filter(([key])=>!key.endsWith('/status.json'))),before);
  await assert.rejects(()=>acquireOop(tournament,{previousDays:['101'],get:async()=>[]}),/days_disappeared/);
- const result=await runOop({mode:'live',store,get:async()=>{throw Error('HTTP403');},catalogue:{tournaments:[tournament]},today:'2026-12-14'});
- assert.equal(result.status,'red');assert.equal(JSON.stringify([...store.data]),before);
+ const result=await runOop({mode:'live',liveRetryDelays:[],store,get:async()=>{throw Error('HTTP403');},catalogue:{tournaments:[tournament]},today:'2026-12-14'});
+ assert.equal(result.status,'red');assert.equal(JSON.stringify([...store.data].filter(([key])=>!key.endsWith('/status.json'))),before);
 });
 test('history and live use independent objects; older history cannot overwrite newer live',async()=>{
  const store=memory(),live=new OopPublisher(store,'live'),history=new OopPublisher(store,'history');
@@ -120,10 +120,10 @@ test('cancelled tournament is excluded and the full final three-day window is pr
 });
 test('only an official empty day array is unpublished; protection preserves last good data and stays red',async()=>{
  const store=memory();
- const empty=await runOop({mode:'live',store,get:async()=>[],catalogue:{tournaments:[tournament]},today:'2026-12-14'});
+ const empty=await runOop({mode:'live',liveRetryDelays:[],store,get:async()=>[],catalogue:{tournaments:[tournament]},today:'2026-12-14'});
  assert.equal(empty.status,'green');assert.equal(empty.processed.length,0);assert.equal(empty.unpublished[0].evidence,'official_GetOrderOfPlayDays_empty_array');
- const result=await runOop({mode:'live',store,get:(url,s)=>fetchOopJson(url,s,{env:{},fetcher:async()=>new Response('<script src="/_Incapsula_Resource"></script>',{headers:{'content-type':'text/html'}})}),catalogue:{tournaments:[tournament]},today:'2026-12-14',onSourceFailure:()=>{}});
- assert.equal(result.status,'red');assert.equal(result.unpublished.length,0);assert.equal(result.failures[0].diagnostic.stage,'days_inventory');assert.equal(result.bucketWrites,0);
+ const result=await runOop({mode:'live',liveRetryDelays:[],store,get:(url,s)=>fetchOopJson(url,s,{env:{},fetcher:async()=>new Response('<script src="/_Incapsula_Resource"></script>',{headers:{'content-type':'text/html'}})}),catalogue:{tournaments:[tournament]},today:'2026-12-14',onSourceFailure:()=>{}});
+ assert.equal(result.status,'red');assert.equal(result.unpublished.length,0);assert.equal(result.failures[0].diagnostic.stage,'days_inventory');assert.equal(result.bucketWrites,1); // The only write is the small monitoring object.
 });
 test('null, malformed JSON, HTML and partial acquirer configuration are never accepted as unpublished OOP',async()=>{
  for(const body of ['null','<html>Unavailable</html>','bad json']){

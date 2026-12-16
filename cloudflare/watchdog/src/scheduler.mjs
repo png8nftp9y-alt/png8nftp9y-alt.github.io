@@ -10,7 +10,8 @@ const LIVE_GROUPS = new Map([
   ["12,27,42,57 * * * *", new Set(["d1"])],
   ["17 * * * *", new Set(["acquired-search", "itf-junior-recovery"])],
   ["0,15,30,45 * * * *", new Set(["itf-known-labels", "itf-acceptance-42d", "itf-t-minus-one"])],
-  ["5,20,35,50 * * * *", new Set(["tennis-europe-oop", "tennis-europe", "itf-oop-live"])],
+  ["5,20,35,50 * * * *", new Set(["tennis-europe-oop", "tennis-europe"])],
+  ["5,35 * * * *", new Set(["itf-oop-live"])],
   ["10,40 * * * *", new Set(["fitp"])],
     ["12 * * * *", new Set(["cloudflare-cost-audit"])],
 ]);
@@ -29,7 +30,7 @@ const TARGETS = [
   { id: "d1-daily-verification", workflow: "courtwatch-d1-daily-verification.yml", intervalMinutes: 24 * 60 },
   { id: "itf-junior-recovery", workflow: "courtwatch-itf-junior-rankings.yml", intervalMinutes: 60 },
   { id: "acquired-search", workflow: "courtwatch-acquired-player-search.yml", intervalMinutes: 60 },
-  { id: "itf-oop-live", workflow: "courtwatch-itf-oop-live.yml" },
+  { id: "itf-oop-live", workflow: "courtwatch-itf-oop-live.yml", intervalMinutes: 30 },
   { id: "tennis-europe-oop", workflow: "courtwatch-tennis-europe-oop-live.yml" },
   { id: "d1", workflow: "courtwatch-cloudflare-app-api.yml" },
   {

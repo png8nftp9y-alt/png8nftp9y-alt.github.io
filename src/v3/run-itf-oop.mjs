@@ -1,3 +1,4 @@
+import {acquireLiveWindow} from './itf-oop-live-window.mjs';
 import {cancellationEvidence} from './itf-cancelled-tournaments.mjs';
 import {createOopReader} from './itf-oop-http.mjs';
 import {createOopBrowserSource} from './itf-oop-browser.mjs';
@@ -35,7 +36,7 @@ export async function historicalOopCatalogue({get=fetchOopJson,today=TODAY}={}){
  if(!tournaments.length)throw Error('itf_oop_historical_catalogue_unexpectedly_empty');
  return {version:1,coverageFrom:HISTORY_FROM,coverageUntil:until,tournaments};
 }
-export async function runOop({mode,store,get=fetchOopJson,catalogue,today=TODAY,batchSize=8,retryGaps=false,deadline=Date.now()+18*60000,onSourceFailure=event=>console.warn(JSON.stringify({event:'itf_oop_source_failure',...event}))}={}){
+export async function runOop({mode,store,get=fetchOopJson,catalogue,today=TODAY,batchSize=8,retryGaps=false,liveRetryDelays=Array(18).fill(60000),deadline=Date.now()+18*60000,onSourceFailure=event=>console.warn(JSON.stringify({event:'itf_oop_source_failure',...event}))}={}){
  if(!['live','history'].includes(mode))throw Error('Invalid ITF OOP mode');
  const reader=createOopReader({read:get,deadline,onFailure:onSourceFailure});
  const saved=await store.get(`${ITF_OOP_PREFIX}/${mode}/checkpoint.json`),publisher=new OopPublisher(store,mode,saved,{defer:true});
@@ -49,6 +50,7 @@ export async function runOop({mode,store,get=fetchOopJson,catalogue,today=TODAY,
  const cancelledExcluded=catalogue.tournaments.filter(t=>cancellationEvidence(t)&&(mode==='history'?t.endDate>=HISTORY_FROM&&t.endDate<today:(t.qualificationStartDate||t.startDate)<=shift(today,1)&&t.endDate>=shift(today,-3))).map(t=>t.competitionId);
  const queue=selectOopTournaments(catalogue.tournaments,mode,today,publisher.state.competitions,retryGaps);
  const selected=mode==='history'?queue.slice(0,batchSize):queue,failures=[],processed=[],gaps=[],unpublished=[];
+ if(mode==='live'){const result=await acquireLiveWindow({selected,publisher,store,get:reader,today,deadline,retryDelays:liveRetryDelays});return {...result,cancelledExcluded};}
  for(const tournament of selected){
   if(Date.now()>deadline){failures.push({competitionId:tournament.competitionId,reason:'batch_time_budget_exceeded'});break;}
   const id=tournament.competitionId.toUpperCase(),previous=publisher.state.competitions[id];
@@ -86,5 +88,5 @@ if(process.argv[1]===fileURLToPath(import.meta.url)){
  console.log(JSON.stringify(result,null,2));
  if(process.env.GITHUB_STEP_SUMMARY)await fs.appendFile(process.env.GITHUB_STEP_SUMMARY,`\n## ITF OOP ${mode}\n\nStato: **${result.status}** · acquisiti: ${result.processed?.length||0} · rimanenti: ${result.remaining??'?'} · lacune: ${result.gaps?.length||0}\n\n\`\`\`json\n${JSON.stringify(result,null,2)}\n\`\`\`\n`);
  if(process.env.GITHUB_OUTPUT)await fs.appendFile(process.env.GITHUB_OUTPUT,`remaining=${result.remaining||0}\n`);
- if(result.status!=='green')process.exitCode=2;
+ if(result.status==='red')process.exitCode=2;else if(mode==='history'&&result.status!=='green')process.exitCode=2;
 }

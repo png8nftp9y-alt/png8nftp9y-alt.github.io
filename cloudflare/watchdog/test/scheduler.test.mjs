@@ -8,13 +8,12 @@ const itfWorkflows = [
   "courtwatch-v3-itf-t-minus-one.yml",
 ];
 const europeWorkflows = [
-  "courtwatch-itf-oop-live.yml",
   "courtwatch-tennis-europe-oop-live.yml",
   "courtwatch-v3-tennis-europe-live.yml",
 ];
 const fitpWorkflows = ["courtwatch-v3-fitp-entries.yml"];
 const auditWorkflows = ["courtwatch-cloudflare-full-cost-audit.yml"];
-const workflows = [...itfWorkflows, ...europeWorkflows, ...fitpWorkflows, ...auditWorkflows];
+const workflows = [...itfWorkflows, ...europeWorkflows, ...fitpWorkflows, ...auditWorkflows, "courtwatch-itf-oop-live.yml"];
 const slot = Math.floor(Date.now() / 900000) * 900000;
 async function tick(cron, runs = [], failWorkflow = null, scheduledTime = slot) {
   const requests = [], pending = [];
@@ -49,10 +48,11 @@ test("staggered live crons dispatch only their circuit group", async () => {
   for (const [cron, expected] of [
     ["0,15,30,45 * * * *", itfWorkflows],
     ["5,20,35,50 * * * *", europeWorkflows],
+    ["5,35 * * * *", ["courtwatch-itf-oop-live.yml"]],
     ["10,40 * * * *", fitpWorkflows],
       ["12 * * * *", auditWorkflows],
   ]) {
-    const requests = await tick(cron, previous);
+    const requests = await tick(cron, cron === "5,35 * * * *" ? previous.map(run=>({...run,created_at:new Date(slot-1800000).toISOString()})) : previous);
     const posts = requests.filter(r => r.method === "POST");
     assert.equal(posts.length, expected.length);
     for (const workflow of expected) assert(posts.some(r => r.url.includes(workflow)));

@@ -1244,13 +1244,13 @@ function restoreCachedProjectionBeforeFirstRender() {
 }
 function calendarCacheSnapshot(data, cachedAt) {
   // Store the match history once; agenda rows already in it are rebuilt on restore.
-  const matches = (data.matches || []).filter(match => circuit(match) === "tennis-europe");
+  const matches = (data.matches || []).filter(match => (circuit(match) === "tennis-europe" || (circuit(match) === "itf" && match.source === "itf_oop")));
   const keys = new Set(matches.map(agendaKey));
   return {
     group: data.group,
     players: data.players, tournaments: data.tournaments, matches,
-    agenda: (data.agenda || []).filter(match => circuit(match) === "tennis-europe" && !keys.has(agendaKey(match))),
-    results: (data.results || []).filter(match => circuit(match) === "tennis-europe"),
+    agenda: (data.agenda || []).filter(match => (circuit(match) === "tennis-europe" || (circuit(match) === "itf" && match.source === "itf_oop")) && !keys.has(agendaKey(match))),
+    results: (data.results || []).filter(match => (circuit(match) === "tennis-europe" || (circuit(match) === "itf" && match.source === "itf_oop"))),
     opponents: [], tournamentEntries: [], generatedAt: data.generatedAt,
     personalProjectionComplete: data.personalProjectionComplete, snapshotReadAt:data.snapshotReadAt, personalEnrichedPlayerIds:data.personalEnrichedPlayerIds, cachedAt,
   };
@@ -1978,7 +1978,7 @@ function retainedMatchRankingFields(previous, current) {
 function mergeKnownMatches(...sources) {
   const matches = new Map();
   for (const rows of sources) for (const match of rows || []) {
-    if (circuit(match) !== "tennis-europe") continue;
+    if (circuit(match) !== "tennis-europe" && !(circuit(match) === "itf" && match.source === "itf_oop")) continue;
     const key = agendaKey(match), previous = matches.get(key) || {};
     // A partial response cannot erase already acquired score/participant fields.
     const update = Object.fromEntries(Object.entries(match).filter(([, value]) =>
@@ -2578,7 +2578,7 @@ function dedupeAgendaMatches(items) {
 }
 function canonicalPlayerMatches(items) {
   const players = new Map();
-  for (const match of (items || []).filter(match => circuit(match) === "tennis-europe")) {
+  for (const match of (items || []).filter(match => (circuit(match) === "tennis-europe" || (circuit(match) === "itf" && match.source === "itf_oop")))) {
     const rows = players.get(match.playerId) || [];
     rows.push(match);
     players.set(match.playerId, rows);
@@ -2592,7 +2592,7 @@ function normalizeMatchProjection(data) {
   const advances = (data.matches || []).filter(m => m.agendaOnly === true);
   return { ...data, matches,
     agenda: canonicalPlayerMatches(mergeAgenda([...(data.agenda || []), ...advances], matches)),
-    results: (data.results || []).filter(match => circuit(match) === "tennis-europe" && !match.agendaOnly) };
+    results: (data.results || []).filter(match => (circuit(match) === "tennis-europe" || (circuit(match) === "itf" && match.source === "itf_oop")) && !match.agendaOnly) };
 }
 function agendaMatchRows(matches) {
   const groups = [];
