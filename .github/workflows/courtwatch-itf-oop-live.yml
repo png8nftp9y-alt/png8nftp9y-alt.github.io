@@ -26,7 +26,7 @@ jobs:
       - name: Verify the same Chrome channel used by ITF draws
         run: google-chrome --version
       - name: Validate OOP engines and Agenda projection
-        run: node --test src/v3/itf-oop.test.mjs src/v3/itf-oop-live-window.test.mjs src/v3/itf-oop-ui.test.mjs
+        run: node --test src/v3/itf-oop.test.mjs src/v3/itf-oop-details.test.mjs src/v3/itf-oop-live-window.test.mjs src/v3/itf-oop-ui.test.mjs
       - name: Configure private R2 access
         env:
           ACCOUNT: ${{ secrets.R2_ACCOUNT_ID }}

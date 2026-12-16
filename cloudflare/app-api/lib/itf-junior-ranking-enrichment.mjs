@@ -29,7 +29,7 @@ export async function enrichItfJuniorRankings(db,players=[],matches=[],tournamen
  if(!options.skipPlayers)for(const p of players){p.itfJuniorRanking=null;add(p,null,v=>{p.itfJuniorRanking=v;});}
  const history=new Set(),all=[...matches];
  for(const t of tournaments)if(t.circuit==='itf')for(const m of t.matches||[]){history.add(m);all.push(m);}
- const source=m=>m.circuit||(history.has(m)?'itf':''),ids=[...new Set(all.filter(m=>source(m)==='itf').map(m=>m.matchId||m.id).filter(Boolean))],peopleByMatch=new Map();
+ const source=m=>m.circuit||(history.has(m)?'itf':''),ids=[...new Set(all.filter(m=>source(m)==='itf'&&!(m.source==='itf_oop'&&Array.isArray(m.opponents)&&Array.isArray(m.partners))).map(m=>m.matchId||m.id).filter(Boolean))],peopleByMatch=new Map();
  for(let offset=0;offset<ids.length;offset+=80){
   let rows;
   try{rows=(await db.prepare('SELECT match_id,source_player_id,team_index,participant_key FROM match_participants WHERE match_id IN (SELECT value FROM json_each(?)) ORDER BY match_id,team_index,participant_key').bind(JSON.stringify(ids.slice(offset,offset+80))).all()).results||[];}

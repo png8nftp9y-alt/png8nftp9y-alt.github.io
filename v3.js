@@ -672,7 +672,7 @@ const inlineParticipant = (value) => {
   }).trim();
   return { name, designation: [...new Set(markers)].join(", ") };
 };
-// Personal pages keep ranking; Agenda gets draw-scoped labels without ranking.
+// Personal pages keep ranking. Europe Agenda uses draw labels; ITF Agenda retains its ranking evidence as well.
 const peopleHtml = (names, nationalities = [], rankings = []) =>
   String(names || "").split(/\s*\/\s*/).filter(Boolean).map((value, index) => {
     const person = inlineParticipant(value);
@@ -683,7 +683,7 @@ function agendaParticipantLabels(m, role, index = 0, name = "") {
     value = field => role === "player" ? m[role + field] : m[role + field + plural]?.[index];
   const normalizeName = text => inlineParticipant(text).name.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
   const sourcePeople = role === "possibleOpponent" ? m.possibleOpponentPlayers || [] : m.players || [];
-  const sourceId = role === "player" ? m.playerTeProfileId : m[role + "SourceIds"]?.[index] || m[role + "TeProfileIds"]?.[index];
+  const sourceId = role === "player" ? (circuit(m) === "itf" ? m.playerItfProfileId : m.playerTeProfileId) : (circuit(m) === "itf" ? m[role + "ItfProfileIds"]?.[index] : m[role + "TeProfileIds"]?.[index]) || m[role + "SourceIds"]?.[index];
   const identified = sourceId ? sourcePeople.filter(p => String(p.id).toLowerCase() === String(sourceId).toLowerCase()) : [];
   const candidates = identified.length ? identified : sourcePeople.filter(p => normalizeName(p.name) === normalizeName(role === "player" ? m.sourcePlayerName || name : name));
   const sourcePerson = candidates.length === 1 ? candidates[0] : {};
@@ -692,7 +692,8 @@ function agendaParticipantLabels(m, role, index = 0, name = "") {
   return markers.sort((a,b) => Number(!/^\d+$/.test(a)) - Number(!/^\d+$/.test(b))).map(participantDesignationHtml).join("");
 }
 function agendaPersonHtml(m, role, index, name, nationality = "") {
-  return `${esc(inlineParticipant(name).name)}${agendaParticipantLabels(m, role, index, name)}${nationalityHtml(nationality)}`;
+  const ranking = circuit(m) === "itf" ? (role === "player" ? m.playerItfRanking : m[role + "ItfRankings"]?.[index]) : null;
+  return `${esc(inlineParticipant(name).name)}${agendaParticipantLabels(m, role, index, name)}${nationalityHtml(nationality)}${ranking ? teRankHtml(ranking) : ""}`;
 }
 const circuit = (x) => {
   const item = x && typeof x === "object" ? x : {};
@@ -1423,7 +1424,40 @@ function matchMeta(m) {
       : m.opponent;
   return { isDouble, op, condition: m.condition || m.note || "" };
 }
+function itfAgendaClockMinutes(m) {
+  const text = readableText(m.time || m.scheduleLabel || m.scheduleQualifier || ""),
+    found = [...text.matchAll(/\b(\d{1,2})[:.](\d{2})(?:\s*([AP])\.?M\.?)?/gi)], values = [];
+  for (const match of found) {
+    let h = Number(match[1]), minutes = Number(match[2]);
+    if (h > 23 || minutes > 59 || match[3] && (h < 1 || h > 12)) return Number.POSITIVE_INFINITY;
+    if (match[3]) h = h%12 + (match[3].toUpperCase() === "P" ? 12 : 0);
+    values.push(h*60+minutes);
+  }
+  return new Set(values).size === 1 ? values[0] : Number.POSITIVE_INFINITY;
+}
+function itfAgendaEstimatedMinutes(m) {
+  const explicit = itfAgendaClockMinutes(m);
+  if (Number.isFinite(explicit)) return explicit;
+  const anchor = agendaClockMinutes(m.relativeFromTime || m.overallFromTime || ""),
+    start = Number(m.relativeAnchorMatchNumber || m.overallFromMatchNumber || 1),
+    position = agendaCourtMatchNumber(m);
+  if (!Number.isFinite(anchor) || !Number.isInteger(start) || start < 1 || position < start) return Number.POSITIVE_INFINITY;
+  let estimate = anchor;
+  for (let n = start; n < position; n++) estimate += n <= 2 ? 90 : n <= 4 ? 105 : 120;
+  return estimate < 1440 ? estimate : Number.POSITIVE_INFINITY;
+}
+function itfAgendaSchedule(m) {
+  const label = readableText(m.scheduleLabel || m.scheduleQualifier || ""),
+    rest = Boolean(m.afterRest) || /after\s+(?:suitable\s+)?rest/i.test(label),
+    followed = Boolean(m.followedBy) || /followed\s+by/i.test(label),
+    notBefore = Boolean(m.notBefore) || /not\s+before/i.test(label),
+    explicit = itfAgendaClockMinutes(m), estimate = itfAgendaEstimatedMinutes(m),
+    clock = value => String(Math.floor(value/60)).padStart(2,"0")+":"+String(value%60).padStart(2,"0"),
+    timeText = Number.isFinite(explicit) ? (notBefore ? "N.B. " : "")+clock(explicit) : Number.isFinite(estimate) ? "≈ "+clock(estimate) : "—";
+  return {hideNumber:false,numberText:"",numberDetail:followed?"A seguire":"",restText:rest?"Dopo riposo":"",restDetail:"",timeText};
+}
 function agendaSchedule(m) {
+  if (circuit(m) === "itf") return itfAgendaSchedule(m);
   const raw = readableText(m.time || ""),
     qualifier = readableText(
       m.scheduleQualifier || m.scheduleLabel || m.officialScheduleLabel || "",
@@ -1508,6 +1542,7 @@ function agendaClockMinutes(value) {
     : Number.POSITIVE_INFINITY;
 }
 function agendaEstimatedMinutes(m) {
+  if (circuit(m) === "itf") return itfAgendaEstimatedMinutes(m);
   const qualifier = readableText(
       m.scheduleQualifier || m.scheduleLabel || m.officialScheduleLabel || "",
     ),
@@ -1579,11 +1614,14 @@ function courtWatchPlayerByName(name) {
   );
 }
 function participantLinkHtml(m, role, name, index, content, courtWatchClass = "") {
-  const monitored = courtWatchPlayerByName(name),
-    profileIds =
+  const profileIds =
       role === "partner"
-        ? m.partnerTeProfileIds || m.partnerSourceIds || []
-        : m.opponentTeProfileIds || m.opponentSourceIds || [];
+        ? (circuit(m) === "itf" ? m.partnerItfProfileIds || m.partnerSourceIds || [] : m.partnerTeProfileIds || m.partnerSourceIds || [])
+        : (circuit(m) === "itf" ? m.opponentItfProfileIds || m.opponentSourceIds || [] : m.opponentTeProfileIds || m.opponentSourceIds || []);
+  const native = profileIds[index] || (role === "partner" ? m.partnerSourceIds?.[index] : m.opponentSourceIds?.[index]) || "", byName = courtWatchPlayerByName(name),
+    monitored = circuit(m) === "itf" && native
+      ? (typeof monitoredOpponentPlayer === "function" ? monitoredOpponentPlayer(native) : null)
+      : byName;
   return monitored
     ? `<button class="inlinePlayerLink ${courtWatchClass}" data-open-player="${esc(monitored.id)}">${content}</button>`
     : `<button class="inlinePlayerLink opponentPlayerLink${role === "partner" ? " doublesPartnerLink" : ""}" data-open-current-opponent="${esc(profileIds[index] || (role === "partner" ? m.partnerSourceIds?.[index] : m.opponentSourceIds?.[index]) || "")}" data-opponent-name="${esc(readablePerson(name))}" data-opponent-event="${esc(m.event || m.draw || "")}">${content}</button>`;
@@ -1625,7 +1663,7 @@ function opponentHtml(m, x, agenda = false) {
     designations = m.opponentDesignations || m.opponentEntryTypes || m.opponentSeeds || [],
     people = names
       .map((name, index) => {
-        const content = agenda === true && circuit(m) === "tennis-europe" ? agendaPersonHtml(m, "opponent", index, name, nationalities[index] || "") : playerLabelHtml(
+        const content = agenda === true && ["tennis-europe", "itf"].includes(circuit(m)) ? agendaPersonHtml(m, "opponent", index, name, nationalities[index] || "") : playerLabelHtml(
           name,
           nationalities[index] || "",
           rankings[index],
@@ -2366,9 +2404,9 @@ function agendaTournamentCategoryBadge(category) {
 function agendaCircuitBadges(value, tournament = value, category = "") {
   const source = circuit(value),
     circuitBadge = `<span class="type ${source}">${esc(agendaCircuitLabel(value))}</span>`;
-  if (source !== "tennis-europe") return circuitBadge;
+  if (!["tennis-europe", "itf"].includes(source)) return circuitBadge;
   const conditions = tournamentSurfaceLabel(tournament, true);
-  return `${circuitBadge}${agendaTournamentCategoryBadge(category)}<span class="type tournamentConditions">${esc(conditions || "SUPERFICIE/AMBIENTE NON PUBBLICATI")}</span>`;
+  return `${circuitBadge}${source === "tennis-europe" ? agendaTournamentCategoryBadge(category) : ""}<span class="type tournamentConditions">${esc(conditions || "SUPERFICIE/AMBIENTE NON PUBBLICATI")}</span>`;
 }
 function agendaTournamentLocation(t, m) {
   const source = circuit(t || m),
@@ -2391,7 +2429,7 @@ function agendaTournamentLocation(t, m) {
   return parts.length > 1 ? parts.slice(-2).join(", ") : parts[0] || "";
 }
 function agendaPlayerTeamHtml(m) {
-  if (circuit(m) === "tennis-europe") return agendaPersonHtml(m, "player", 0, m.playerName, m.sourceNationality || m.playerNationality || monitoredNationality(m.playerId)) + (m.partner ? "/" + String(m.partner).split(/\s*\/\s*/).map((name,index) => agendaPersonHtml(m, "partner", index, name, m.partnerNationalities?.[index] || "")).join("/") : "");
+  if (["tennis-europe", "itf"].includes(circuit(m))) return agendaPersonHtml(m, "player", 0, m.playerName, m.sourceNationality || m.playerNationality || monitoredNationality(m.playerId)) + (m.partner ? "/" + String(m.partner).split(/\s*\/\s*/).map((name,index) => agendaPersonHtml(m, "partner", index, name, m.partnerNationalities?.[index] || "")).join("/") : "");
   if (circuit(m) !== "fitp") return playerTeamHtml(m);
   const player = esc(readablePerson(m.playerName));
   return m.partner ? `${player}/${esc(readablePerson(m.partner))}` : player;
@@ -2401,7 +2439,7 @@ function agendaPlayerTeamLinksHtml(m) {
     playerContent =
       circuit(m) === "fitp"
         ? esc(playerName)
-        : circuit(m) === "tennis-europe" ? agendaPersonHtml(m, "player", 0, playerName, m.sourceNationality || m.playerNationality || monitoredNationality(m.playerId)) : playerLabelHtml(
+        : ["tennis-europe", "itf"].includes(circuit(m)) ? agendaPersonHtml(m, "player", 0, playerName, m.sourceNationality || m.playerNationality || monitoredNationality(m.playerId)) : playerLabelHtml(
             playerName,
             m.sourceNationality ||
               m.playerNationality ||
@@ -2411,7 +2449,8 @@ function agendaPlayerTeamLinksHtml(m) {
     player = `<button class="inlinePlayerLink" data-open-player="${esc(m.playerId)}">${playerContent}</button>`,
     partnerName = readablePerson(m.partner || "");
   if (!partnerName) return player;
-  const partnerRecord = (state.data?.players || []).find(
+  const partnerNative = circuit(m) === "itf" ? m.partnerItfProfileIds?.[0] || m.partnerSourceIds?.[0] || "" : "",
+    partnerRecord = partnerNative ? monitoredOpponentPlayer(partnerNative) : (state.data?.players || []).find(
       (p) =>
         readablePerson(p.name).localeCompare(partnerName, "it", {
           sensitivity: "base",
@@ -2420,7 +2459,7 @@ function agendaPlayerTeamLinksHtml(m) {
     partnerContent =
       circuit(m) === "fitp"
         ? esc(partnerName)
-        : circuit(m) === "tennis-europe" ? String(partnerName).split(/\s*\/\s*/).map((name,index) => agendaPersonHtml(m, "partner", index, name, m.partnerNationalities?.[index] || "")).join("/") : peopleHtml(
+        : ["tennis-europe", "itf"].includes(circuit(m)) ? String(partnerName).split(/\s*\/\s*/).map((name,index) => agendaPersonHtml(m, "partner", index, name, m.partnerNationalities?.[index] || "")).join("/") : peopleHtml(
             partnerName,
             m.partnerNationalities || [],
             (circuit(m) === "itf" ? m.partnerItfRankings : m.partnerTeRankings) || [],
@@ -2817,7 +2856,7 @@ function renderAgenda() {
             chronologicalHeaderIdentity = mixedChronological
               ? ""
               : blockIdentity;
-          return `<section class="agendaTournamentBlock ${source}${isChronological ? " chronologicalAgendaBlock" : ""}">${showTournamentHead ? `<header class="agendaTournamentHead"><div><h3>${tKey ? `<button data-open-tournament="${esc(tKey)}">${esc(name)}</button>` : `<span>${esc(name)}</span>`}<small>${esc([place, source === "tennis-europe" ? "" : courtConditions].filter(Boolean).join(" · "))}</small></h3></div><div class="agendaTournamentBadges">${agendaCircuitBadges(sample, blockTournament || sample, categoryPlans.get(sample).header)}</div></header>` : ""}<div class="agendaTournamentMatches">${rows
+          return `<section class="agendaTournamentBlock ${source}${isChronological ? " chronologicalAgendaBlock" : ""}">${showTournamentHead ? `<header class="agendaTournamentHead"><div><h3>${tKey ? `<button data-open-tournament="${esc(tKey)}">${esc(name)}</button>` : `<span>${esc(name)}</span>`}<small>${esc([place, ["tennis-europe", "itf"].includes(source) ? "" : courtConditions].filter(Boolean).join(" · "))}</small></h3></div><div class="agendaTournamentBadges">${agendaCircuitBadges(sample, blockTournament || sample, categoryPlans.get(sample).header)}</div></header>` : ""}<div class="agendaTournamentMatches">${rows
             .map(
               (row) =>
                 `<div class="agendaMatchRow matches-${row.length}">${row
@@ -3281,7 +3320,7 @@ async function searchPlayers(query, signal) {return (await searchPlayerPage(quer
 function playerCircuitLinksHtml(profiles=[]) {
   const labels={'fitp':'FITP','tennis-europe':'Tennis Europe','itf':'ITF'};
   return profiles.filter(p=>labels[p.circuit]).map(p=>{
-    let valid=false;try{const u=new URL(p.url);valid=u.protocol==='https:'&&!u.username&&!u.password&&(['fitp.it','www.fitp.it','te.tournamentsoftware.com','itftennis.com','www.itftennis.com'].includes(u.hostname))}catch{}
+    let valid=false;try{const u=new URL(p.url);valid=u.protocol==='https:'&&!u.username&&!u.password&&(['fitp.it','www.fitp.it','te.tournamentsoftware.com','itftennis.com','www.itftennis.com','world.tennis','www.world.tennis'].includes(u.hostname))}catch{}
     return valid?`<a class="playerCircuitBadge ${esc(p.circuit)}" href="${esc(p.url)}" target="_blank" rel="noopener noreferrer" aria-label="Profilo ${esc(labels[p.circuit])}">${esc(labels[p.circuit])}</a>`:`<span class="playerCircuitBadge unavailable ${esc(p.circuit)}" title="Profilo ufficiale non ancora identificato">${esc(labels[p.circuit])}</span>`;
   }).join('');
 }
@@ -4695,7 +4734,7 @@ function tournamentMapsUrl(place) {
 
 function tournamentSurfaceLabel(t, includeNameDuplicates = false) {
   const surface = readableText(t.surface || t.courtSurface || t.playingSurface || ""),
-    environment = readableText(t.environment || t.courtEnvironment || (t.indoor === true ? "Indoor" : t.outdoor === true ? "Outdoor" : "")),
+    environment = readableText(t.environment || t.indoorOutdoor || t.courtEnvironment || (t.indoor === true ? "Indoor" : t.outdoor === true ? "Outdoor" : "")),
     name = readableText(t.name || t.tournamentName || ""),
     parts = [surface, environment]
       .filter((value, index, list) => value && list.findIndex(x => x.toLowerCase() === value.toLowerCase()) === index)
