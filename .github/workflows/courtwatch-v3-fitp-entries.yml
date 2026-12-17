@@ -23,6 +23,10 @@ on:
       - 'src/v3/discover-fitp.mjs'
       - 'src/v3/entries-engine.mjs'
       - 'src/v3/fitp-history-continuity.mjs'
+      - 'src/v3/fitp-history-continuity.test.mjs'
+      - 'src/v3/fitp-turriziani-replacement.test.mjs'
+      - 'src/v3/fitp-source-availability.mjs'
+      - 'src/v3/fitp-source-availability.test.mjs'
       - 'history/fitp-confirmed-history-recovery.json'
       - 'src/v3/fitp-subscription-dates.mjs'
       - 'src/v3/fitp-verified-venue-addresses.json'
@@ -74,7 +78,7 @@ jobs:
           python -m pip install --disable-pip-version-check --quiet awscli
           bash src/v3/fitp-r2-cache.sh restore
       - name: Verify FITP historical registration continuity
-        run: node --test src/v3/fitp-history-continuity.test.mjs src/v3/fitp-turriziani-replacement.test.mjs
+        run: node --test src/v3/fitp-history-continuity.test.mjs src/v3/fitp-turriziani-replacement.test.mjs src/v3/fitp-source-availability.test.mjs
       - name: Match players against validated provincial catalog
         env:
           FITP_ENTRY_CONCURRENCY: '20'
