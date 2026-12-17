@@ -1,4 +1,5 @@
-import {publishMatchImport} from '../lib/match-data-live-r2.mjs';
+import {prepareMatchReferenceImport} from '../lib/match-reference-import.mjs';
+import {originalMatchSql,stageMatchReferenceSql} from '../lib/match-reference-files.mjs';
 import {privateR2Client} from '../lib/private-r2-client.mjs';
 import fs from 'node:fs';
 
@@ -28,5 +29,9 @@ for(const file of files){
 }
 
 // Persist and read back the exact planned match rows before permitting any D1 import.
-const proof=await publishMatchImport({sqlTexts:files.map(file=>fs.readFileSync(file,'utf8')),archive:privateR2Client()});
-console.log('MATCH_DATA_R2_BEFORE_D1='+JSON.stringify(proof));
+const originals=files.map(file=>fs.readFileSync(file,'utf8'));
+const sqlTexts=await Promise.all(files.map((file,i)=>originalMatchSql(file,originals[i])));
+const {proof,sqlTexts:prepared}=await prepareMatchReferenceImport({sqlTexts,archive:privateR2Client()});
+if(files.some((file,i)=>fs.readFileSync(file,'utf8')!==originals[i]))throw Error('match_reference_source_changed');
+if(proof.rows)await stageMatchReferenceSql(files,sqlTexts,prepared,{prepareOnly:process.env.MATCH_DATA_R2_PREPARE_ONLY==='1'});
+console.log('MATCH_DATA_R2_BEFORE_D1='+JSON.stringify({...proof,storage:'r2-reference',references:proof.rows,transport:process.env.MATCH_DATA_R2_PREPARE_ONLY==='1'?'manifest':'prepared-files'}));

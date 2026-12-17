@@ -1,3 +1,4 @@
+import {preparedMatchSql} from '../lib/match-reference-files.mjs';
 // D1_WRITE_POLICY: incremental; transports existing guarded SQL without changing its write plan.
 import fs from 'node:fs/promises';
 import path from 'node:path';
@@ -38,7 +39,7 @@ export async function importSeeds({directory='seed-tennis-europe-oop',config='wr
  const plan=[];
  // Validate the complete plan before the reset or any other remote mutation.
  const hash=sql=>createHash('sha256').update(sql).digest('hex');
- for(const name of files){const sql=await fs.readFile(path.join(directory,name),'utf8');plan.push({name,hash:hash(sql),count:validateFile(sql,name)});}
+ for(const name of files){const sql=await fs.readFile(path.join(directory,name),'utf8');const prepared=await preparedMatchSql(path.join(directory,name),sql);plan.push({name,hash:hash(sql),preparedHash:hash(prepared),count:validateFile(prepared,name)});}
  const url=`https://api.cloudflare.com/client/v4/accounts/${account}/d1/database/${binding.database_id}/query`;
  const totals={files:0,statements:0,rowsRead:0,rowsWritten:0};
  const report={version:1,status:'in_progress',policy:'one request per whole SQL file; no retries; complete parity required separately',plannedFiles:plan.length,confirmed:[],failed:null,totals};
@@ -48,19 +49,20 @@ export async function importSeeds({directory='seed-tennis-europe-oop',config='wr
  await persist();
  try{
 
- for(const {name,hash:expectedHash,count} of plan){
+ for(const {name,hash:expectedHash,preparedHash,count} of plan){
   const sql=await fs.readFile(path.join(directory,name),'utf8');
   if(hash(sql)!==expectedHash)throw Error('TE_QUERY_FILE_CHANGED: '+name);
   if(gap)await wait(gap);
   // Recheck after yielding; a changed local plan must never be submitted.
   if(hash(await fs.readFile(path.join(directory,name),'utf8'))!==expectedHash)throw Error('TE_QUERY_FILE_CHANGED: '+name);
+  const prepared=await preparedMatchSql(path.join(directory,name),sql);if(hash(prepared)!==preparedHash)throw Error('TE_QUERY_PREPARED_CHANGED: '+name);
   const started=now();
   report.failed={file:name,sha256:expectedHash,statements:count,bytes:Buffer.byteLength(sql),outcome:'unconfirmed'};
   await persist();
   log('TE_QUERY_IMPORT '+name+' statements='+count);
 
   // No automatic write replay after a timeout or ambiguous response.
-  const response=await request(url,{method:'POST',headers:{Authorization:`Bearer ${token}`,'Content-Type':'application/json'},body:JSON.stringify({sql}),signal:AbortSignal.timeout(35_000)});
+  const response=await request(url,{method:'POST',headers:{Authorization:`Bearer ${token}`,'Content-Type':'application/json'},body:JSON.stringify({sql:prepared}),signal:AbortSignal.timeout(35_000)});
   let body;try{body=await response.json();}catch{throw Error('TE_QUERY_INVALID_RESPONSE: '+name+' HTTP '+response.status);}
   if(!response.ok||body.success!==true||!Array.isArray(body.result)||!body.result.length||body.result.some(r=>r.success!==true)){
    const codes=(body.errors||[]).map(e=>e.code).join(',');

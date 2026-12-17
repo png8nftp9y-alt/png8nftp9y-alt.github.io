@@ -55,7 +55,7 @@ test('CLI hydration remains read-only, supports raw archive mode and adds no D1 
  assert.equal((await client.query('SELECT payload FROM matches'))[0].payload,r.payload);assert.equal(calls,1);
  await assert.rejects(client.query('DELETE FROM matches'),/read_only/);assert.equal(calls,1);
  const raw=createReadOnlyD1Client(execute,{archive,hydrateMatches:false});assert.equal((await raw.query('SELECT payload FROM matches'))[0].payload,payload);assert.equal(calls,2);
- const source=readFileSync(new URL('../scripts/archive-match-data-r2.mjs',import.meta.url),'utf8');assert.match(source,/hydrateMatches:false/);
+ const source=readFileSync(new URL('../scripts/archive-match-data-r2.mjs',import.meta.url),'utf8');assert.match(source,/hydrateMatches:true,archive/);
 });
 test('real app snapshot and personal history are identical with content exclusively in R2; read requests write nothing',async()=>{
  const d=database({identityMapping:true}),archive=memory(),player={id:'person:r2',canonicalId:'person:r2',name:'R2 Player',sourceCircuit:'fitp',membershipCard:'000123',nationality:'ITA'};

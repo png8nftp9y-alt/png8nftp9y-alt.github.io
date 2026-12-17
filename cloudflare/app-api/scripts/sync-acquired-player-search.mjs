@@ -1,3 +1,4 @@
+import {matchCliHydrator} from '../lib/match-data-r2-cli.mjs';
 import {cachedReadCheck,readCheckVersion} from '../lib/d1-read-check-cache.mjs';
 import fs from 'node:fs/promises';
 import {pathToFileURL} from 'node:url';
@@ -8,6 +9,7 @@ import {verifyDocumentText,sqlString} from '../../../src/v3/itf-draw-document-d1
 // D1_WRITE_POLICY: incremental
 // acquiredSearchPlan uses buildIncrementalSyncPlan; checkpoints follow verified writes.
 export async function syncAcquiredSearch(query,{archive}={}){
+ const hydrate=matchCliHydrator(archive);
  let documentsProcessed=0,matchesProcessed=0,playerWritesRequested=0;
  let documentCursor=null;
  const incrementalMatches=(await query("SELECT name FROM sqlite_master WHERE type='table' AND name='search_pending_matches'")).length>0;
@@ -26,7 +28,7 @@ export async function syncAcquiredSearch(query,{archive}={}){
  while(true){
   const matches=await query(incrementalMatches?'SELECT m.id,m.circuit,m.payload,p.revision FROM search_pending_matches p CROSS JOIN matches m ON m.id=p.match_id ORDER BY p.match_id LIMIT 100':'SELECT m.id,m.circuit,m.payload FROM matches m LEFT JOIN search_match_indexed s ON s.match_id=m.id WHERE s.source_payload IS NOT m.payload ORDER BY m.id LIMIT 100');if(!matches.length)break;
   const participants=await query(`SELECT match_id,display_name,source_player_id,nationality,payload FROM match_participants WHERE match_id IN (${matches.map(m=>sqlString(m.id)).join(',')})`),circuits=new Map(matches.map(m=>[m.id,m.circuit]));
-  await add(participants.map(p=>{let raw={};try{raw=JSON.parse(p.payload||'{}')}catch{}return acquiredPlayer(circuits.get(p.match_id),{...raw,name:p.display_name,source_player_id:p.source_player_id,nationality:p.nationality||raw.nationality})}));
+  await add((await hydrate(participants)).map(p=>{let raw={};try{raw=JSON.parse(p.payload||'{}')}catch{}return acquiredPlayer(circuits.get(p.match_id),{...raw,name:p.display_name,source_player_id:p.source_player_id,nationality:p.nationality||raw.nationality})}));
   await batchWrite(matches.map(m=>`INSERT INTO search_match_indexed(match_id,source_payload) VALUES(${sqlString(m.id)},${sqlString(m.payload)}) ON CONFLICT(match_id) DO UPDATE SET source_payload=excluded.source_payload WHERE source_payload IS NOT excluded.source_payload;`));if(incrementalMatches)await batchWrite(matches.map(m=>`DELETE FROM search_pending_matches WHERE match_id=${sqlString(m.id)} AND revision=${Number(m.revision)};`));matchesProcessed+=matches.length;console.log(`CANONICAL_SEARCH_MATCHES_INDEXED=${matchesProcessed}`);
  }
  return{status:'verified_indexed_sources',documentsProcessed,matchesProcessed,playerWritesRequested,generatedAt:new Date().toISOString()};

@@ -47,7 +47,7 @@ export function decodeReceipts(rows){const map=new Map();for(const {key,value}of
 }return map;}
 function chunks(items,count,bytes,encode=JSON.stringify){const out=[];let list=[],size=0;for(const item of items){const n=Buffer.byteLength(encode(item))+1;if(n>bytes)throw Error('TE_DELTA_UNIT_TOO_LARGE');if(list.length&&(list.length>=count||size+n>bytes)){out.push(list);list=[];size=0}list.push(item);size+=n}if(list.length)out.push(list);return out;}
 const matchProbe=`WITH wanted AS (SELECT value AS e FROM json_each(?)) SELECT json_extract(e,'$.key') AS key FROM wanted WHERE NOT EXISTS (
- SELECT 1 FROM matches m WHERE m.id=json_extract(e,'$.row.id') AND m.circuit='tennis-europe' AND m.tournament_id IS json_extract(e,'$.row.tournament') AND m.played_date IS json_extract(e,'$.row.date') AND m.payload IS json_extract(e,'$.row.payload')
+ SELECT 1 FROM matches m WHERE m.id=json_extract(e,'$.row.id') AND m.circuit='tennis-europe' AND m.tournament_id IS json_extract(e,'$.row.tournament') AND m.played_date IS json_extract(e,'$.row.date') AND (m.payload IS json_extract(e,'$.row.payload') OR json_extract(m.payload,'$.__cwMatchR2.payloadSha256')=json_extract(e,'$.row.payloadSha256'))
  AND (CASE WHEN json_extract(e,'$.row.schedule') THEN EXISTS(SELECT 1 FROM schedules WHERE id='oop:'||m.id) ELSE NOT EXISTS(SELECT 1 FROM schedules WHERE id='oop:'||m.id) END)
  AND (NOT json_extract(e,'$.row.result') OR EXISTS(SELECT 1 FROM results WHERE id='result:'||m.id))
  AND (SELECT COUNT(*) FROM match_participants WHERE match_id=m.id)=json_extract(e,'$.row.participants'))`;
@@ -59,7 +59,7 @@ export async function planDelta(units,verified,query,{fullCheck=false}={}){
  const modified=new Set(delta.updates.map(({after})=>after.key)),unverified=new Set(delta.inserts.map(x=>x.key));
  for(const u of units){if(modified.has(u.key)){selected.add(u.key);continue;}if(!unverified.has(u.key)&&!fullCheck)continue;
   if(u.kind==='projection'){selected.add(u.key);continue;}
-  const signature=u.kind==='match'?'match':JSON.stringify([u.table,Object.keys(u.row)]),group=groups.get(signature)||[];group.push({key:u.key,row:u.row});groups.set(signature,group);
+  const signature=u.kind==='match'?'match':JSON.stringify([u.table,Object.keys(u.row)]),group=groups.get(signature)||[];group.push({key:u.key,row:u.kind==='match'?{...u.row,payloadSha256:digest(u.row.payload)}:u.row});groups.set(signature,group);
  }
  for(const [signature,items]of groups){let sql=matchProbe;
   if(signature!=='match'){const [table,columns]=JSON.parse(signature);sql=`WITH wanted AS (SELECT value AS e FROM json_each(?)) SELECT json_extract(e,'$.key') AS key FROM wanted WHERE NOT EXISTS (SELECT 1 FROM ${table} t WHERE t.${pk[table]} IS json_extract(e,'$.row.${pk[table]}') AND ${columns.map(c=>`t.${c} IS json_extract(e,'$.row.${c}')`).join(' AND ')})`;}

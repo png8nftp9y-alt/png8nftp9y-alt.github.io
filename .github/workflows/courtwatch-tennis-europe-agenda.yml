@@ -146,7 +146,7 @@ jobs:
       - name: Import Tennis Europe rows only
         if: steps.delta.outputs.changed == 'true'
         run: |
-          node scripts/guard-d1-import.mjs seed-tennis-europe-oop/delta/*.sql
+          MATCH_DATA_R2_PREPARE_ONLY=1 node scripts/guard-d1-import.mjs seed-tennis-europe-oop/delta/*.sql
           node scripts/prepare-tennis-europe-delta.mjs import
       - name: Verify Tennis Europe D1 parity
         if: steps.delta.outputs.verification_needed == 'true'

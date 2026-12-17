@@ -1,3 +1,7 @@
+import {matchCliHydrator} from '../lib/match-data-r2-cli.mjs';
+import {prepareMatchReferenceImport} from '../lib/match-reference-import.mjs';
+import {privateR2Client} from '../lib/private-r2-client.mjs';
+const matchArchive=privateR2Client(),hydrateMatches=matchCliHydrator(matchArchive);
 // D1_WRITE_POLICY: incremental; exact accepted payload guards and delta-only participant UPSERTs.
 import fs from 'node:fs/promises';
 import {playerCircuitIdentities} from '../lib/player-circuit-profiles.mjs';
@@ -17,9 +21,9 @@ const missingSql=`WITH ids AS (SELECT value AS native_id FROM json_each(?))
  AND NOT EXISTS(SELECT 1 FROM match_participants p WHERE p.match_id=m.id AND p.source_player_id=CAST(COALESCE(json_extract(player.value,'$.id'),json_extract(player.value,'$.playerId')) AS TEXT)))
  ORDER BY m.id LIMIT 100`;
 const scope=JSON.stringify(nativeIds);let after='',matchesRepaired=0,rowsChanged=0;
-for(;;){const rows=(await query(missingSql,[scope,after]))[0].results||[];if(!rows.length)break;
+for(;;){const rows=await hydrateMatches((await query(missingSql,[scope,after]))[0].results||[]);if(!rows.length)break;
  const statements=rows.flatMap(row=>itfParticipantSQL({...JSON.parse(row.payload),id:row.id},{expectedPayload:row.payload}));
- for(let i=0;i<statements.length;i+=20){const result=await query(statements.slice(i,i+20).join('\n'));rowsChanged+=result.reduce((n,r)=>n+Number(r.meta?.changes||0),0);}
+ for(let i=0;i<statements.length;i+=20){const prepared=await prepareMatchReferenceImport({sqlTexts:[statements.slice(i,i+20).join('\n')],archive:matchArchive});const result=await query(prepared.sqlTexts[0]);rowsChanged+=result.reduce((n,r)=>n+Number(r.meta?.changes||0),0);}
  matchesRepaired+=rows.length;const next=rows.at(-1).id;if(next<=after)throw Error('repair_cursor_failed');after=next;
 }
 const remaining=(await query(missingSql,[scope,'']))[0].results||[];

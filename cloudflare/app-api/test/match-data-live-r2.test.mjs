@@ -1,3 +1,6 @@
+import {prepareMatchReferenceImport} from '../lib/match-reference-import.mjs';
+import {createMatchPayloadHydrator} from '../lib/match-data-r2-hydration.mjs';
+import {database} from './search-sqlite-fixture.mjs';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {execFileSync} from 'node:child_process';
@@ -51,7 +54,7 @@ test('reconciliation reuses live packs without new pack PUTs or D1 writes',async
 });
 test('production imports enforce R2 preflight under the shared writer lease',async()=>{
  const root=new URL('../../../',import.meta.url),read=p=>fs.readFile(new URL(p,root),'utf8');
- const guard=await read('cloudflare/app-api/scripts/guard-d1-import.mjs');assert.match(guard,/await publishMatchImport/);
+ const guard=await read('cloudflare/app-api/scripts/guard-d1-import.mjs');assert.match(guard,/await prepareMatchReferenceImport/);
  for(const [name,needle,write]of [['courtwatch-cloudflare-app-api.yml','guard-d1-import.mjs seed-universal/*.sql','--file "$sql_file"'],['courtwatch-tennis-europe-agenda.yml','guard-d1-import.mjs seed-tennis-europe-oop/delta/*.sql','prepare-tennis-europe-delta.mjs import'],['courtwatch-itf-draw-d1-sync.yml','guard-d1-import.mjs "${sql_files[@]}"','--file "$sql_file"']]){
   const text=await read('.github/workflows/'+name);assert.match(text,/group: courtwatch-d1-writes/);assert.ok(text.indexOf(needle)>=0&&text.indexOf(needle)<text.indexOf(write));assert.match(text,/R2_BUCKET:/);assert.match(text,/R2_SECRET_ACCESS_KEY:|AWS_SECRET_ACCESS_KEY:/);
  }
@@ -65,4 +68,5 @@ test('actual Tennis Europe generator: all four table payloads are archived befor
  const dir=path.join(cwd,'seed-tennis-europe-oop'),sqlTexts=[];for(const name of (await fs.readdir(dir)).filter(n=>n.endsWith('.sql')))sqlTexts.push(await fs.readFile(path.join(dir,name),'utf8'));
  const rows=sqlTexts.flatMap(rowsFromMatchImport);assert.deepEqual(Object.fromEntries(Object.keys(MATCH_TABLES).map(table=>[table,rows.filter(r=>r.table===table).length])),{matches:1,results:1,schedules:1,match_participants:2});
  const archive=memory(),proof=await publishMatchImport({sqlTexts,archive});assert.equal(proof.rows,5);for(const table of Object.keys(MATCH_TABLES))assert.ok((await liveMatchHashes({archive,table})).size);
+ const prepared=await prepareMatchReferenceImport({sqlTexts,archive}),d=database({readChecks:true});try{for(const sql of prepared.sqlTexts)await d.query(sql);const m=d.execute('SELECT * FROM matches')[0];assert(JSON.parse(m.payload).__cwMatchR2);assert.equal((await createMatchPayloadHydrator(archive)([m]))[0].payload,rows.find(r=>r.table==='matches').row.payload);const before=d.execute('SELECT * FROM match_participants ORDER BY participant_key');for(const sql of prepared.sqlTexts)await d.query(sql);assert.deepEqual(d.execute('SELECT * FROM match_participants ORDER BY participant_key'),before);}finally{d.close();}
 });

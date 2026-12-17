@@ -10,8 +10,9 @@ try{
  const account=process.env.CLOUDFLARE_ACCOUNT_ID,token=process.env.CLOUDFLARE_API_TOKEN;
  if(!account||!token)throw Error('match_archive_credentials_missing');
  const mode=process.env.MATCH_ARCHIVE_MODE||'copy';if(!['copy','reconcile'].includes(mode))throw Error('match_archive_mode');report.mode=mode;
- const query=createReadOnlyD1Client(runtimeArchiveD1Query({account,token,id:MATCH_ARCHIVE_DATABASE,metrics}),{hydrateProfiles:false,hydrateMatches:false}).query;
- Object.assign(report,await runMatchDataArchive({query,archive:privateR2Client(),storage:'packed',...(mode==='reconcile'?{pageSize:500,readConcurrency:32}:{}),reset:process.env.MATCH_ARCHIVE_RESET==='true',onProgress:async p=>{Object.assign(report,p);await save();}}));
+ const archive=privateR2Client();
+ const query=createReadOnlyD1Client(runtimeArchiveD1Query({account,token,id:MATCH_ARCHIVE_DATABASE,metrics}),{hydrateProfiles:false,hydrateMatches:true,archive}).query;
+ Object.assign(report,await runMatchDataArchive({query,archive,storage:'packed',...(mode==='reconcile'?{pageSize:500,readConcurrency:32}:{}),reset:process.env.MATCH_ARCHIVE_RESET==='true',onProgress:async p=>{Object.assign(report,p);await save();}}));
  if(report.status!=='verified_copy_pass')process.exitCode=2;
 }catch(error){report.status='failed';report.error=error.message;process.exitCode=1;}
 finally{report.finishedAt=new Date().toISOString();await save();}
