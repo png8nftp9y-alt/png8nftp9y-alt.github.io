@@ -15,7 +15,7 @@ test('transport error retries and recovers',async()=>{
 });
 test('exhaustion throws with bounded attempts and safe response diagnostics',async()=>{
  let calls=0;const waits=[];
- await assert.rejects(requestCalendarPage('page',{request:async()=>{calls++;return {ok:true,status:200,json:null,responseKind:'incapsula_challenge',contentType:'text/html'};},sleep:async ms=>waits.push(ms)}),e=>{assert.equal(e.message,'invalid_calendar_api_response_200');assert.equal(e.calendarDiagnostic.attempt,4);assert.equal(e.calendarDiagnostic.responseKind,'incapsula_challenge');return true;});
+ await assert.rejects(requestCalendarPage('page',{request:async()=>{calls++;return {ok:true,status:200,json:null,responseKind:'html',contentType:'text/html'};},sleep:async ms=>waits.push(ms)}),e=>{assert.equal(e.message,'invalid_calendar_api_response_200');assert.equal(e.calendarDiagnostic.attempt,4);assert.equal(e.calendarDiagnostic.responseKind,'html');return true;});
  assert.equal(calls,4);assert.deepEqual(waits,[5000,15000,30000]);
 });
 test('later page failure does not repeat completed pages or duplicate their records',async()=>{
@@ -31,11 +31,11 @@ test('valid empty calendar page completes without retry',async()=>{
 });
 
 // Exercise the actual shard pagination with a controlled source, without network calls.
-async function runShard(request){
+export async function runShard(request,shard='europe'){
  const fs=await import('node:fs/promises'),vm=await import('node:vm');
  const source=(await fs.readFile(new URL('./discover-itf-tournaments-shard.mjs',import.meta.url),'utf8')).replace(/^import .*;\n/gm,'');
  let output,exitCode=0;const warnings=[];
- const ctx={URL,process:{env:{ITF_REGION_SHARD:'europe'},exit:code=>{exitCode=code;}},console:{log:()=>{},warn:line=>warnings.push(JSON.parse(line))},NOW:'2026-12-06T08:00:00Z',TODAY:'2026-12-06',FROM:'2026-04-10',HISTORY_FROM:'2025-12-18',PAST_DAYS:240,HORIZON_DAYS:730,API:'https://example.test/tennis/api/TournamentApi',REGIONS:{europe:['ITA']},regionFor:()=> 'europe',request,writeJson:async(path,value)=>{output=value;},addDays:(d,n)=>new Date(d.getTime()+n*864e5),iso:d=>d.toISOString().slice(0,10),abs:x=>x,
+ const ctx={URL,process:{env:{ITF_REGION_SHARD:shard},exit:code=>{exitCode=code;}},console:{log:()=>{},warn:line=>warnings.push(JSON.parse(line))},NOW:'2026-12-06T08:00:00Z',TODAY:'2026-12-06',FROM:'2026-04-10',HISTORY_FROM:'2025-12-18',PAST_DAYS:240,HORIZON_DAYS:730,API:'https://example.test/tennis/api/TournamentApi',REGIONS:{europe:['ITA']},regionFor:()=> 'europe',request,writeJson:async(path,value)=>{output=value;},addDays:(d,n)=>new Date(d.getTime()+n*864e5),iso:d=>d.toISOString().slice(0,10),abs:x=>x,
  requestCalendarPage:(url,options)=>requestCalendarPage(url,{...options,sleep:async()=>{}})};
  await vm.runInNewContext('(async()=>{'+source+'})()',ctx);
  return {output,exitCode,warnings};
@@ -49,4 +49,8 @@ test('real shard recovers a later failed page without re-fetching the first page
 test('real shard keeps successful pages but remains partial after retry exhaustion',async()=>{
  const calls=[];const result=await runShard(async url=>{const skip=Number(url.searchParams.get('skip'));calls.push(skip);return skip?{ok:true,status:200,json:null}:{ok:true,status:200,json:{items:[tournament(1)],totalItems:2}};});
  assert.deepEqual(calls,[0,1,1,1,1]);assert.equal(result.exitCode,2);assert.equal(result.output.tournamentsFound,1);assert.equal(result.output.errors[0].skip,1);assert.equal(result.output.errors[0].diagnostic.attempt,4);assert.equal(result.output.status,'itf_tournament_region_shard_partial');
+});
+
+test('an explicit Incapsula challenge stops after one request without retry or wait',async()=>{
+ let calls=0;await assert.rejects(requestCalendarPage('page',{request:async()=>{calls++;return {ok:true,status:200,incapsula:true,responseKind:'incapsula_challenge'};},sleep:()=>assert.fail('challenge must not retry')}),e=>e.calendarDiagnostic.attempt===1&&e.calendarDiagnostic.responseKind==='incapsula_challenge');assert.equal(calls,1);
 });
