@@ -50,9 +50,12 @@ test('three costly history queries preserve exact rows and seek player indexes o
  // Include alias/native overlap and a local alias not present in the native ID.
  const aliasIds=JSON.stringify(['m00000','m00002']);
  history.values[2]=aliasIds;
+ // Compare the same complete projection: participant hydration is part of both reads.
+ const participantProjection=history.sql.slice(history.sql.indexOf('(SELECT json_group_array'),history.sql.indexOf(' AS history_participants')+' AS history_participants'.length);
+ assert.ok(participantProjection.startsWith('(SELECT json_group_array'));
  const cases=[
   {before:{...aliases,sql:aliases.sql.replace('CROSS JOIN matches','JOIN matches').replace('+p.match_id','p.match_id')},after:aliases},
-  {before:{sql:`SELECT DISTINCT m.id AS match_id,m.tournament_id,m.played_date,m.payload AS match_payload,t.payload AS tournament_payload,t.source_tournament_id FROM match_participants self JOIN matches m ON m.id=self.match_id LEFT JOIN tournaments t ON t.id=m.tournament_id WHERE (self.source_player_id=? OR self.match_id IN (SELECT value FROM json_each(?))) AND m.circuit=? AND m.id>? ORDER BY m.id LIMIT 250`,values:[native,aliasIds,'tennis-europe','']},after:history},
+  {before:{sql:`SELECT DISTINCT m.id AS match_id,m.tournament_id,m.played_date,m.payload AS match_payload,t.payload AS tournament_payload,t.source_tournament_id,${participantProjection} FROM match_participants self JOIN matches m ON m.id=self.match_id LEFT JOIN tournaments t ON t.id=m.tournament_id WHERE (self.source_player_id=? OR self.match_id IN (SELECT value FROM json_each(?))) AND m.circuit=? AND m.id>? ORDER BY m.id LIMIT 250`,values:[native,aliasIds,'tennis-europe','']},after:history},
   {before:{...tournaments,sql:tournaments.sql.replaceAll('CROSS JOIN','JOIN')},after:tournaments}
  ];
  const schema=['0001_universal_schema.sql','0006_tennis_europe_oop.sql','0017_tennis_europe_ranking_history.sql','0021_tennis_europe_identity_indexes.sql','0031_player_history_lookup_index.sql','0038_itf_match_projection_lookup.sql'].map(n=>readFileSync(new URL('../migrations/'+n,import.meta.url),'utf8')).join('\n');
@@ -60,7 +63,7 @@ test('three costly history queries preserve exact rows and seek player indexes o
  assert.equal(r.status,0,r.stderr);
  const results=JSON.parse(r.stdout);
  for(const [index,[before,after]] of results.entries()){
-  const sorted=rows=>rows.map(({history_participants,...row})=>JSON.stringify(row)).sort();
+  const sorted=rows=>rows.map(row=>JSON.stringify(row)).sort();
   if(index===1)assert.ok(after.rows.every(row=>JSON.parse(row.history_participants).length===2),'source query preserves both participants');
   assert.deepEqual(sorted(after.rows),sorted(before.rows),`query ${index+1} parity`);
   assert.ok(after.plan.some(p=>/SEARCH (?:p|match_participants) USING (?:COVERING )?INDEX match_participants_(?:source_match|name_match_key|name)/.test(p)),after.plan.join('\n'));

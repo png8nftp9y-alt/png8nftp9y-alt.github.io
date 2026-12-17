@@ -11,7 +11,7 @@ async function save(){await fs.writeFile('opponent-profiles-r2-compact.json',JSO
 try{
  const account=process.env.CLOUDFLARE_ACCOUNT_ID,token=process.env.CLOUDFLARE_API_TOKEN,action=process.env.PROFILE_REFERENCE_ACTION;
  if(!account||!token||!['compact','activate'].includes(action))throw Error('opponent_compact_explicit_action_required');
- const execute=runtimeArchiveD1Query({account,token,id:OPPONENT_ARCHIVE_DATABASE,metrics}),read=createReadOnlyD1Client(execute,{hydrateProfiles:false}).query;
+ const execute=runtimeArchiveD1Query({account,token,id:OPPONENT_ARCHIVE_DATABASE,metrics}),read=createReadOnlyD1Client(execute,{hydrateProfiles:false,hydrateMatches:false}).query;
  if(action==='activate')Object.assign(report,await activateProfileReferences({query:execute}));
  else{
   const archive=privateR2Client(),object=await archive.get(checkpointKey),prior=object?await object.json():null;

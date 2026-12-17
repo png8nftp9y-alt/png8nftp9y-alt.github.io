@@ -5,6 +5,7 @@ import {loadObservedCoverage,renderObservedCoverage} from '../lib/admin-observed
 import {mergeTennisEuropeProjection} from '../lib/tennis-europe-participant-labels.mjs';
 import {readOpponentProfilePayload} from '../lib/opponent-profile-r2-reader.mjs';
 import {matchR2ReadResponse} from '../lib/match-data-r2-reader.mjs';
+import {matchPayloadReadDb} from '../lib/match-data-r2-hydration.mjs';
 import {itfAcceptanceListResponse,loadItfAcceptanceAvailability,decorateItfAcceptanceAvailability,withItfAcceptanceAvailability} from '../lib/itf-acceptance-list.mjs';
 import {officialItfDrawUrl} from '../lib/itf-official-draw-url.mjs';
 import {loadTournamentDrawCatalogue} from '../lib/tournament-draw-catalogue.mjs';
@@ -533,6 +534,7 @@ export default{
       const assetPath=new URL(request.url).pathname;
       if((['GET','HEAD'].includes(request.method)&&['/places/overture-it.json','/places/NOTICE.txt'].includes(assetPath))||['/v3.js','/v3.css'].includes(assetPath)||(['GET','HEAD'].includes(request.method)&&/^\/flags\/(?:[a-z]{2}|mx-flat)\.svg$/.test(assetPath)))return env.ASSETS.fetch(request);
       if(request.method==='OPTIONS')return new Response(null,{status:204,headers:cors});
+      env={...env,DB:matchPayloadReadDb(env.DB,env.ARCHIVE)};
       const url=new URL(request.url),path=url.pathname.replace(/\/$/,'');
       if(path==='/app'||path.startsWith('/app-api/')||path.startsWith('/app/api/')){
         const api=path.replace(/^\/app(?:-api|\/api)/,''),enabled=(request.method==='GET'&&(api==='/player-search'||api==='/app-snapshot'||api==='/opponent-profile'))||(request.method==='POST'&&api==='/courtwatch-player');

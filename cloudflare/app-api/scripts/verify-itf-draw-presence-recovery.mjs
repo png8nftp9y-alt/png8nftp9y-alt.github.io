@@ -8,7 +8,7 @@ const doc=JSON.parse(gunzipSync(await fs.readFile('../../history/itf-confirmed-d
 const expected=mergeItfDrawPresences([],doc.entries||[]),ids=[...new Set(expected.map(e=>e.id))],profiles=[],metrics={queries:0,rowsRead:0,rowsWritten:0};
 let desired=[];
 try{const prepared=JSON.parse(await fs.readFile('tmp/opponent-entry-desired.json','utf8'));if(!Array.isArray(prepared.rows))throw Error('invalid_prepared_audit_rows');desired=prepared.rows.filter(r=>r.circuit==='itf');}catch(error){if(error.code!=='ENOENT')throw error;}
-const {query}=await openReadOnlyD1({hydrateProfiles:false,onMetrics:results=>{for(const r of results){metrics.queries++;metrics.rowsRead+=Number(r.meta?.rows_read)||0;metrics.rowsWritten+=Number(r.meta?.rows_written)||0;}}});
+const {query}=await openReadOnlyD1({hydrateProfiles:false,hydrateMatches:false,onMetrics:results=>{for(const r of results){metrics.queries++;metrics.rowsRead+=Number(r.meta?.rows_read)||0;metrics.rowsWritten+=Number(r.meta?.rows_written)||0;}}});
 const quote=s=>"'"+String(s).replaceAll("'","''")+"'";
 for(let offset=0;offset<ids.length;offset+=500){
  const keys=ids.slice(offset,offset+500).map(quote).join(',');
