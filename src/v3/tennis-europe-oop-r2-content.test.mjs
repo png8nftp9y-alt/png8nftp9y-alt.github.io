@@ -5,7 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import {createHash} from 'node:crypto';
 import {spawnSync} from 'node:child_process';
-import {contentHash,refreshCheckedAt} from './tennis-europe-oop-r2-content.mjs';
+import {contentHash,refreshCheckedAt,verifyLiveSnapshot} from './tennis-europe-oop-r2-content.mjs';
 const base={status:'green',generatedAt:'2026-10-15T01:00:00Z',evaluatedOn:'2026-10-15',counts:{matches:1},matches:[{id:'m',status:'scheduled',time:'10:00',court:'1',players:[{id:'p',name:'Player',seed:1}],score:'',winnerPlayerIds:[]}],tournaments:[],players:[]};
 test('only acquisition time and object key order leave content unchanged',()=>{
   assert.equal(contentHash(base),contentHash({...base,generatedAt:'2026-10-15T01:15:00Z'}));
@@ -82,7 +82,19 @@ else:raise Exception(a)
     fresh.counts={matches:1,failures:0,winnerUnresolved:0};fresh.generatedAt='2026-10-15T01:30:00Z';fs.writeFileSync(live,JSON.stringify(fresh));run('publish');
     fresh.generatedAt='2026-10-15T01:45:00Z';fs.writeFileSync(live,JSON.stringify(fresh));run('publish');
     const d1=spawnSync('bash',['scripts/restore-tennis-europe-oop.sh'],{cwd:path.join(root,'cloudflare/app-api'),env:{...env,TE_OOP_MIN_TOURNAMENTS:'1',TE_OOP_MIN_MATCHES:'1'},encoding:'utf8'});assert.equal(d1.status,0,d1.stderr);assert.deepEqual(JSON.parse(fs.readFileSync(live)),fresh);
+    const empty={status:'green',generatedAt:'2026-12-17T01:51:04.900Z',evaluatedOn:'2026-12-17',counts:{queued:0,processed:0,matches:0,failures:0,winnerUnresolved:0},tournaments:[],matches:[],players:[],failures:[]};
+    fs.writeFileSync(live,JSON.stringify(empty));run('publish');
+    const emptyRestore=spawnSync('bash',['scripts/restore-tennis-europe-oop.sh'],{cwd:path.join(root,'cloudflare/app-api'),env:{...env,TE_OOP_MIN_TOURNAMENTS:'1',TE_OOP_MIN_MATCHES:'1'},encoding:'utf8'});
+    assert.equal(emptyRestore.status,0,emptyRestore.stderr);assert.match(emptyRestore.stdout,/empty_live/);assert.deepEqual(JSON.parse(fs.readFileSync(live)),empty);
     // Raw bytes are verified before applying the last-check overlay.
     fs.appendFileSync(path.join(root,'bucket/objects/tennis-europe/oop-live/generations',readPointer().generation,'tennis_europe_oop_live.json'),' ');const bad=spawnSync('bash',['src/v3/tennis-europe-oop-r2.sh','restore'],{cwd:root,env,encoding:'utf8'});assert.notEqual(bad.status,0);
   }finally{fs.rmSync(root,{recursive:true,force:true});}
+});
+
+test('verified empty live inventory is valid; incomplete, malformed or failed acquisition is blocked',()=>{
+ const empty={status:'green',evaluatedOn:'2026-12-17',counts:{queued:0,processed:0,matches:0,failures:0,winnerUnresolved:0},tournaments:[],matches:[],players:[],failures:[]};
+ assert.equal(verifyLiveSnapshot(empty).mode,'empty_live');
+ for(const changed of [{status:'red'},{counts:{...empty.counts,queued:1}},{counts:{...empty.counts,queued:1,processed:1}},{counts:{...empty.counts,failures:1}},{counts:{...empty.counts,winnerUnresolved:1}},{counts:{matches:0,failures:0,winnerUnresolved:0}},{matches:[{id:'unexpected'}]},{tournaments:[{competitionId:'unread'}]},{players:[{id:'stale'}]},{failures:[{error:'source_failure'}]},{evaluatedOn:null}])assert.throws(()=>verifyLiveSnapshot({...empty,...changed}),/validation failed/);
+ const populated={...empty,counts:{...empty.counts,queued:1,processed:1,matches:1},matches:[{id:'m'}],tournaments:[{competitionId:'t'}]};assert.equal(verifyLiveSnapshot(populated).mode,'populated_live');
+ assert.throws(()=>verifyLiveSnapshot({...populated,counts:{...populated.counts,matches:2}}),/match_count_mismatch/);
 });

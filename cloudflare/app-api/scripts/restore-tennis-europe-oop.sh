@@ -25,4 +25,4 @@ mkdir -p "$OUT"
 restore_one tennis-europe/oop-history historical "$OUT/tennis_europe_oop_historical.json" archive
 restore_one tennis-europe/oop-live live "$OUT/tennis_europe_oop_live.json" snapshot
 jq -e --argjson minTournaments "$MIN_TOURNAMENTS" --argjson minMatches "$MIN_MATCHES" '.counts.tournaments >= $minTournaments and .counts.matches >= $minMatches and .counts.winnerUnresolved==0 and .counts.conflicts==0' "$OUT/tennis_europe_oop_historical.json" >/dev/null
-jq -e '.counts.matches>0 and .counts.failures==0 and .counts.winnerUnresolved==0' "$OUT/tennis_europe_oop_live.json" >/dev/null
+node ../../src/v3/tennis-europe-oop-r2-content.mjs verify-live "$OUT/tennis_europe_oop_live.json"
