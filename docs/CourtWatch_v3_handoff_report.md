@@ -12769,3 +12769,5 @@ R2 snapshots are retained; a new successful live run must refresh acquisitions.
 Standalone installer validation on a clean current checkout: 186 focused tests passed, syntax and whitespace checks passed, repeated apply is idempotent. Shared package test registration preserves the entire existing check including concurrent R2 work.
 
 ITF discovery 2026-12-17T08:40:17.489Z: 10 newly discovered future tournaments; Meta ordinary only for new IDs; incomplete queue preserved.
+
+ITF Meta ordinary 2026-12-17T08:41:03.610Z: attempted 8, acquired 8, ordinary 2, extraordinary 1. Partial metadata preserved; official D1 sync follows.
