@@ -1,3 +1,4 @@
+import {annotateCourtAnchors} from './agenda-time.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -33,7 +34,7 @@ import {tennisEuropeOopDates} from './tennis-europe-source-discovery.mjs';
 import {officialRetirement} from './tennis-europe-retirement.mjs';
 test('production live parser preserves both actual card bodies as scheduled pending slots accepted by audit',()=>{
  const source=readFileSync(new URL('./run-tennis-europe-oop-live.mjs',import.meta.url),'utf8');
- const context=vm.createContext({URL,process:{env:{}},tennisEuropeParticipant,tennisEuropeOopDates,officialRetirement});
+ const context=vm.createContext({annotateCourtAnchors,URL,process:{env:{}},tennisEuropeParticipant,tennisEuropeOopDates,officialRetirement});
  vm.runInContext(source.slice(source.indexOf("const BASE="),source.indexOf('const manualMatches='))+';globalThis.parse=parsePage;',context);
  for(const f of fixtures){
   // Synthetic surrounding schedule exercises the production parser; body is exact failed-run evidence.

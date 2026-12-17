@@ -12739,3 +12739,31 @@ Validazione locale: 23 test Node superati su acquisizione regionale originale, r
 ITF discovery 2026-12-17T02:22:11.964Z: 4 newly discovered future tournaments; Meta ordinary only for new IDs; incomplete queue preserved.
 
 ITF Meta ordinary 2026-12-17T02:23:26.936Z: attempted 4, acquired 4, ordinary 0, extraordinary 1. Partial metadata preserved; official D1 sync follows.
+
+## 2026-12-17 — Restore Europe OOP preflight after shared clock helper
+
+Marker: COURTWATCH_EUROPE_OOP_VM_ANCHOR_PREFLIGHT_20261217_V1
+
+Cause verified in run 49958446840/job 153987506583 (also run 49957405033):
+four parser regression tests fail with ReferenceError: annotateCourtAnchors is
+not defined. The Italian-clock patch replaced the copied schedule helper with
+an imported shared function; two tests evaluate extracted parser source in a VM
+and do not automatically carry module imports into that VM. Acquisition never
+starts; R2 restore succeeds and publish is skipped. Upload-artifact's missing
+files error is a consequence, not another source/storage failure.
+
+Fix: import the actual shared helper into historical-winners and pending-OOP
+VM contexts; keep every winner/score/completeness assertion and additionally
+assert the real clock anchor on all three production parser variants. Register
+both parser suites in the shared app check so this regression is caught during
+app preflight as well as the Europe workflow. No mocked identity helper, no
+removed tests, no production parser/clock/R2/cadence changes.
+
+Validation: reproduced all four ReferenceErrors before the fix; exact failing
+workflow verification command passes all 124 tests afterward. Additional live
+labels/archive/reconciliation/R2 policy and ITF/Italian-clock checks pass.
+User receives a standalone installer with isolated clone, guarded apply,
+structural package edits and normal-push concurrent-main retries. No assistant
+GitHub push, dispatch, retry, cancellation or workflow polling. Existing saved
+R2 snapshots are retained; a new successful live run must refresh acquisitions.
+Standalone installer validation on a clean current checkout: 186 focused tests passed, syntax and whitespace checks passed, repeated apply is idempotent. Shared package test registration preserves the entire existing check including concurrent R2 work.
