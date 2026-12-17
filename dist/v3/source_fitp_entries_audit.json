@@ -1,20 +1,20 @@
 {
   "version": "cw-v3-fitp-entry-cache-v1",
-  "generatedAt": "2026-12-17T15:10:52.794Z",
-  "status": "fitp_entries_complete_from_versioned_participant_cache",
+  "generatedAt": "2026-12-17T15:40:57.009Z",
+  "status": "fitp_entries_complete_from_cache_with_retained_refresh_errors",
   "source": "Validated provincial FITP catalog plus permanent official P.U.C. participant snapshots. Active/future tournaments refresh every run; concluded tournaments remain queryable for future player onboarding.",
   "coverageFrom": "2025-12-18",
   "tournamentsInput": 7291,
   "baseTournamentsInput": 6233,
   "archivedTournamentsInput": 7291,
   "participantSnapshots": 7291,
-  "participantSnapshotsRefreshed": 132,
-  "participantSnapshotsReused": 7159,
+  "participantSnapshotsRefreshed": 131,
+  "participantSnapshotsReused": 7160,
   "refreshQueue": 132,
   "fullScan": false,
   "concurrency": 20,
-  "participantsScanned": 530495,
-  "participantsWithCard": 530495,
+  "participantsScanned": 530493,
+  "participantsWithCard": 530493,
   "entriesFound": 410,
   "playersWithEntries": 23,
   "homonymRejected": 1,
@@ -54,6 +54,20 @@
   "byDiscoveryMethod": {
     "fitp_permanent_tournament_archive_versioned_participant_cache_card_strict": 410
   },
-  "errors": [],
-  "refreshErrors": []
+  "errors": [
+    {
+      "competitionId": "7B230D11-D587-49FC-B50C-DDA77E5F7243",
+      "tournamentName": "ABRUZZO - CAMPIONATI REGIONALI GIOVANILI U10-12-14-16 M/F INDOOR TENNIS 2027",
+      "retainedPreviousCache": true,
+      "error": "fitp_participant_response_invalid"
+    }
+  ],
+  "refreshErrors": [
+    {
+      "competitionId": "7B230D11-D587-49FC-B50C-DDA77E5F7243",
+      "tournamentName": "ABRUZZO - CAMPIONATI REGIONALI GIOVANILI U10-12-14-16 M/F INDOOR TENNIS 2027",
+      "retainedPreviousCache": true,
+      "error": "fitp_participant_response_invalid"
+    }
+  ]
 }
