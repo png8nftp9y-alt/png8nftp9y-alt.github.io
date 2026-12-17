@@ -12771,3 +12771,5 @@ Standalone installer validation on a clean current checkout: 186 focused tests p
 ITF discovery 2026-12-17T08:40:17.489Z: 10 newly discovered future tournaments; Meta ordinary only for new IDs; incomplete queue preserved.
 
 ITF Meta ordinary 2026-12-17T08:41:03.610Z: attempted 8, acquired 8, ordinary 2, extraordinary 1. Partial metadata preserved; official D1 sync follows.
+
+ITF Meta ordinary 2026-12-17T08:42:22.388Z: attempted 2, acquired 2, ordinary 0, extraordinary 1. Partial metadata preserved; official D1 sync follows.
