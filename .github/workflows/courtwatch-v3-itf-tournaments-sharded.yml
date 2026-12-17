@@ -26,36 +26,15 @@ jobs:
             return data.created_at;
       - uses: actions/setup-node@v4
         with: {node-version: '22'}
-      - run: node --test src/v3/itf-calendar-window.test.mjs tools/tests/select-itf-map-artifacts.test.mjs src/v3/itf-calendar-retry.test.mjs src/v3/itf-global-calendar-partitions.test.mjs src/v3/itf-calendar-tail-queue.test.mjs tools/tests/itf-map-publish-budget.test.mjs
+      - run: node --test src/v3/itf-calendar-window.test.mjs tools/tests/select-itf-map-artifacts.test.mjs src/v3/itf-calendar-retry.test.mjs src/v3/itf-map-region-retry.test.mjs tools/tests/itf-map-publish-budget.test.mjs
       - id: source
         run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
-  calendar:
+  shard:
     needs: [engine-source]
     env:
       ITF_CALENDAR_RUN_CREATED_AT: ${{ needs.engine-source.outputs.run_created_at }}
     runs-on: ubuntu-latest
     timeout-minutes: 55
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: "${{ needs.engine-source.outputs.sha }}"
-          fetch-depth: 1
-      - uses: actions/setup-node@v4
-        with: {node-version: '22'}
-      - name: Acquire the official global calendar once
-        run: ITF_REGION_SHARD=global node src/v3/discover-itf-tournaments-shard.mjs
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: itf-calendar-global
-          path: dist/v3/shards/itf/tournaments-global.json
-          overwrite: true
-  shard:
-    needs: [engine-source, calendar]
-    env:
-      ITF_CALENDAR_RUN_CREATED_AT: ${{ needs.engine-source.outputs.run_created_at }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
     strategy:
       fail-fast: false
       matrix: {region: [europe, americas, asia_pacific, africa_middle_east, other]}
@@ -63,20 +42,79 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: "${{ needs.engine-source.outputs.sha }}"
-          fetch-depth: 1
       - uses: actions/setup-node@v4
         with: {node-version: '22'}
-      - uses: actions/download-artifact@v4
-        with:
-          name: itf-calendar-global
-          path: dist/v3/calendar-global
-      - name: Partition verified calendar locally without ITF requests
-        run: ITF_REGION_SHARD=${{ matrix.region }} node src/v3/partition-itf-global-calendar.mjs
+      - name: First regional acquisition attempt
+        continue-on-error: true
+        run: |
+          rm -f dist/v3/shards/itf/tournaments-${{ matrix.region }}.json
+          ITF_REGION_SHARD=${{ matrix.region }} node src/v3/discover-itf-tournaments-shard.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with: {name: 'itf-tournaments-${{ matrix.region }}', path: 'dist/v3/shards/itf/tournaments-${{ matrix.region }}.json', overwrite: true}
-  publish:
+  retry-shards:
     needs: [engine-source, shard]
+    if: ${{ !cancelled() && needs.engine-source.result == 'success' }}
+    env:
+      ITF_CALENDAR_RUN_CREATED_AT: ${{ needs.engine-source.outputs.run_created_at }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: "${{ needs.engine-source.outputs.sha }}"
+          fetch-depth: 1
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - name: Restore first-pass regional evidence
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with:
+          pattern: itf-tournaments-*
+          path: ${{ runner.temp }}/itf-map-regions
+          merge-multiple: true
+      - name: Recover only failed regions and verify all five
+        env:
+          ITF_MAP_RETRY_INPUT_DIR: ${{ runner.temp }}/itf-map-regions
+        run: node src/v3/retry-itf-map-regions.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: itf-tournaments-europe
+          path: dist/v3/shards/itf/tournaments-europe.json
+          overwrite: true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: itf-tournaments-americas
+          path: dist/v3/shards/itf/tournaments-americas.json
+          overwrite: true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: itf-tournaments-asia_pacific
+          path: dist/v3/shards/itf/tournaments-asia_pacific.json
+          overwrite: true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: itf-tournaments-africa_middle_east
+          path: dist/v3/shards/itf/tournaments-africa_middle_east.json
+          overwrite: true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: itf-tournaments-other
+          path: dist/v3/shards/itf/tournaments-other.json
+          overwrite: true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: itf-region-retry-summary
+          path: dist/v3/shards/itf/retry-summary.json
+          if-no-files-found: warn
+  publish:
+    needs: [engine-source, retry-shards]
     env:
       ITF_CALENDAR_RUN_CREATED_AT: ${{ needs.engine-source.outputs.run_created_at }}
     concurrency: {group: courtwatch-itf-meta-state, cancel-in-progress: false, queue: max}

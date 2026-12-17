@@ -27,12 +27,6 @@ test('real merge accepts the original complete window after midnight and retains
   const env={TEST_CLOCK:'2026-11-27T02:57:33Z',ITF_CALENDAR_RUN_CREATED_AT:'2026-11-26T21:53:09Z'};
   const execute=()=>run(`await import(${JSON.stringify(new URL('file://'+merger).href)});`,env,dir);
   let result=execute();assert.equal(result.status,0,result.stderr+result.stdout);let map=JSON.parse(await readFile(join(dir,'dist/v3/source_itf_tournaments.json'),'utf8'));assert.equal(map.tournaments.length,100);assert.equal(map.coverageUntil,'2028-11-25');
-  // A retry must not combine partitions made from different global responses.
-  for(const region of regions){const p=join(dir,`dist/v3/shards/itf/tournaments-${region}.json`),d=JSON.parse(await readFile(p,'utf8'));d.sourceCalendarSha256='a'.repeat(64);await writeFile(p,JSON.stringify(d));}
-  result=execute();assert.equal(result.status,0,result.stderr+result.stdout);
-  const mixedPath=join(dir,'dist/v3/shards/itf/tournaments-americas.json'),mixed=JSON.parse(await readFile(mixedPath,'utf8'));mixed.sourceCalendarSha256='b'.repeat(64);await writeFile(mixedPath,JSON.stringify(mixed));
-  result=execute();assert.equal(result.status,2);assert.match(result.stdout,/mixed_global_calendar_snapshots/);
-  mixed.sourceCalendarSha256='a'.repeat(64);await writeFile(mixedPath,JSON.stringify(mixed));
   const path=join(dir,'dist/v3/shards/itf/tournaments-other.json'),data=JSON.parse(await readFile(path,'utf8'));data.coverageFrom='2026-04-01';data.coverageUntil='2028-11-26';await writeFile(path,JSON.stringify(data));result=execute();assert.equal(result.status,2);assert.match(result.stdout,/inconsistent_rolling_coverage/);
   await rm(path);result=execute();assert.equal(result.status,2);assert.match(result.stdout,/missing_shard/);
  }finally{await rm(dir,{recursive:true,force:true});}
