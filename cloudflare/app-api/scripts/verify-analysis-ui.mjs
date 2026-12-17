@@ -51,7 +51,9 @@ for(const scenario of [
  assert.ok(nationality>=0&&ranking>nationality,'tournament ranking order: '+JSON.stringify(scenario));
  assert.ok(scenario.source==='tennis-europe'?designation<0:designation>=0,'tournament labels: '+JSON.stringify(scenario));
 }
-assert.ok(hasSource('${esc(person.name)}${showDesignation?participantDesignationHtml(designation||person.designation):""}${nationalityHtml(nationality)}${teRankHtml(ranking)}'), 'participant labels must place designation before nationality and ranking after nationality');
+const labelStart=source.indexOf('function playerLabelHtml('), labelEnd=source.indexOf('function playerTeamHtml(',labelStart);
+const labels=source.slice(labelStart,labelEnd);
+assert.ok(labels.indexOf('participantDesignationHtml')<labels.indexOf('nationalityHtml') && labels.indexOf('nationalityHtml')<labels.indexOf('teRankHtml'), 'participant label order remains designation, nationality, available ranking');
 assert.ok(hasSource('function tournamentSurfaceLabel(') && hasSource('[place,courtConditions].filter(Boolean).join'), 'agenda and player tournament headers must expose court conditions');
 assert.ok(hasSource('m.opponentDesignations||m.opponentEntryTypes||m.opponentSeeds') && hasSource('participantDesignation(m,"player")'), 'all match views must normalize seed, WC and Q aliases');
 assert.ok(hasSource('const projection=await projectionPromise'), 'the UI must wait for the authoritative projection instead of flickering to a partial fallback');

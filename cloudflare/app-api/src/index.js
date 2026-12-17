@@ -1,3 +1,6 @@
+import {annotateAgendaTimeZones} from '../lib/agenda-time-zones.mjs';
+import {enrichItfOopDrawLabels} from '../lib/itf-oop-draw-labels.mjs';
+import {opponentItfOopHistory} from '../lib/opponent-itf-oop.mjs';
 import {renderOopAdmin} from '../lib/admin-itf-oop.mjs';
 import {readItfOop,mergeItfOopMatches} from '../lib/itf-oop.mjs';
 import {playerCircuitIdentities as oopPlayerIdentities} from '../lib/player-circuit-profiles.mjs';
@@ -208,11 +211,14 @@ async function universalOpponentHistory(env,options){
  entries.push(...confirmedPresence);
  const itfHistoryIssues=[];
  const acquiredItf=await measure('opponent_itf_history',()=>opponentItfDocumentHistory(env.DB,{identity:identity||{sourceCircuit:request.sourceCircuit,sourcePlayerId:request.profileId},entries,existing:[...history.tournaments,...other],asOf,excludeMatchId:request.excludeMatchId,onIncomplete:issue=>itfHistoryIssues.push(issue),archive:env.ARCHIVE}));
- const [info,presented]=await Promise.all([summary,measure('opponent_presentation',()=>enrichPersonalTournamentPresentation([...entries,...history.tournaments,...other,...acquiredItf],env.RUNTIME_DOCUMENTS))]);
+ const oopHistory=await measure('opponent_itf_oop',()=>opponentItfOopHistory(env.ARCHIVE,identity||{sourceCircuit:request.sourceCircuit,sourcePlayerId:request.profileId,name:request.name},[...entries,...history.tournaments,...other,...acquiredItf],request.excludeMatchId));
+ const [info,presented]=await Promise.all([summary,measure('opponent_presentation',()=>enrichPersonalTournamentPresentation(oopHistory,env.RUNTIME_DOCUMENTS))]);
  const {person}=info;
  if(!person.nationality&&history.profile?.nationality)person.nationality=history.profile.nationality;
  if(!identity&&!person.sourceCircuit&&history.profile?.profile_id){person.circuits=['tennis-europe'];person.profileSync={tennisEurope:{profileId:history.profile.profile_id}};}
  const tournaments=opponentTournamentWindow(presented,asOf);
+ await enrichItfOopDrawLabels(env.DB,env.ARCHIVE,tournaments.flatMap(t=>t.matches||[]));
+ annotateAgendaTimeZones(tournaments,tournaments.flatMap(t=>t.matches||[]));
  await measure('opponent_match_rankings',()=>enrichItfJuniorRankings(env.DB,[person],[],tournaments,{skipPlayers:Boolean(options.onProfile)}));
  return{...history,...pack(info,history.profile),historyPending:false,itfDocumentHistoryComplete:itfHistoryIssues.length===0,itfHistoryIssues,asOf,tournaments,sources:[...new Set(tournaments.map(t=>t.circuit||'tennis-europe'))]};
 }
@@ -374,6 +380,7 @@ async function protectedApp(request,env,path,url,timing=playerLoadTiming()){
     const oopProfiles=await rankingProfiles;for(const player of players)player.circuitProfiles=oopProfiles.get(player)||player.circuitProfiles||[];
     const oop=await timing.measure('itf_oop',()=>readItfOop(env.ARCHIVE,players,p=>oopPlayerIdentities(p).find(x=>x.circuit==='itf')?.profileId||''));
     matches.splice(0,matches.length,...mergeItfOopMatches(matches,oop.matches));
+    await timing.measure('itf_oop_labels',()=>enrichItfOopDrawLabels(env.DB,env.ARCHIVE,matches));
     const oopTournaments=new Map(tournaments.map(t=>[`${t.playerId}|${t.circuit}|${String(t.competitionId).toUpperCase()}`,t]));
     for(const t of oop.tournaments){const key=`${t.playerId}|itf|${t.competitionId}`;if(!oopTournaments.has(key))oopTournaments.set(key,t);}
     tournaments.splice(0,tournaments.length,...oopTournaments.values());
@@ -390,6 +397,7 @@ async function protectedApp(request,env,path,url,timing=playerLoadTiming()){
       env.DB.prepare("SELECT value FROM app_state WHERE key='tennis_europe_agenda_advancements'").first()
     ]);
     tournaments.splice(0,tournaments.length,...presented);
+    annotateAgendaTimeZones(tournaments,matches);
     const agendaAdvances=agendaAdvancementRows(advancementSource?JSON.parse(advancementSource.value):[],players,matches);
     for(const player of players)player.circuitProfiles=linkedProfiles.get(player)||[];await enrichFitpMetadata(env.DB,players,scopedData[4]);await enrichPlayerBirthMetadata(env.DB,players,scopedData[5]);const selectedIds=new Set(players.map(p=>p.id));const scoped=(rows,field)=>(playerId||group==='others')?rows.filter(row=>selectedIds.has(row[field])):rows;const manualRows=calendarEventTournaments(await calendarEvents(env.DB,user.id,group),selectedIds);const acceptanceIds=await acceptanceAvailability;const snapshot=()=>({group,...(playerId?{playerId}:{}),membershipIds,generatedAt:manifest?.generated_at||new Date().toISOString(),schemaVersion:manifest?.schema_version||'',...(url.searchParams.get('oopDiagnostics')==='1'?{oopDiagnostics:oop.diagnostics}:{}),players:scoped(applyOverrides(players,overrides,'player'),'id'),tournaments:decorateItfAcceptanceAvailability([...scoped(applyOverrides(tournaments,overrides,'tournament'),'playerId'),...manualRows],acceptanceIds),matches:[...matches,...agendaAdvances]});return progressive?progressiveSnapshot(snapshot(),async()=>{if(!await rankPlayers())throw Error('rankings_unavailable');return snapshot()}):privateJson(snapshot())}
   if(apiPath==='/match-analysis-status'&&request.method==='GET'){const rows=await optionalRows(env.DB.prepare('SELECT match_key,updated_at FROM user_match_analyses WHERE user_id=? ORDER BY updated_at DESC').bind(user.id));return privateJson({matches:rows.map(row=>({matchKey:row.match_key,updatedAt:row.updated_at}))})}

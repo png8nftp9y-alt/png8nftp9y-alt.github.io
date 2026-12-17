@@ -14,7 +14,7 @@ const ui=readFileSync(new URL('../../v3.js',import.meta.url),'utf8'),slice=(a,b)
 const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function view(){
  const c=vm.createContext({URL,circuit:m=>m.circuit||'itf',readableText:x=>String(x??''),readablePerson:x=>String(x??''),esc,displayDate:x=>x,nationalityHtml:x=>x?`<flag>${x}</flag>`:'',knownNationality:(_,x)=>x,state:{data:{players:[]}},courtWatchPlayerByName:()=>null,monitoredOpponentPlayer:()=>null,monitoredNationality:()=> 'LUX',agendaCircuitLabel:m=>m.circuit==='itf'?'ITF':'Tennis Europe'});
- vm.runInContext(slice('const itfRankingText =','const playerRankingSummary =')+slice('const normalizedDesignation =','const circuit =')+slice('function itfAgendaClockMinutes(','function pendingOpponentHtml(')+slice('function participantLinkHtml(','function partnerHtml(')+slice('function agendaTournamentCategoryBadge(','function agendaTournamentLocation(')+slice('function tournamentSurfaceLabel(','function fitpTournamentSubscriptionHtml(')+slice('function agendaPlayerTeamHtml(','function agendaTeamNames(')+slice('function opponentHtml(','function plainOpponentHtml('),c);
+ vm.runInContext(slice('const itfRankingText =','const playerRankingSummary =')+slice('const normalizedDesignation =','const circuit =')+slice('// AGENDA_TIME_HELPERS_START','// AGENDA_TIME_HELPERS_END')+slice('function itfAgendaClockMinutes(','function pendingOpponentHtml(')+slice('function participantLinkHtml(','function partnerHtml(')+slice('function agendaTournamentCategoryBadge(','function agendaTournamentLocation(')+slice('function tournamentSurfaceLabel(','function fitpTournamentSubscriptionHtml(')+slice('function agendaPlayerTeamHtml(','function agendaTeamNames(')+slice('function opponentHtml(','function plainOpponentHtml('),c);
  return c;
 }
 test('explicit clocks survive relative labels, punctuation, noon/midnight and NB qualifiers',()=>{
@@ -32,13 +32,13 @@ test('valid official match numbers remain authoritative, independent of visible 
 test('ITF schedule always exposes its number, explicit time wins and estimates use the Europe duration curve',()=>{
  const c=view(),rows=parsed(['09:00','Followed by','After rest','Not before 14:00','Followed by']);
  const schedule=rows.map(m=>c.agendaSchedule({...m,circuit:'itf'}));
- assert.ok(schedule.every(s=>s.hideNumber===false));assert.equal(schedule[1].timeText,'≈ 10:30');assert.equal(schedule[2].timeText,'≈ 12:00');assert.equal(schedule[2].restText,'Dopo riposo');assert.equal(schedule[3].timeText,'N.B. 14:00');assert.equal(schedule[4].timeText,'≈ 15:45');
+ assert.ok(schedule.every(s=>s.hideNumber===false));assert.equal(schedule[1].timeText,'10:30');assert.equal(schedule[2].timeText,'12:15');assert.equal(schedule[2].restText,'Dopo riposo');assert.equal(schedule[3].timeText,'N.B. 14:00');assert.equal(schedule[4].timeText,'15:45');
  const explicit=c.agendaSchedule({circuit:'itf',courtMatchNumber:2,followedBy:true,scheduleLabel:'Followed by 1:15 PM'});assert.equal(explicit.timeText,'13:15');assert.equal(c.agendaEstimatedMinutes({circuit:'itf',time:'13:15',followedBy:true,overallFromTime:'09:00',courtMatchNumber:2}),795);
  assert.equal(c.agendaSchedule({circuit:'itf',afterRest:true,courtMatchNumber:2}).timeText,'—','no invented time without a source anchor');
 });
-test('existing Europe relative schedule display remains unchanged',()=>{
+test('Europe and ITF share the same estimate without an approximation prefix',()=>{
  const c=view();const result=c.agendaSchedule({circuit:'tennis-europe',followedBy:true,relativeMatchNumber:2,relativeFromTime:'09:00'});
- assert.equal(result.numberText,'A seguire');assert.equal(result.hideNumber,true);assert.equal(result.timeText,'');assert.equal(c.agendaEstimatedMinutes({circuit:'tennis-europe',followedBy:true,courtMatchNumber:2,overallFromTime:'09:00'}),630);
+ assert.equal(result.numberText,'A seguire');assert.equal(result.hideNumber,true);assert.equal(result.timeText,'10:30');assert.equal(c.agendaEstimatedMinutes({circuit:'tennis-europe',followedBy:true,courtMatchNumber:2,overallFromTime:'09:00'}),630);
 });
 test('native opponent/partner IDs and team-specific seeds/entries survive OOP projection',()=>{
  const row=parsed(['09:00'])[0];row.teams[0].players.push({officialId:'800800422',name:'Partner Fixture',nationality:'CAN'});const m=projectOopMatch(row,{id:'evan-palumbo',name:'Evan Palumbo'},'800602934');
@@ -48,7 +48,7 @@ test('native opponent/partner IDs and team-specific seeds/entries survive OOP pr
 test('Agenda renders own/opponent/partner labels with existing ITF rankings, without cross-draw seed borrowing',()=>{
  const row=parsed(['09:00'])[0],m=projectOopMatch(row,{id:'evan-palumbo',name:'Evan Palumbo'},'800602934'),c=view();
  m.playerItfRanking={status:'ranked',ranking:123};m.opponentItfRankings=[{status:'ranked',ranking:456}];
- const own=c.agendaPlayerTeamLinksHtml(m),opponent=c.opponentHtml(m,{op:m.opponent},true);assert.match(own,/>2<\/span>/);assert.match(own,/>WC<\/span>/);assert.match(own,/n°123 ITF Junior/);assert.match(opponent,/>LL<\/span>/);assert.match(opponent,/n°456 ITF Junior/);
+ const own=c.agendaPlayerTeamLinksHtml(m),opponent=c.opponentHtml(m,{op:m.opponent},true);assert.match(own,/>2<\/span>/);assert.match(own,/>WC<\/span>/);assert.doesNotMatch(own,/n°123 ITF Junior/);assert.match(opponent,/>LL<\/span>/);assert.doesNotMatch(opponent,/n°456 ITF Junior/);
  row.teams[0].seeding=null;row.teams[0].entryStatus='Q';row.eventClassificationCode='M';const main=projectOopMatch(row,{id:'evan-palumbo',name:'Evan Palumbo'},'800602934');assert.match(c.agendaPlayerTeamLinksHtml(main),/>Q<\/span>/);assert.doesNotMatch(c.agendaPlayerTeamLinksHtml(main),/>2<\/span>/);
 });
 test('qualification event alone is never labelled Q; conditions belong to the right-hand badge',()=>{
@@ -63,3 +63,5 @@ test('canonical World Tennis profile badges work and native opponents cannot be 
  const m=projectOopMatch(parsed(['09:00'])[0],{id:'p',name:'Owner'},'800602934');const html=c.participantLinkHtml(m,'opponent','Same Name',0,'Same Name');assert.match(html,/data-open-current-opponent="800855630"/);assert.doesNotMatch(html,/data-open-player="homonym"/);
  m.opponentItfProfileIds=[];assert.match(c.participantLinkHtml(m,'opponent','Same Name',0,'Same Name'),/data-open-current-opponent="800855630"/);
 });
+test('match labels hide absent ITF rankings while opponent header keeps its explicit state; seeds stay in Agenda',()=>{const c=view();vm.runInContext(slice('function playerLabelHtml(','function playerTeamHtml('),c);assert.equal(vm.runInContext('teRankHtml({status:"unranked",ranking:null})',c),'');assert.equal(vm.runInContext('itfRankingText({status:"unranked",ranking:null})',c),'No ranking ITF');assert.doesNotMatch(c.playerLabelHtml('Fixture','',{status:'unranked'},'2',true),/No ranking|participantDesignation/);const m=projectOopMatch(parsed(['09:00'])[0],{id:'p',name:'Evan Fixture'},'800602934');assert.match(c.agendaPlayerTeamLinksHtml(m),/>2<\/span>/);});
+test('official textual rounds become R1/R2 and ITF uses the existing green token',()=>{const c=view();vm.runInContext(slice('function agendaRoundCode(','function agendaDrawCodeHtml('),c);assert.equal(c.agendaRoundCode({round:'First Round',circuit:'itf'}),'R1');assert.equal(c.agendaRoundCode({round:'Second Round',circuit:'itf'}),'R2');const css=readFileSync(new URL('../../v3.css',import.meta.url),'utf8');assert.match(css,/\.agendaTournamentBadges \.type\.itf\s*\{[^}]*background:\s*var\(--green\)[^}]*color:\s*#fff/);});

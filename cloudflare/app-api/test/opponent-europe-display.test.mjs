@@ -1,3 +1,6 @@
+import {opponentItfOopHistory} from '../lib/opponent-itf-oop.mjs';
+import {annotateAgendaTimeZones} from '../lib/agenda-time-zones.mjs';
+import {enrichItfOopDrawLabels} from '../lib/itf-oop-draw-labels.mjs';
 import {itfDrawParticipationTournaments} from '../lib/itf-draw-participations.mjs';
 import {enrichItfJuniorRankings} from '../lib/itf-junior-ranking-enrichment.mjs';
 import {opponentItfDocumentHistory} from '../lib/opponent-itf-document-history.mjs';
@@ -21,7 +24,7 @@ const today='2026-10-14';
 const slice=(text,start,end)=>text.slice(text.indexOf(start),text.indexOf(end,text.indexOf(start)));
 function view(){
  const nodes={opponentTournamentHistory:{innerHTML:'',setAttribute(){}},opponentProfileRanking:{},opponentProfileCurrentNationality:{}};
- const ctx={updateMatchContent:(container,markup)=>{container.innerHTML=markup;return true},state:{data:{tournaments:[]}},$:id=>nodes[id],iso:()=>today,Date,Map,Set,
+ const ctx={opponentItfOopHistory,annotateAgendaTimeZones,enrichItfOopDrawLabels,updateMatchContent:(container,markup)=>{container.innerHTML=markup;return true},state:{data:{tournaments:[]}},$:id=>nodes[id],iso:()=>today,Date,Map,Set,
  readableText:x=>String(x||''),readablePerson:x=>String(x||''),esc:x=>String(x||''),
  courtWatchPlayerByName:()=>null,participantDesignationHtml:()=>'',nationalityHtml:()=>'',
  fullMatchRoundLabel:m=>m.round,displayDate:x=>x,opponentTournamentEventLinks:()=>'',
@@ -46,11 +49,11 @@ test('browser and Worker use identical tournament selection, including cached hi
  assert.equal(data.tournaments[1].matches.length,1);assert.equal(data.tournaments[1].circuit,'tennis-europe');
  v.ctx.renderOpponentHistory({tournaments:rows});assert.equal((v.html().match(/class="opponentHistoryTournament(?: ongoingTournament)?"/g)||[]).length,4);assert.ok(v.html().includes('class="opponentHistoryTournament ongoingTournament"'));assert.ok(!v.html().includes('Torneo in corso'));
 });
-test('legacy Europe matches survive rendering; FITP and ITF matches remain excluded',()=>{
+test('legacy Europe and acquired ITF matches render; FITP match rows remain excluded',()=>{
  const v=view(),base={startDate:'2026-10-01',endDate:'2026-10-07'},match={score:'2-6 3-6',status:'completed',won:false,opponents:[{name:'Other'}]};
  const rows=[{...base,id:'te-oop:T',matches:[{...match,matchId:'te|T|match'}]},{...base,id:'i',circuit:'itf',matches:[{...match,matchId:'itf|x'}]},{...base,id:'f',circuit:'fitp',matches:[{...match,matchId:'fitp|x'}]}];
  v.ctx.renderOpponentHistory({tournaments:rows});
- assert.equal((v.html().match(/class="opponentHistoryMatch unifiedMatchRow"/g)||[]).length,1);
+ assert.equal((v.html().match(/class="opponentHistoryMatch unifiedMatchRow"/g)||[]).length,2);
  assert.ok(v.html().includes('class="loss">6-2 6-3'));assert.ok(!v.html().includes('2-6 3-6'));
  const projected=v.ctx.opponentHistoryProjection({tournaments:rows});assert.ok(projected.tournaments.some(t=>t.id==='i'&&t.historyMatchCount===1));
  assert.ok(v.ctx.opponentHistoryProjection(projected).tournaments.some(t=>t.id==='i'));
@@ -111,7 +114,7 @@ test('SQLite Europe history through the real API assembler renders current and p
    }}
   };
   const future={id:'future',competitionId:'future',circuit:'tennis-europe',startDate:'2026-10-21',endDate:'2026-10-25',matches:[]};
-  const ctx={itfDrawParticipationTournaments,enrichItfJuniorRankings,opponentItfDocumentHistory,localEuropeOpponentIdentity,enrichFitpMetadata,Map,Set,Date,Intl,console,opponentTournamentWindow,opponentEuropeSources,opponentSelfParticipant,tennisEuropeNativeId,linkedOpponentIdentity:async()=>null,
+  const ctx={opponentItfOopHistory,annotateAgendaTimeZones,enrichItfOopDrawLabels,itfDrawParticipationTournaments,enrichItfJuniorRankings,opponentItfDocumentHistory,localEuropeOpponentIdentity,enrichFitpMetadata,Map,Set,Date,Intl,console,opponentTournamentWindow,opponentEuropeSources,opponentSelfParticipant,tennisEuropeNativeId,linkedOpponentIdentity:async()=>null,
    tennisEuropeTournamentMetadata:async()=>new Map(),searchIdentityProfile:async()=>({name:'Test Person',sourcePlayerId:'profile-test',sourceCircuit:'tennis-europe'}),playerCircuitIdentities:()=>[],
    playerEntryTournaments:async()=>[future,...[7,8,9].map(i=>({id:'entry'+i,circuit:'tennis-europe',startDate:'2026-10-0'+i,endDate:'2026-10-0'+i,matches:[]}))],otherCircuitOpponentHistory:async()=>[],resolveCircuitProfiles:async()=>new Map(),circuitProfiles:()=>[],enrichPersonalTournamentPresentation:async x=>x,
    currentTennisEuropePlayerRanking:async()=>({rankings:[]}),currentRankingCategoryAllowed:()=>true};

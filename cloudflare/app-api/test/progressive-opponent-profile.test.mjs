@@ -1,3 +1,6 @@
+import {opponentItfOopHistory} from '../lib/opponent-itf-oop.mjs';
+import {annotateAgendaTimeZones} from '../lib/agenda-time-zones.mjs';
+import {enrichItfOopDrawLabels} from '../lib/itf-oop-draw-labels.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
@@ -9,7 +12,7 @@ const deferred=()=>{let resolve,reject;const promise=new Promise((yes,no)=>{reso
 const code=readFileSync(new URL('../src/index.js',import.meta.url),'utf8');
 function assembler({history,metadata={},onProfile}={}){
  const calls={identity:0,metadata:0,history:0},person={name:'Test Person',sourceCircuit:'fitp',sourcePlayerId:'9171628',membershipCard:'9171628'};
- const context={
+ const context={opponentItfOopHistory,annotateAgendaTimeZones,enrichItfOopDrawLabels,
   linkedOpponentIdentity:async()=>{calls.identity++;return person;},playerCircuitIdentities:()=>[],
   tennisEuropeOpponentHistory:()=>{calls.history++;return history||Promise.resolve({profile:null,tournaments:[]});},
   playerEntryTournaments:async()=>[],otherCircuitOpponentHistory:async()=>[],opponentItfDocumentHistory:async()=>[],itfDrawParticipationTournaments:async()=>[],

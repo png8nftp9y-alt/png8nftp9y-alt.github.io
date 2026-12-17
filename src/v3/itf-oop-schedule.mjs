@@ -1,3 +1,4 @@
+import {annotateCourtAnchors} from './agenda-time.mjs';
 // Preserve an explicit clock even when the official label includes relative text.
 export function oopSchedule(label){
  const text=String(label||''),clocks=[...text.matchAll(/\b(\d{1,2})[:.](\d{2})(?:\s*([AP])\.?M\.?)?/gi)];
@@ -16,13 +17,7 @@ export function annotateOopCourtSchedule(rows){
   const numbers=list.map(r=>positive(r.sourceCourtMatchNumber??r.courtMatchNumber)),native=numbers.every(Boolean)&&new Set(numbers).size===numbers.length;
   list.forEach((row,i)=>{row.courtMatchNumber=native?numbers[i]:i+1;row.courtMatchNumberSource=native?'official_match_number':'official_oop_court_sequence';});
   list.sort((a,b)=>a.courtMatchNumber-b.courtMatchNumber);
-  const first=list.find(r=>r.time);let anchor=null;
-  for(const row of list){
-   row.overallMatchNumber=row.courtMatchNumber;row.overallFromTime=first?.time||'';row.overallFromMatchNumber=first?.courtMatchNumber||null;
-   row.relativeFromTime=anchor?.time||'';row.relativeAnchorMatchNumber=anchor?.courtMatchNumber||null;
-   row.relativeMatchNumber=anchor?row.courtMatchNumber-anchor.courtMatchNumber+1:null;
-   if(row.time)anchor=row;
-  }
+
  }
- return rows;
+ return annotateCourtAnchors(rows);
 }

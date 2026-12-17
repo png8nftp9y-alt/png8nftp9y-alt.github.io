@@ -12704,3 +12704,27 @@ Evidence: D1/API run 49953354932/job153975604642 and previous run49952922300 sto
 Change: replace only the live nonempty assertion with a shared explicit validator. A green empty snapshot is accepted only with an explicit complete zero queue, zero matches, empty tournaments/players/failures and a dated inventory. Nonempty snapshots retain zero-failure/zero-unresolved requirements and match-count consistency; incomplete queue and malformed metadata fail with an explicit reason and counts. Historical minimum453tournaments/47048matches, conflict/winner guards, raw SHA verification and last-check fingerprint validation stay unchanged. No writes, resets, archive deletion, compaction, source acquisitions or workflow dispatches are introduced.
 
 Validation: pure validator negative cases and actual shell publisher/restore integration now cover both populated and the exact empty-live case; changed-byte corruption continues to fail. Related Europe content and R2 reader tests exercised; project release guard and global D1 policy checked. This fixes the shared pre-import blocker needed for the ongoing point4 R2 work; it neither activates match-reference producers nor converts existing D1 payloads. The separate ITF publication guard itf_oop_completed_result_disappeared remains outside this patch.
+
+## 2026-12-17 — ITF/Europe Agenda presentation and Italian clocks
+
+Marker: COURTWATCH_AGENDA_ITF_EUROPE_ITALIAN_TIME_20261217_V1
+
+
+Request: hide No ranking ITF from match rows (retain opponent header), show seeds
+only in Agenda, use existing green ITF badge, R1/R2 labels, hide Agenda rankings,
+remove approximation prefixes, use nearest explicit court-clock anchor, restore
+opponent ITF matches and Q/LL/WC, convert Agenda ordering/day to Europe/Rome.
+Implemented shared pure clock/anchor functions, server-only GeoNames/IANA registry
+and validated Italian annotations without changing official match dates/times.
+Frontend preserves official clock and shows the Italian clock beneath when it
+differs, including +/-1-day grouping. Native-ID draw labels enrich saved OOP;
+opponent history merges exact R2 OOP buckets and frontend retains ITF rows.
+Generic official OOP link retained: normal page has no verified day permalink;
+print-day selector exists but official printPageUrl was not verified.
+See docs/tournament-time-zones.md for attribution, ambiguity handling and budgets.
+No R2 writes, historical sweeps, workflow dispatches or frequency changes added.
+Deploy app and D1/API; normal next OOP acquisitions supply new full-court anchors.
+User applies and publishes with the delivered standalone installer. No polling.
+
+Validation: shared app npm run check passed (1,352 tests, zero failures; system Python/SQLite matching CI). Targeted installer preparation on original and latest main passed 107 tests, syntax checks, UI invariants and repeat-application idempotence. Country/date/DST fixtures, native-ID draw phase isolation, opponent R2-only merge/dedup and actual frontend helpers passed. Unknown/ambiguous venue zones remain explicit rather than using a guessed offset. Registry bundles about 214 KB gzip server-side only. No assistant GitHub publication or workflow polling.
+Installer final validation: 110 focused tests on latest main, repeat application idempotent; two real local bare-repository push races preserved concurrent generated data/report and an appended package check. Data-only race reused validation, code/package race reran it; normal push only, no force. This test used local repositories exclusively.

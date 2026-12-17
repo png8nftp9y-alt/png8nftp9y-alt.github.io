@@ -549,7 +549,7 @@ const itfRankingText = (value, showDate = false) => {
 };
 const teRankHtml = (value) => {
   if (value && typeof value === "object" && value.status) {
-    const label = itfRankingText(value);
+    const label = Number.isInteger(value.ranking) && value.ranking > 0 ? itfRankingText(value) : "";
     return label ? ` <span class="teRanking">${esc(label)}</span>` : "";
   }
   const rank = Number(value);
@@ -672,7 +672,7 @@ const inlineParticipant = (value) => {
   }).trim();
   return { name, designation: [...new Set(markers)].join(", ") };
 };
-// Personal pages keep ranking. Europe Agenda uses draw labels; ITF Agenda retains its ranking evidence as well.
+// Personal match rows keep available rankings; Agenda uses draw labels only.
 const peopleHtml = (names, nationalities = [], rankings = []) =>
   String(names || "").split(/\s*\/\s*/).filter(Boolean).map((value, index) => {
     const person = inlineParticipant(value);
@@ -692,8 +692,7 @@ function agendaParticipantLabels(m, role, index = 0, name = "") {
   return markers.sort((a,b) => Number(!/^\d+$/.test(a)) - Number(!/^\d+$/.test(b))).map(participantDesignationHtml).join("");
 }
 function agendaPersonHtml(m, role, index, name, nationality = "") {
-  const ranking = circuit(m) === "itf" ? (role === "player" ? m.playerItfRanking : m[role + "ItfRankings"]?.[index]) : null;
-  return `${esc(inlineParticipant(name).name)}${agendaParticipantLabels(m, role, index, name)}${nationalityHtml(nationality)}${ranking ? teRankHtml(ranking) : ""}`;
+  return `${esc(inlineParticipant(name).name)}${agendaParticipantLabels(m, role, index, name)}${nationalityHtml(nationality)}`;
 }
 const circuit = (x) => {
   const item = x && typeof x === "object" ? x : {};
@@ -1424,27 +1423,54 @@ function matchMeta(m) {
       : m.opponent;
   return { isDouble, op, condition: m.condition || m.note || "" };
 }
-function itfAgendaClockMinutes(m) {
-  const text = readableText(m.time || m.scheduleLabel || m.scheduleQualifier || ""),
-    found = [...text.matchAll(/\b(\d{1,2})[:.](\d{2})(?:\s*([AP])\.?M\.?)?/gi)], values = [];
-  for (const match of found) {
-    let h = Number(match[1]), minutes = Number(match[2]);
-    if (h > 23 || minutes > 59 || match[3] && (h < 1 || h > 12)) return Number.POSITIVE_INFINITY;
-    if (match[3]) h = h%12 + (match[3].toUpperCase() === "P" ? 12 : 0);
-    values.push(h*60+minutes);
-  }
-  return new Set(values).size === 1 ? values[0] : Number.POSITIVE_INFINITY;
+// AGENDA_TIME_HELPERS_START
+// Pure source-clock/court calculations shared by acquisition, Worker and browser.
+function agendaSourceDate(value){const s=String(value||'');return /^\d{8}$/.test(s)?s.slice(0,4)+'-'+s.slice(4,6)+'-'+s.slice(6):s.slice(0,10);}
+function agendaSourceMinutes(match){
+ for(const value of [match.time,match.scheduleLabel,match.scheduleQualifier,match.officialScheduleLabel]){
+  const text=String(value||''),found=[...text.matchAll(/\b(\d{1,2})[:.](\d{2})(?:\s*([AP])\.?M\.?)?/gi)],times=[];
+  for(const m of found){let h=Number(m[1]),n=Number(m[2]);if(h>23||n>59||m[3]&&(h<1||h>12))return Infinity;if(m[3])h=h%12+(m[3].toUpperCase()==='P'?12:0);times.push(h*60+n);}
+  if(times.length)return new Set(times).size===1?times[0]:Infinity;
+ }
+ return Infinity;
 }
-function itfAgendaEstimatedMinutes(m) {
-  const explicit = itfAgendaClockMinutes(m);
-  if (Number.isFinite(explicit)) return explicit;
-  const anchor = agendaClockMinutes(m.relativeFromTime || m.overallFromTime || ""),
-    start = Number(m.relativeAnchorMatchNumber || m.overallFromMatchNumber || 1),
-    position = agendaCourtMatchNumber(m);
-  if (!Number.isFinite(anchor) || !Number.isInteger(start) || start < 1 || position < start) return Number.POSITIVE_INFINITY;
-  let estimate = anchor;
-  for (let n = start; n < position; n++) estimate += n <= 2 ? 90 : n <= 4 ? 105 : 120;
-  return estimate < 1440 ? estimate : Number.POSITIVE_INFINITY;
+function agendaSourcePosition(m){for(const v of [m.courtMatchNumber,m.matchNumber,m.orderOfPlayPosition,m.courtOrder,m.matchOrder,m.overallMatchNumber,m.relativeMatchNumber]){const n=Number(v);if(Number.isInteger(n)&&n>0)return n;}return 0;}
+function agendaPositionDuration(n){return n<=2?90:n<=4?105:120;}
+function agendaLocalMinutes(m){
+ const explicit=agendaSourceMinutes(m);if(Number.isFinite(explicit))return explicit;
+ const position=agendaSourcePosition(m);if(!position)return Infinity;
+ const from=m.scheduleAnchorTime||m.relativeFromTime||m.overallFromTime||'',anchor=agendaSourceMinutes({time:from});
+ const inferred=Number(m.relativeMatchNumber)>0?position-Number(m.relativeMatchNumber)+1:0;
+ const start=Number(m.scheduleAnchorMatchNumber||m.relativeAnchorMatchNumber||inferred||m.overallFromMatchNumber||1);
+ if(!Number.isFinite(anchor)||!Number.isInteger(start)||start<1)return Infinity;
+ let estimate=anchor;for(let n=Math.min(start,position);n<Math.max(start,position);n++)estimate+=(position>=start?1:-1)*agendaPositionDuration(n);
+ return estimate>=0&&estimate<1440?estimate:Infinity;
+}
+function agendaMinutesClock(n){return Number.isFinite(n)?String(Math.floor(n/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0'):'';}
+function agendaTimingInput(m){return JSON.stringify([agendaSourceDate(m.date),agendaLocalMinutes(m)]);}
+function annotateCourtAnchors(rows){
+ const groups=new Map();for(const m of rows){const key=JSON.stringify([m.competitionId||'',agendaSourceDate(m.date),String(m.court||'').trim().toLowerCase()]),list=groups.get(key)||[];list.push(m);groups.set(key,list);}
+ for(const list of groups.values()){
+  list.sort((a,b)=>agendaSourcePosition(a)-agendaSourcePosition(b));
+  const timed=list.filter(m=>Number.isFinite(agendaSourceMinutes(m))&&agendaSourcePosition(m)>0),first=timed[0];let previous=null;
+  for(const m of list){const pos=agendaSourcePosition(m),nearest=[...timed].sort((a,b)=>Math.abs(agendaSourcePosition(a)-pos)-Math.abs(agendaSourcePosition(b)-pos)||(agendaSourcePosition(a)>pos)-(agendaSourcePosition(b)>pos)||agendaSourcePosition(a)-agendaSourcePosition(b))[0];
+   m.overallMatchNumber=pos||null;m.overallFromTime=first?agendaMinutesClock(agendaSourceMinutes(first)):'';m.overallFromMatchNumber=first?agendaSourcePosition(first):null;
+   m.relativeAnchorMatchNumber=previous?agendaSourcePosition(previous):null;m.relativeFromTime=previous?agendaMinutesClock(agendaSourceMinutes(previous)):'';m.relativeMatchNumber=previous?pos-agendaSourcePosition(previous)+1:null;
+   m.scheduleAnchorMatchNumber=nearest?agendaSourcePosition(nearest):null;m.scheduleAnchorTime=nearest?agendaMinutesClock(agendaSourceMinutes(nearest)):'';
+   if(timed.includes(m))previous=m;
+  }
+ }
+ return rows;
+}
+// AGENDA_TIME_HELPERS_END
+function itfAgendaClockMinutes(m) { return agendaSourceMinutes(m); }
+function itfAgendaEstimatedMinutes(m) { return agendaLocalMinutes(m); }
+function agendaHasItalianTime(m) {
+  return m.agendaTimeAnnotated === true && m.agendaTimingKey === agendaTimingInput(m) && /^\d{4}-\d{2}-\d{2}$/.test(m.italianDate || "") && /^\d{2}:\d{2}$/.test(m.italianTime || "");
+}
+function agendaMatchDay(m) { return agendaHasItalianTime(m) ? m.italianDate : agendaSourceDate(m.date); }
+function agendaItalianTimeHtml(m) {
+  return agendaHasItalianTime(m) && m.italianTimeDifferent ? `<small class="agendaItalianTime">(${esc(m.italianTime)} ora italiana)</small>` : "";
 }
 function itfAgendaSchedule(m) {
   const label = readableText(m.scheduleLabel || m.scheduleQualifier || ""),
@@ -1453,7 +1479,7 @@ function itfAgendaSchedule(m) {
     notBefore = Boolean(m.notBefore) || /not\s+before/i.test(label),
     explicit = itfAgendaClockMinutes(m), estimate = itfAgendaEstimatedMinutes(m),
     clock = value => String(Math.floor(value/60)).padStart(2,"0")+":"+String(value%60).padStart(2,"0"),
-    timeText = Number.isFinite(explicit) ? (notBefore ? "N.B. " : "")+clock(explicit) : Number.isFinite(estimate) ? "≈ "+clock(estimate) : "—";
+    timeText = Number.isFinite(explicit) ? (notBefore ? "N.B. " : "")+clock(explicit) : Number.isFinite(estimate) ? clock(estimate) : "—";
   return {hideNumber:false,numberText:"",numberDetail:followed?"A seguire":"",restText:rest?"Dopo riposo":"",restDetail:"",timeText};
 }
 function agendaSchedule(m) {
@@ -1506,7 +1532,7 @@ function agendaSchedule(m) {
           ? `(${position}° match dalle ${from}${extra})`
           : "",
       restText: "",
-      timeText: "",
+      timeText: agendaMinutesClock(agendaLocalMinutes(m)),
     };
   }
   if (afterRest) {
@@ -1521,7 +1547,7 @@ function agendaSchedule(m) {
         Number.isInteger(position) && position > 2 && from
           ? `${position}° match dalle ${from}`
           : "",
-      timeText: "",
+      timeText: agendaMinutesClock(agendaLocalMinutes(m)),
     };
   }
   return {
@@ -1542,26 +1568,7 @@ function agendaClockMinutes(value) {
     : Number.POSITIVE_INFINITY;
 }
 function agendaEstimatedMinutes(m) {
-  if (circuit(m) === "itf") return itfAgendaEstimatedMinutes(m);
-  const qualifier = readableText(
-      m.scheduleQualifier || m.scheduleLabel || m.officialScheduleLabel || "",
-    ),
-    raw = readableText(m.time || ""),
-    followedBy =
-      Boolean(m.followedBy) ||
-      /followed\s+by/i.test(raw) ||
-      /^followed by$/i.test(qualifier);
-  if (!followedBy) return agendaClockMinutes(raw);
-  const position = Number(
-      m.overallMatchNumber || m.courtMatchNumber || m.relativeMatchNumber,
-    ),
-    anchor = agendaClockMinutes(m.overallFromTime || m.relativeFromTime || "");
-  if (!Number.isInteger(position) || position < 1 || !Number.isFinite(anchor))
-    return Number.POSITIVE_INFINITY;
-  let estimate = anchor;
-  for (let matchNumber = 1; matchNumber < position; matchNumber++)
-    estimate += matchNumber <= 2 ? 90 : matchNumber <= 4 ? 105 : 120;
-  return estimate;
+  return agendaHasItalianTime(m) ? agendaClockMinutes(m.italianTime) : agendaLocalMinutes(m);
 }
 function agendaChronologicalCompare(a, b) {
   return (
@@ -1720,7 +1727,7 @@ function monitoredNationality(playerId, fallback = "") {
 }
 function playerLabelHtml(player, nationality, ranking, designation = "", showDesignation = false) {
   const person = inlineParticipant(player);
-  return `${esc(person.name)}${showDesignation ? participantDesignationHtml(designation || person.designation) : ""}${nationalityHtml(nationality)}${teRankHtml(ranking)}`;
+  return `${esc(person.name)}${showDesignation && !/^\d+$/.test(String(designation || person.designation).trim()) ? participantDesignationHtml(designation || person.designation) : ""}${nationalityHtml(nationality)}${teRankHtml(ranking)}`;
 }
 function playerTeamHtml(m) {
   const source = circuit(m),
@@ -2022,6 +2029,8 @@ function mergeKnownMatches(...sources) {
     const update = Object.fromEntries(Object.entries(match).filter(([, value]) =>
       value !== undefined && value !== null && value !== "" &&
       (!Array.isArray(value) || value.length > 0)));
+    if (match.agendaTimeAnnotated === true) for (const key of ["agendaTimeAnnotated","agendaTimingKey","italianDate","italianTime","italianTimeDifferent","agendaTimeZone","agendaTimeStatus"]) if (Object.hasOwn(match,key)) update[key]=match[key];
+    if (match.source === "itf_oop") for (const key of ["playerSeed","playerEntryType","partnerSeeds","partnerEntryTypes","opponentSeeds","opponentEntryTypes"]) if (Object.hasOwn(match,key)) update[key]=match[key];
     const merged = { ...previous, ...update, ...retainedMatchRankingFields(previous, match) };
     // The API explicitly checked the participants: no winning team exists yet.
     // Clear an obsolete cached loss without treating partial responses as resets.
@@ -2307,6 +2316,10 @@ function agendaRoundCode(m) {
     return "RR";
   if (m.circuit === 'tennis-europe' && /junior[\s-]+masters/i.test(String(m.tournamentName || m.tournament?.name || '')) && /^round\s*1$/i.test(readableText(m.round || m.roundName || '')))
     return 'Playoff';
+  const ordinals = {FIRST:1,SECOND:2,THIRD:3,FOURTH:4,FIFTH:5,SIXTH:6},
+    ordinalWord = upper.match(/\b(FIRST|SECOND|THIRD|FOURTH|FIFTH|SIXTH)\s+ROUND\b/),
+    ordinalNumber = upper.match(/\b([1-9])(?:ST|ND|RD|TH)\s+ROUND\b/) || upper.match(/\bROUND\s+([1-9])\b/) || upper.match(/^R([1-9])$/);
+  if (ordinalWord || ordinalNumber) return "R" + (ordinalWord ? ordinals[ordinalWord[1]] : ordinalNumber[1]);
   let code = "";
   const explicit = raw.match(/\bS?Q\s*(\d+)\b/i),
     qualSize = (raw.match(
@@ -2744,7 +2757,7 @@ function renderAgenda() {
     key = iso(state.agenda),
     items = dedupeAgendaMatches(
       (state.data.agenda || []).filter(
-        (m) => m.date === key && state.selected.has(m.playerId),
+        (m) => agendaMatchDay(m) === key && state.selected.has(m.playerId),
       ),
     );
   items.sort(agendaChronologicalCompare);
@@ -2889,7 +2902,7 @@ function renderAgenda() {
                       chronologicalMeta = mixedChronological
                         ? `<div class="agendaChronologicalTournament"><div>${itemTKey ? `<button data-open-tournament="${esc(itemTKey)}">${esc(itemName)}</button>` : `<span>${esc(itemName)}</span>`}<small>${esc(itemPlace)}</small></div><div class="agendaTournamentBadges">${agendaCircuitBadges(m, itemTournament || m, categoryPlans.get(m).header)}</div></div>`
                         : "";
-                    return `<article class="agendaItem${loss}${win}${agendaLongCourt(m) ? " agendaLongCourt" : ""}" data-stable-match="${esc(m.id || [m.playerId,m.competitionId || m.tournamentName,m.date,m.event,m.round,m.opponent].join("|"))}"><div class="agendaWhen"><div class="agendaRoundLabels">${round ? (oopUrl ? `<a class="type roundCode agendaRoundOopLink" ${whenAttrs.trim()}>${esc(round)}</a>` : `<span class="type roundCode">${esc(round)}</span>`) : ""}${agendaDrawCodeHtml(m, itemTournament)}</div>${categoryPlans.get(m).matchCategories.has(m) ? `<div class="agendaRoundLabels">${agendaTournamentCategoryBadge(categoryPlans.get(m).matchCategories.get(m))}</div>` : ""}<${whenTag} class="agendaWhenDetails${oopUrl ? " agendaWhenLink" : ""}"${whenAttrs}><small class="agendaCourtField${m.court ? "" : " agendaFieldEmpty"}">${m.court ? esc(agendaCourtName(m)) : "—"}</small>${schedule.restText ? `<small class="agendaRestLabel"><span>${esc(schedule.restText)}</span>${schedule.restDetail ? `<em>${esc(schedule.restDetail)}</em>` : ""}</small>` : ""}<small class="agendaCourtMatch${numberText ? "" : " agendaFieldEmpty"}">${numberText ? `<span>${esc(numberText)}</span>${schedule.numberDetail ? `<em>${esc(schedule.numberDetail)}</em>` : ""}` : "—"}</small><time class="${schedule.timeText ? "" : "agendaFieldEmpty"}">${schedule.timeText ? esc(schedule.timeText) : "—"}</time></${whenTag}></div><div class="agendaMatchBody">${chronologicalMeta}<div class="agendaTitle">${agendaPlayerTeamLinksHtml(m)}</div><p class="versus">${opponentHtml(m, x, true)}</p>${agendaResultHtml(m, x)}${x.condition ? `<p class="condition">${esc(readableText(x.condition))}</p>` : ""}</div></article>`;
+                    return `<article class="agendaItem${loss}${win}${agendaLongCourt(m) ? " agendaLongCourt" : ""}" data-stable-match="${esc(m.id || [m.playerId,m.competitionId || m.tournamentName,m.date,m.event,m.round,m.opponent].join("|"))}"><div class="agendaWhen"><div class="agendaRoundLabels">${round ? (oopUrl ? `<a class="type roundCode agendaRoundOopLink" ${whenAttrs.trim()}>${esc(round)}</a>` : `<span class="type roundCode">${esc(round)}</span>`) : ""}${agendaDrawCodeHtml(m, itemTournament)}</div>${categoryPlans.get(m).matchCategories.has(m) ? `<div class="agendaRoundLabels">${agendaTournamentCategoryBadge(categoryPlans.get(m).matchCategories.get(m))}</div>` : ""}<${whenTag} class="agendaWhenDetails${oopUrl ? " agendaWhenLink" : ""}"${whenAttrs}><small class="agendaCourtField${m.court ? "" : " agendaFieldEmpty"}">${m.court ? esc(agendaCourtName(m)) : "—"}</small>${schedule.restText ? `<small class="agendaRestLabel"><span>${esc(schedule.restText)}</span>${schedule.restDetail ? `<em>${esc(schedule.restDetail)}</em>` : ""}</small>` : ""}<small class="agendaCourtMatch${numberText ? "" : " agendaFieldEmpty"}">${numberText ? `<span>${esc(numberText)}</span>${schedule.numberDetail ? `<em>${esc(schedule.numberDetail)}</em>` : ""}` : "—"}</small><time class="${schedule.timeText ? "" : "agendaFieldEmpty"}">${schedule.timeText ? esc(schedule.timeText) : "—"}</time>${agendaItalianTimeHtml(m)}</${whenTag}></div><div class="agendaMatchBody">${chronologicalMeta}<div class="agendaTitle">${agendaPlayerTeamLinksHtml(m)}</div><p class="versus">${opponentHtml(m, x, true)}</p>${agendaResultHtml(m, x)}${x.condition ? `<p class="condition">${esc(readableText(x.condition))}</p>` : ""}</div></article>`;
                   })
                   .join("")}</div>`,
             )
@@ -3742,7 +3755,7 @@ function matchResultText(match) {
   return value + (retired && !/\brit\.?\b/i.test(value) ? " Rit." : "");
 }
 function opponentHistoryRanking(person) {
-  if(person?.itfJuniorRanking)return itfRankingText(person.itfJuniorRanking);
+  if(person?.itfJuniorRanking)return Number.isInteger(person.itfJuniorRanking.ranking)&&person.itfJuniorRanking.ranking>0?itfRankingText(person.itfJuniorRanking):"";
   if (!person?.ranking) return "";
   const category = /14$/.test(person.rankingCategory || "")
     ? " U14"
@@ -3961,7 +3974,7 @@ function opponentHistoryProjection(data) {
   // Legacy unlabelled tournament histories were produced by the Europe reader.
   data = {...data, tournaments: (data.tournaments || []).map(t => ({...t, circuit: t.circuit || t.sourceCircuit || 'tennis-europe'}))};
   data = withoutPucItfReferences(data);
-  return {...data, tournaments: opponentTournamentWindow(data.tournaments.map(t => ({...t, historyMatchCount: Math.max(Number(t.historyMatchCount)||0, (t.matches || []).filter(m => circuit({...m, circuit: m.circuit || circuit(t)}) === circuit(t)).length), matches: (t.matches || []).filter(m => circuit({...m, circuit: m.circuit || circuit(t)}) === 'tennis-europe')})), iso(new Date()))};
+  return {...data, tournaments: opponentTournamentWindow(data.tournaments.map(t => ({...t, historyMatchCount: Math.max(Number(t.historyMatchCount)||0, (t.matches || []).filter(m => circuit({...m, circuit: m.circuit || circuit(t)}) === circuit(t)).length), matches: (t.matches || []).filter(m => ['tennis-europe','itf'].includes(circuit(t)) && circuit({...m, circuit: m.circuit || circuit(t)}) === circuit(t))})), iso(new Date()))};
 }
 function opponentTournamentStatusHtml(tournament) {
   if (tournament.historyKind === "upcoming")
@@ -4958,7 +4971,7 @@ function renderTournament(key) {
               : source === "itf" ? rows.find(row=>row.playerItfRanking)?.playerItfRanking||playerRecord?.itfJuniorRanking : "";
       const europeCategories = futureTournamentEuropeCategories(group.entry, rows, t);
       const matchRows = matchHistorySectionsHtml(rows);
-      const playerHeading = `<button class="inlinePlayerLink" data-open-player="${esc(group.playerId)}">${esc(readablePerson(group.playerName))}${source === "tennis-europe" ? "" : participantDesignationHtml(participantDesignation(rows.find(row => participantDesignation(row, "player")), "player"))}${nationalityHtml(playerNationality)}${futureEurope ? `<span class="teRanking" data-future-europe-ranking="${esc(group.playerId)}" data-future-europe-categories="${esc(europeCategories.join(","))}">${playerRankingCache.has(String(group.playerId)) ? esc(" · " + futureTournamentEuropeRanking(playerRecord, playerRankingCache.get(String(group.playerId)), europeCategories)) : ""}</span>` : ""}${!futureEurope && playerRanking ? (["tennis-europe", "itf"].includes(source) ? teRankHtml(playerRanking) : ` <span class="playerRanking">· classifica ${esc(readableText(playerRanking))}</span>`) : ""}</button>`;
+      const playerHeading = `<button class="inlinePlayerLink" data-open-player="${esc(group.playerId)}">${esc(readablePerson(group.playerName))}${source === "tennis-europe" || /^\d+$/.test(participantDesignation(rows.find(row => participantDesignation(row, "player")), "player")) ? "" : participantDesignationHtml(participantDesignation(rows.find(row => participantDesignation(row, "player")), "player"))}${nationalityHtml(playerNationality)}${futureEurope ? `<span class="teRanking" data-future-europe-ranking="${esc(group.playerId)}" data-future-europe-categories="${esc(europeCategories.join(","))}">${playerRankingCache.has(String(group.playerId)) ? esc(" · " + futureTournamentEuropeRanking(playerRecord, playerRankingCache.get(String(group.playerId)), europeCategories)) : ""}</span>` : ""}${!futureEurope && playerRanking ? (["tennis-europe", "itf"].includes(source) ? teRankHtml(playerRanking) : ` <span class="playerRanking">· classifica ${esc(readableText(playerRanking))}</span>`) : ""}</button>`;
       return `<section class="tournamentPlayer" data-tournament-player="${esc(playerKey)}"><div class="playerSectionHead${multiPlayer ? " expandableTournamentPlayer" : ""}">${playerHeading}<span>${liveLabel ? `<b class="acceptanceLiveLabel">${itfAcceptanceUrl ? `<a class="acceptanceListTextLink" href="${esc(itfAcceptanceUrl)}" target="_blank" rel="noopener">Acceptance list</a>` : "Acceptance list"}: ${esc(liveLabel)}</b>` : rows.length ? `${rows.length} ${rows.length === 1 ? "partita" : "partite"}` : t.manualEvent ? "" : "Iscritto"}${!t.manualEvent && source === "fitp" ? ` · ${fitpTournamentSubscriptionHtml({...group.entry, circuit:source})}` : ""}</span>${multiPlayer && rows.length ? '<button class="tournamentToggle tournamentPlayerToggle" type="button" aria-expanded="' + String(open) + '" aria-label="' + (open ? "Nascondi partite" : "Mostra partite") + '">⌄</button>' : ""}</div><div class="tournamentPlayerMatches"${open ? "" : " hidden"}>${matchRows}</div></section>`;
     })
     .join("");

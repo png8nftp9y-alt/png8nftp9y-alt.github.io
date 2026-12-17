@@ -153,7 +153,7 @@
 /* Agenda compact tournament flow, circuit order and balanced match columns */
 .agendaTournamentBlock+.agendaTournamentBlock{border-top:0}
 .agendaTournamentHead h3 button,.agendaTournamentHead h3 span,.agendaTournamentBlock.fitp .agendaTournamentHead h3 button,.agendaTournamentBlock.fitp .agendaTournamentHead h3 span,.agendaTournamentBlock.tennis-europe .agendaTournamentHead h3 button,.agendaTournamentBlock.tennis-europe .agendaTournamentHead h3 span,.agendaTournamentBlock.itf .agendaTournamentHead h3 button,.agendaTournamentBlock.itf .agendaTournamentHead h3 span{color:var(--muted);font-weight:850}
-.agendaTournamentBadges .type.itf{background:#14532d;color:#fff}
+.agendaTournamentBadges .type.itf{background:var(--green);color:#fff}
 .agendaTournamentBadges{display:flex;align-items:center;justify-content:flex-end;gap:6px;flex-wrap:wrap}
 .agendaTournamentBadges .tournamentConditions{background:#f0efec;color:#494641;white-space:nowrap}
 .agendaTournamentMatches{display:block}
@@ -733,3 +733,5 @@ button,a,[role="link"],summary{touch-action:manipulation}
 /* Keep every participant ranking visible, including long doubles names. */
 .unifiedMatchOpponent,.unifiedMatchOpponent>span:last-child{min-width:0;white-space:normal!important;overflow:visible!important;text-overflow:clip;overflow-wrap:anywhere}
 .unifiedMatchRow .inlinePlayerLink,.unifiedMatchRow .opponentName{min-width:0;max-width:100%;white-space:normal!important;overflow-wrap:anywhere}
+
+.agendaWhen .agendaItalianTime{display:block;font-size:10px;font-weight:600;line-height:1.25;color:var(--muted);margin:0}

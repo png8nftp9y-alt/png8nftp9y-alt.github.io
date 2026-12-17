@@ -9,6 +9,10 @@ const circuit=t=>text(t.circuit)||text(t.source?.circuit)||text(t.source);
 const key=(c,id)=>c+'|'+text(String(id||'')).toUpperCase();
 const first=(...values)=>values.map(text).find(Boolean)||'';
 const presentFields=t=>({
+ countryCode:first(t.countryCode,t.hostNationCode,t.nationCode),
+ country:first(t.country,t.hostNation),
+ city:first(t.city,t.venue),
+ timeZone:first(t.timeZone,t.timezone),
  sourceUrl:first(t.sourceUrl,t.homepageUrl),
  venueName:first(t.venueName,t.clubName,t.club),
  address:first(t.address,t.clubAddress,t.venueAddress),

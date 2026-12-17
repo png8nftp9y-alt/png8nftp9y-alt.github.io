@@ -1,3 +1,6 @@
+import {opponentItfOopHistory} from '../lib/opponent-itf-oop.mjs';
+import {annotateAgendaTimeZones} from '../lib/agenda-time-zones.mjs';
+import {enrichItfOopDrawLabels} from '../lib/itf-oop-draw-labels.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
@@ -7,7 +10,7 @@ const ui=readFileSync(new URL('../../../v3.js',import.meta.url),'utf8');
 
 async function profile(metadata){
  const identity={name:'Test Person',sourceCircuit:'fitp',sourcePlayerId:'9171628'};
- const c={
+ const c={opponentItfOopHistory,annotateAgendaTimeZones,enrichItfOopDrawLabels,
   linkedOpponentIdentity:async()=>identity,
   localEuropeOpponentIdentity:async()=>null,
   searchIdentityProfile:async()=>identity,
@@ -53,7 +56,7 @@ test('API preserves first-category and absent rankings',async()=>{
 });
 
 test('header displays FITP, archive date and Europe without hiding either',()=>{
- const c={
+ const c={opponentItfOopHistory,annotateAgendaTimeZones,enrichItfOopDrawLabels,
   esc:x=>String(x),displayDate:s=>s.slice(0,10),itfRankingText:()=>'',
   opponentHistoryProjection:x=>x,
   element:{textContent:'',hidden:true},
