@@ -4,9 +4,9 @@ const own=(value,key)=>Object.prototype.hasOwnProperty.call(value,key);
 export function createMatchPayloadHydrator(archive){
  let readerPromise;
  async function content(reference,expectedHash){
-  validateMatchReference(reference);
+  const short=typeof reference==='string';if(!short)validateMatchReference(reference);
   readerPromise??=Promise.resolve().then(async()=>createMatchR2Reader(typeof archive==='function'?await archive():archive));
-  const row=await (await readerPromise).read(reference);
+  const reader=await readerPromise,row=await (short?reader.readShort(reference):reader.read(reference));
   if(expectedHash!==undefined&&(typeof expectedHash!=='string'||!/^[a-f0-9]{64}$/.test(expectedHash)||await matchContentHash(row.payload)!==expectedHash))throw Error('match_r2_payload_integrity');
   return row.payload;
  }

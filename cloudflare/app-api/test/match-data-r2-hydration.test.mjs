@@ -81,3 +81,27 @@ test('real app snapshot and personal history are identical with content exclusiv
   assert.equal(d.writes(),before);assert.equal(archive.puts,puts);
  }finally{d.close();}
 });
+
+import {shortToken} from '../lib/match-data-r2-reader.mjs';
+import {preview} from '../../../tools/match-r2-size-preview.mjs';
+test('short token preserves SQL fields and exact legacy and packed reads without writes',async()=>{
+ const archive=memory(),rows={};
+ for(const table of Object.keys(MATCH_TABLES)){
+  rows[table]=[];
+  for(const packed of [true,false]){
+   const r=row(table,'long-key-'+packed),payload=await tag(archive,table,r,{packed,project:true});
+   rows[table].push({...r,payload});
+   const v=JSON.parse(payload),m=v.__cwMatchR2;
+   m.reference=shortToken(m.reference);
+   const hydrate=createMatchPayloadHydrator(archive);
+   assert.equal(await hydrate(JSON.stringify(v)),r.payload);
+   m.reference+='!';
+   await assert.rejects(hydrate(JSON.stringify(v)));
+  }
+ }
+ const puts=archive.puts;
+ const stats=await preview(async sql=>rows[sql.match(/FROM (\w+)/)[1]],archive);
+ for(const s of Object.values(stats)){assert.equal(s.verified,2);assert.ok(s.savedBytes>0);}
+ assert.equal(archive.puts,puts);
+ console.log('FIXTURE_BYTES',JSON.stringify(stats));
+});

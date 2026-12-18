@@ -12884,3 +12884,6 @@ ITF discovery 2026-12-18T08:39:06.116Z: 12 newly discovered future tournaments; 
 ITF Meta ordinary 2026-12-18T08:40:11.733Z: attempted 8, acquired 8, ordinary 4, extraordinary 1. Partial metadata preserved; official D1 sync follows.
 
 ITF Meta ordinary 2026-12-18T08:41:12.789Z: attempted 4, acquired 4, ordinary 0, extraordinary 1. Partial metadata preserved; official D1 sync follows.
+
+## R2 match payload size preview
+The conversion increased aggregate payload bytes. Add an opt-in short token reader for single and packed objects retaining the canonical row digest, length, payload digest and SQL projection. Existing writes unchanged. Push of the preview workflow samples up to 192 rows using indexed reads, comparing both hydration paths and byte counts with no data writes. Local regression suite passed (46 tests). Samples do not measure physical D1 storage. Historical changes and new token emission remain disabled.

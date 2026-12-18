@@ -26,12 +26,36 @@ export function createMatchR2Reader(archive,{onStorage}={}){
   // Request-local decoded cache: small packs only, up to 4 MiB total.
   if(envelope.bytes<=1024*1024){while(cacheBytes+envelope.bytes>4*1024*1024&&cache.size){const first=cache.keys().next().value;cacheBytes-=cache.get(first).bytes;cache.delete(first);}cache.set(key,{value:rows,bytes:envelope.bytes});cacheBytes+=envelope.bytes;}return rows;
  }
- return{async read(reference){
-  const ref=validateMatchReference(reference);if(!archive?.get)throw Error('match_r2_required');let item;
+ return{
+  async read(reference){return resolve(reference,false);},
+  async readShort(token){return resolve(decodeShort(token),true);}
+ };
+ async function resolve(reference,short){
+  const ref=short?reference:validateMatchReference(reference);if(!archive?.get)throw Error('match_r2_required');let item;
   if(ref.pack){item=(await pack(ref.table,ref.pack)).get(ref.sha256);if(!item)throw Error('match_r2_row_missing');}
   else{const object=await archive.get(`match-data/v1/objects/${ref.table}/${ref.sha256}.json`);if(!object)throw Error('match_r2_missing');const value=await object.json();if(value?.version!==1||value.table!==ref.table||value.sha256!==ref.sha256||value.bytes!==ref.bytes)throw Error('match_r2_identity');const text=await inflate(value,64*1024*1024),stored=JSON.parse(text);if(stored.table!==ref.table||matchDataRowText(ref.table,stored.row)!==text)throw Error('match_r2_identity');item={text,row:stored.row};}
-  if(utf8.encode(item.text).length!==ref.bytes||JSON.stringify(matchRowIdentity(ref.table,item.row))!==JSON.stringify(ref.keys))throw Error('match_r2_identity');onStorage?.(ref.pack?'r2-pack':'r2-single');return structuredClone(item.row);
- }};
+  if(utf8.encode(item.text).length!==ref.bytes||!short&&JSON.stringify(matchRowIdentity(ref.table,item.row))!==JSON.stringify(ref.keys))throw Error('match_r2_identity');onStorage?.(ref.pack?'r2-pack':'r2-single');return structuredClone(item.row);
+ }
+}
+// The canonical SHA-256 binds all columns, including the native keys.
+const codes={matches:'m',results:'r',schedules:'s',match_participants:'p'};
+const encodeHash=h=>btoa(String.fromCharCode(...h.match(/../g).map(x=>parseInt(x,16)))).replace(/=$/,'');
+function decodeHash(s){
+ if(!/^[A-Za-z0-9+/]{43}$/.test(s))throw Error('match_short_hash');
+ const h=Array.from(atob(s+'='),c=>c.charCodeAt(0).toString(16).padStart(2,'0')).join('');
+ if(encodeHash(h)!==s)throw Error('match_short_hash');
+ return h;
+}
+export function shortToken(reference){
+ const r=validateMatchReference(reference);
+ return '2'+codes[r.table]+r.bytes+'.'+encodeHash(r.sha256)+(r.pack?'.'+encodeHash(r.pack.slice(-69,-5)):'');
+}
+function decodeShort(token){
+ if(typeof token!=='string'||token.length>100)throw Error('match_short_invalid');
+ const m=/^2([mrsp])([1-9][0-9]{0,7})[.]([A-Za-z0-9+/]{43})(?:[.]([A-Za-z0-9+/]{43}))?$/.exec(token);
+ if(!m||Number(m[2])>67108864)throw Error('match_short_invalid');
+ const table=Object.keys(codes).find(k=>codes[k]===m[1]);
+ return {table,bytes:Number(m[2]),sha256:decodeHash(m[3]),pack:m[4]?'match-data/v2/packs/'+table+'/'+decodeHash(m[4])+'.json':null};
 }
 export async function matchR2ReadResponse(request,env,{authorized=false}={}){
  const headers={'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'},response=(body,status=200)=>new Response(JSON.stringify(body),{status,headers});
