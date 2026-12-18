@@ -12880,3 +12880,5 @@ Verification: mixed v1/v2 content parity across all four tables; exact page-boun
 Publication alone does not start historical conversion. Start courtwatch-match-data-r2-compact.yml on main once, auto_continue=true, after checking deployed prerequisites. The installer does not dispatch, cancel, reset or delete anything; subsequent continuation is the explicitly selected workflow behavior.
 
 ITF discovery 2026-12-18T08:39:06.116Z: 12 newly discovered future tournaments; Meta ordinary only for new IDs; incomplete queue preserved.
+
+ITF Meta ordinary 2026-12-18T08:40:11.733Z: attempted 8, acquired 8, ordinary 4, extraordinary 1. Partial metadata preserved; official D1 sync follows.
