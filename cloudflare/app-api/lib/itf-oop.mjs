@@ -1,3 +1,4 @@
+import {itfBye,itfWalkover} from '../../../src/v3/itf-match-display.mjs';
 // Shared by acquisition and the Worker. Fixed R2 keys: no LIST operations.
 export const ITF_OOP_PREFIX='itf/oop-v1';
 export function oopBucket(id){let h=2166136261;for(const c of String(id))h=Math.imul(h^c.charCodeAt(0),16777619);return (h>>>0)%4096;}
@@ -12,6 +13,8 @@ export function officialItfPlayerId(player={}){
 const reverse=value=>String(value||'').split(' ').map(set=>{const m=set.match(/^(\d+)(\(\d+\))?-(\d+)(\(\d+\))?$/);return m?`${m[3]}${m[4]||''}-${m[1]}${m[2]||''}`:set;}).join(' ');
 export function oopMatchKey(row){return `${String(row.competitionId||'').toUpperCase()}|${row.sourceMatchId||row.itfOopMatchId||''}`;}
 export function projectOopMatch(row,player,id){
+ if(itfBye(row))return null;
+ if(itfWalkover(row))row={...row,walkover:true,score:'W/O',status:'completed'};
  const index=row.teams.findIndex(team=>team.players.some(p=>p.officialId===id));if(index<0)return null;
  const own=row.teams[index],opponents=row.teams.flatMap((team,i)=>i===index?[]:team.players),partners=own.players.filter(p=>p.officialId!==id);
  const participant=(p,team)=>({...p,id:p.officialId||'',profileId:p.officialId||'',worldTennisId:p.officialId||'',sourceCircuit:'itf',sourcePlayerId:p.officialId||'',nationalityCode:p.nationality||'',seed:team.seeding??null,entryType:team.entryStatus||''});

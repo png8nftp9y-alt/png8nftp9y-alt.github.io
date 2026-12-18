@@ -1,3 +1,4 @@
+import {itfWalkover} from './itf-match-display.mjs';
 // D1_WRITE_POLICY: incremental; buildIncrementalSyncPlan contract enforced by
 // conditional UPSERTs guarded against the exact accepted match payload.
 const sqlString=value=>"'"+String(value??'').replaceAll("'","''")+"'";
@@ -17,6 +18,7 @@ export function itfParticipantSQL(match,{expectedPayload}={}){
  });
 }
 export function itfMatchScore(match){
+ if(itfWalkover(match))return 'W/O';
  if(match.score||match.result)return String(match.score||match.result);
  const a=String(match.teams?.[0]?.score||'').trim().split(/\s+/).filter(Boolean),b=String(match.teams?.[1]?.score||'').trim().split(/\s+/).filter(Boolean);
  return a.length===b.length?a.map((s,i)=>s+'-'+b[i]).join(' '):'';

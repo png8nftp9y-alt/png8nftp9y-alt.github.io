@@ -1,3 +1,4 @@
+import {itfBye,itfWalkover} from '../../../src/v3/itf-match-display.mjs';
 // D1_READ_ONLY: exact native identities and indexed competition/document keys.
 // The immutable acquired draw is authoritative even when normalized match rows are absent.
 import {readItfDrawText} from './itf-draw-document-reader.mjs';
@@ -25,6 +26,7 @@ export async function opponentItfDocumentHistory(db,{identity,entries=[],existin
     continue;
    }
    for(const [index,raw] of (doc.matches||[]).entries()){
+    if(itfBye({...raw,event:version.event}))continue;
     const people=itfMatchParticipants({...raw,id:''}),self=people.find(p=>p.source_player_id===native);
     if(!self)continue;
     const sex=/^([BG])-/.exec(version.event)?.[1];if(sex)verifiedSex.add(sex);
@@ -32,8 +34,9 @@ export async function opponentItfDocumentHistory(db,{identity,entries=[],existin
     const sourceId=String(raw.matchId||''),canonicalId=sourceId?`match_itf_${competitionId.toLowerCase()}_${version.event.toLowerCase()}_${sourceId}`:'';
     if(excludeMatchId&&(excludeMatchId===sourceId||excludeMatchId===canonicalId))continue;
     const decorate=p=>({name:p.display_name,nationality:p.nationality,profileId:p.source_player_id});
+    const winningTeams=new Set(people.filter(p=>Number(p.is_winner)===1).map(p=>p.team_index));
     const score=itfMatchScore(raw),oriented=self.team_index===1?score.split(/\s+/).map(s=>s.replace(/^(\d+(?:\(\d+\))?)-(\d+(?:\(\d+\))?)$/,'$2-$1')).join(' '):score;
-    matches.push({matchId:canonicalId||`itf-document:${competitionId}:${version.event}:${index}`,date:played,event:version.event,round:raw.round||raw.roundName||'',drawUrl:raw.sourceUrl||doc.sourceUrl||entry.sourceUrl||'',score:oriented,status:raw.status||'',won:Boolean(self.is_winner),partners:people.filter(p=>p!==self&&p.team_index===self.team_index).map(decorate),opponents:people.filter(p=>p.team_index!==self.team_index).map(decorate)});
+    matches.push({matchId:canonicalId||`itf-document:${competitionId}:${version.event}:${index}`,date:played,circuit:'itf',walkover:itfWalkover(raw),eventClassificationCode:raw.eventClassificationCode||version.event.split('-')[2],roundNumber:raw.roundNumber,event:version.event,round:raw.round||raw.roundName||'',drawUrl:raw.sourceUrl||doc.sourceUrl||entry.sourceUrl||'',score:oriented,status:itfWalkover(raw)||winningTeams.size===1?'completed':raw.status||'',outcomeConfirmed:winningTeams.size===1,won:winningTeams.size===1?winningTeams.has(self.team_index):undefined,partners:people.filter(p=>p!==self&&p.team_index===self.team_index).map(decorate),opponents:people.filter(p=>p.team_index!==self.team_index).map(decorate)});
    }
   }
   // Only exact native-ID participation in current valid documents proves relevance.

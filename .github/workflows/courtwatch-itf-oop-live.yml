@@ -1,6 +1,15 @@
 name: Court Watch ITF OOP and results live
 on:
   workflow_dispatch:
+    inputs:
+      repair_competition:
+        description: Optional exact tournament for one-day repair; leave both repair fields empty for normal live
+        type: string
+        default: ''
+      repair_date:
+        description: Optional official local date YYYY-MM-DD; only that OOP day is reread
+        type: string
+        default: ''
   # Cloudflare watchdog at minutes 05 and 35; no duplicate GitHub cron.
   push:
     branches: [main]
@@ -26,7 +35,7 @@ jobs:
       - name: Verify the same Chrome channel used by ITF draws
         run: google-chrome --version
       - name: Validate OOP engines and Agenda projection
-        run: node --test src/v3/itf-oop.test.mjs src/v3/itf-oop-details.test.mjs src/v3/itf-oop-live-window.test.mjs src/v3/itf-oop-ui.test.mjs
+        run: node --test src/v3/itf-display-regressions.test.mjs src/v3/itf-oop.test.mjs src/v3/itf-oop-details.test.mjs src/v3/itf-oop-live-window.test.mjs src/v3/itf-oop-ui.test.mjs
       - name: Configure private R2 access
         env:
           ACCOUNT: ${{ secrets.R2_ACCOUNT_ID }}
@@ -46,6 +55,8 @@ jobs:
         env:
           ITF_ACQUISITION_URL: ${{ secrets.ITF_ACQUISITION_URL }}
           ITF_ACQUIRER_TOKEN: ${{ secrets.ITF_ACQUIRER_TOKEN }}
+          ITF_OOP_REPAIR_COMPETITION: ${{ inputs.repair_competition || '' }}
+          ITF_OOP_REPAIR_DATE: ${{ inputs.repair_date || '' }}
           ITF_OOP_TRANSPORT: browser
           ITF_OOP_RETRY_GAPS: ${{ inputs.retry_gaps || 'false' }}
         run: node src/v3/run-itf-oop.mjs live

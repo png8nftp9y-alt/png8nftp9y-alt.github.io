@@ -1,3 +1,4 @@
+import * as itfDisplayRules from '../../../src/v3/itf-match-display.mjs';
 import {opponentItfOopHistory} from '../lib/opponent-itf-oop.mjs';
 import {annotateAgendaTimeZones} from '../lib/agenda-time-zones.mjs';
 import {enrichItfOopDrawLabels} from '../lib/itf-oop-draw-labels.mjs';
@@ -30,8 +31,8 @@ function view(){
  fullMatchRoundLabel:m=>m.round,displayDate:x=>x,opponentTournamentEventLinks:()=>'',
  tournamentOfficialUrl:()=>'',tournamentSurfaceLabel:()=>'',tournamentPlace:()=> 'Luogo da pubblicare',opponentTournamentDateLabel:()=>'',bindParticipantNavigation:()=>{}};
  ctx.enrichItfJuniorRankings=enrichItfJuniorRankings;ctx.opponentEuropeProfile=opponentEuropeProfile;ctx.enrichIdentityNationalities=async()=>{};
- vm.createContext(ctx);
- vm.runInContext(slice(source,'const normalizedDesignation =','const circuit =')+slice(source,'function tournamentConcluded(','function playerTournamentEligible(')+
+ Object.assign(ctx,itfDisplayRules);vm.createContext(ctx);
+ vm.runInContext(slice(source,'// Shared presentation state:','function activeTournamentPlayers(')+slice(source,'const normalizedDesignation =','const circuit =')+slice(source,'function tournamentConcluded(','function playerTournamentEligible(')+
  slice(source,'const circuit =','const circuitRank =')+
  slice(source,'function agendaKey(','function mergeKnownMatches(')+
  slice(source,'function incompleteCompletedScore(','function opponentHistoryRoundLabel(')+
@@ -43,7 +44,7 @@ test('browser and Worker use identical tournament selection, including cached hi
  const back=readFileSync(new URL('../lib/opponent-tournament-window.mjs',import.meta.url),'utf8').replace(/^export /,'').trim();
  assert.equal(front,back);
  const v=view(),rows=[1,2,3,4].map(i=>({id:'p'+i,startDate:'2026-09-0'+i,endDate:'2026-09-0'+i,matches:[{matchId:'te|'+i,score:'6-2 6-3',won:true,status:'completed',opponents:[{name:'Other'}]}]}));
- rows.push(...[7,8,9].map(i=>({id:'entry'+i,startDate:'2026-10-0'+i,endDate:'2026-10-0'+i,matches:[]})),{id:'current',startDate:'2026-10-12',endDate:'2026-10-18',matches:[]},{id:'future',startDate:'2026-10-21',matches:[]});
+ rows.push(...[7,8,9].map(i=>({id:'entry'+i,startDate:'2026-10-0'+i,endDate:'2026-10-0'+i,matches:[]})),{id:'current',startDate:'2026-10-12',endDate:'2026-10-18',drawConfirmed:true,matches:[]},{id:'future',startDate:'2026-10-21',matches:[]});
  const data=v.ctx.opponentHistoryProjection({tournaments:rows});
  assert.deepEqual(Array.from(data.tournaments,t=>t.id),['current','p4','p3','p2']);
  assert.equal(data.tournaments[1].matches.length,1);assert.equal(data.tournaments[1].circuit,'tennis-europe');
@@ -120,7 +121,7 @@ test('SQLite Europe history through the real API assembler renders current and p
    currentTennisEuropePlayerRanking:async()=>({rankings:[]}),currentRankingCategoryAllowed:()=>true};
   ctx.opponentItfDocumentHistory=(await import('../lib/opponent-itf-document-history.mjs')).opponentItfDocumentHistory;
   ctx.enrichItfJuniorRankings=enrichItfJuniorRankings;ctx.opponentEuropeProfile=opponentEuropeProfile;ctx.enrichIdentityNationalities=async()=>{};
- vm.createContext(ctx);
+ Object.assign(ctx,itfDisplayRules);vm.createContext(ctx);
   vm.runInContext(slice(worker,'function missingOptionalTable(','async function enrichTennisEuropeRankings(')+
    slice(worker,'const incompleteCompletedScore=','async function itfTournamentMetadata(')+
    slice(readFileSync(new URL('../lib/opponent-canonical-history.mjs',import.meta.url),'utf8'),'export async function boundedRows(','export async function otherCircuitOpponentHistory(').replace('export ','')+

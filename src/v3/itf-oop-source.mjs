@@ -1,3 +1,4 @@
+import {itfBye,itfWalkover} from './itf-match-display.mjs';
 import {oopSchedule,annotateOopCourtSchedule} from './itf-oop-schedule.mjs';
 import {OOP_API as API,canonicalOopUrl} from './itf-oop-site.mjs';
 import {officialItfPlayerId} from '../../cloudflare/app-api/lib/itf-oop.mjs';
@@ -49,15 +50,15 @@ export function parseOopDay(raw,tournament,day,observedAt){
    if(!Array.isArray(match.teams)||match.teams.length!==2)throw Error('itf_oop_invalid_teams');
    const teams=match.teams.map(team=>{
     if(!Array.isArray(team.players))throw Error('itf_oop_invalid_players');
-    return {players:team.players.map(player).filter(Boolean),isWinner:team.isWinner===true,seeding:team.seeding??null,entryStatus:String(team.entryStatus||''),scores:team.scores};
+    return {players:team.players.map(player).filter(Boolean),isWinner:team.isWinner===true,seeding:team.seeding??null,entryStatus:String(team.entryStatus||''),isBye:team.isBye===true,scores:team.scores};
    });
    if(teams.filter(t=>t.isWinner).length>1)throw Error('itf_oop_conflicting_winners');
    const schedule=oopSchedule(match.schedule);
    const score=scores(teams),complete=teams.some(t=>t.isWinner),event=String(match.eventDesc||match.matchDescription||'');
-   rows.push({sourceMatchId,competitionId:tournament.competitionId.toUpperCase(),date:day.date,orderOfPlayDayId:day.id,observedAt,sourceUrl:canonicalOopUrl(tournament.sourceUrl).replace(/\/$/,'')+'/order-of-play/',tournament:{name:tournament.name||tournament.tournamentName||'',location:tournament.location||'',startDate:tournament.startDate,endDate:tournament.endDate,sourceUrl:canonicalOopUrl(tournament.sourceUrl),surface:tournament.surface||tournament.courtSurface||'',environment:tournament.environment||tournament.indoorOutdoor||''},surface:tournament.surface||tournament.courtSurface||'',environment:tournament.environment||tournament.indoorOutdoor||'',tournamentName:tournament.name||tournament.tournamentName||'',event,draw:event,round:String(match.roundGroupDesc||''),eventClassificationCode:String(match.eventClassificationCode||''),matchType:teams.some(t=>t.players.length>1)?'doubles':'singles',court:String(court.courtName||''),courtMatchNumber:match.matchNumber??null,sourceCourtMatchNumber:match.matchNumber??null,...schedule,retired:match.resultStatusCode==='RET',walkover:match.resultStatusCode==='WO',status:complete?'completed':'scheduled',resultStatusCode:String(match.resultStatusCode||''),resultStatusDesc:String(match.resultStatusDesc||''),playStatusCode:String(match.playStatusCode||''),playStatusDesc:String(match.playStatusDesc||''),score,teams});
+   rows.push({sourceMatchId,competitionId:tournament.competitionId.toUpperCase(),date:day.date,orderOfPlayDayId:day.id,observedAt,sourceUrl:canonicalOopUrl(tournament.sourceUrl).replace(/\/$/,'')+'/order-of-play/',tournament:{name:tournament.name||tournament.tournamentName||'',location:tournament.location||'',startDate:tournament.startDate,endDate:tournament.endDate,sourceUrl:canonicalOopUrl(tournament.sourceUrl),surface:tournament.surface||tournament.courtSurface||'',environment:tournament.environment||tournament.indoorOutdoor||''},surface:tournament.surface||tournament.courtSurface||'',environment:tournament.environment||tournament.indoorOutdoor||'',tournamentName:tournament.name||tournament.tournamentName||'',event,draw:event,round:String(match.roundGroupDesc||''),eventClassificationCode:String(match.eventClassificationCode||''),matchType:teams.some(t=>t.players.length>1)?'doubles':'singles',court:String(court.courtName||''),courtMatchNumber:match.matchNumber??null,sourceCourtMatchNumber:match.matchNumber??null,...schedule,scheduleRevision:2,isBye:match.isBye===true,retired:match.resultStatusCode==='RET',walkover:match.resultStatusCode==='WO',status:complete?'completed':'scheduled',resultStatusCode:String(match.resultStatusCode||''),resultStatusDesc:String(match.resultStatusDesc||''),playStatusCode:String(match.playStatusCode||''),playStatusDesc:String(match.playStatusDesc||''),score,teams});
   }
  }
- return annotateOopCourtSchedule(rows);
+ return annotateOopCourtSchedule(rows.filter(row=>!itfBye(row)).map(row=>itfWalkover(row)?{...row,walkover:true,score:'W/O',status:'completed'}:row));
 }
 export {fetchOopJson} from './itf-oop-http.mjs';
 import {fetchOopJson} from './itf-oop-http.mjs';

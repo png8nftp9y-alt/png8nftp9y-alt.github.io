@@ -1,3 +1,4 @@
+import {itfBye,itfWalkover} from '../../../src/v3/itf-match-display.mjs';
 import {nativeTennisEuropeLabels} from './tennis-europe-participant-labels.mjs';
 import {playerNameKey} from './player-circuit-profiles.mjs';
 import {playerSourceMetadata} from './personal-player-metadata.mjs';
@@ -103,8 +104,9 @@ export function historyFromSources(player,circuit,native,aliases,sources){
   const competitionId=raw.competitionId||t.competitionId||source.source_tournament_id||source.tournament_id;
   const tournament={...t,id:source.tournament_id,competitionId,name:t.name||t.tournamentName||raw.tournamentName||competitionId,circuit,playerId:player.id,playerName:player.name,calendarState:'draw_confirmed',entryStatus:'official_draw',calendarListLabel:'',startDate:t.startDate||t.officialStartDate||source.played_date,endDate:t.endDate||source.played_date};
   tournaments.set(source.tournament_id,tournament);
+  if(circuit==='itf'&&itfBye(raw))continue;
   const event=raw.event||raw.draw||'',double=partners.length>0||/^GD|^BD|DOUBLE/i.test(event);
-  const score=own.team_index===1?reverseScore(raw.score||raw.result):String(raw.score||raw.result||'');
+  const score=circuit==='itf'&&itfWalkover(raw)?'W/O':own.team_index===1?reverseScore(raw.score||raw.result):String(raw.score||raw.result||'');
   // Zero is also the default for participants in unplayed matches. An
   // outcome exists only when exactly one team has a confirmed winner.
   const winningTeams=new Set(people.filter(p=>Number(p.is_winner)===1).map(p=>p.team_index));

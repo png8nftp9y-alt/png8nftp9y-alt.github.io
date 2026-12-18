@@ -1,3 +1,4 @@
+import * as itfDisplayRules from './itf-match-display.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -5,8 +6,8 @@ import vm from 'node:vm';
 
 const source = readFileSync(new URL('../../v3.js', import.meta.url), 'utf8');
 const section = (start, end) => source.slice(source.indexOf(`function ${start}(`), source.indexOf(`function ${end}(`));
-const context = vm.createContext({
-  readableText: value => String(value || ''),
+const context = vm.createContext({...itfDisplayRules,
+  circuit:m=>m.circuit,readableText: value => String(value || ''),
   esc: value => String(value || ''),
   matchMeta: () => ({ op: 'Opponent' }),
   courtWatchPlayerByName: () => null,

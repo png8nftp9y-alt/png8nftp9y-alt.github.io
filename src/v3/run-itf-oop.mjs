@@ -6,7 +6,7 @@ import fs from 'node:fs/promises';
 import {fileURLToPath} from 'node:url';
 import {HISTORY_FROM,TODAY} from './itf-common.mjs';
 import {OOP_ORIGIN,OOP_API as API,canonicalOopUrl} from './itf-oop-site.mjs';
-import {acquireOop,fetchOopJson} from './itf-oop-source.mjs';
+import {acquireOop,fetchOopJson,parseOopDays,parseOopDay} from './itf-oop-source.mjs';
 import {awsOopStore,OopPublisher} from './itf-oop-store.mjs';
 import {ITF_OOP_PREFIX} from '../../cloudflare/app-api/lib/itf-oop.mjs';
 const shift=(day,n)=>new Date(Date.parse(day+'T00:00:00Z')+n*86400000).toISOString().slice(0,10);
@@ -36,10 +36,22 @@ export async function historicalOopCatalogue({get=fetchOopJson,today=TODAY}={}){
  if(!tournaments.length)throw Error('itf_oop_historical_catalogue_unexpectedly_empty');
  return {version:1,coverageFrom:HISTORY_FROM,coverageUntil:until,tournaments};
 }
-export async function runOop({mode,store,get=fetchOopJson,catalogue,today=TODAY,batchSize=8,retryGaps=false,liveRetryDelays=Array(18).fill(60000),deadline=Date.now()+18*60000,onSourceFailure=event=>console.warn(JSON.stringify({event:'itf_oop_source_failure',...event}))}={}){
+export async function runOop({mode,store,repairCompetition='',repairDate='',get=fetchOopJson,catalogue,today=TODAY,batchSize=8,retryGaps=false,liveRetryDelays=Array(18).fill(60000),deadline=Date.now()+18*60000,onSourceFailure=event=>console.warn(JSON.stringify({event:'itf_oop_source_failure',...event}))}={}){
  if(!['live','history'].includes(mode))throw Error('Invalid ITF OOP mode');
  const reader=createOopReader({read:get,deadline,onFailure:onSourceFailure});
  const saved=await store.get(`${ITF_OOP_PREFIX}/${mode}/checkpoint.json`),publisher=new OopPublisher(store,mode,saved,{defer:true});
+ // Explicit manual repair: one tournament/day, no calendar scan or chained history.
+ if(repairCompetition||repairDate){
+  if(mode!=='live'||!/^J-[A-Z0-9-]+$/.test(repairCompetition)||!/^\d{4}-\d{2}-\d{2}$/.test(repairDate)||new Date(repairDate+'T00:00:00Z').toISOString().slice(0,10)!==repairDate||repairDate<HISTORY_FROM||repairDate>shift(today,1))throw Error('itf_oop_invalid_targeted_day');
+  const tournament=catalogue?.tournaments?.find(t=>String(t.competitionId).toUpperCase()===repairCompetition);
+  if(!tournament||repairDate<shift(tournament.qualificationStartDate||tournament.startDate,-7)||repairDate>tournament.endDate)throw Error('itf_oop_targeted_tournament_day_not_in_catalogue');
+  const days=parseOopDays(await reader(`${API}/GetOrderOfPlayDays?tournamentKey=${repairCompetition.toLowerCase()}`,tournament.sourceUrl)),day=days.find(d=>d.date===repairDate);
+  if(!day)throw Error('itf_oop_targeted_day_not_published');
+  const matches=parseOopDay(await reader(`${API}/GetOrderOfPlay?orderOfPlayDayId=${day.id}`,tournament.sourceUrl),tournament,day,new Date().toISOString());
+  if(!matches.length)throw Error('itf_oop_targeted_day_empty_preserved');
+  const outcome=await publisher.publishWindow({competitionId:repairCompetition,days:[day],matches});await publisher.checkpoint();
+  return {version:1,mode:'live',targetedRepair:true,status:outcome.omitted.length?'partial':'green',processed:[{competitionId:repairCompetition,date:repairDate,days:1,matches:matches.length}],omitted:outcome.omitted,failures:[],remaining:0,sourceRequests:reader.stats,bucketWrites:publisher.writes};
+ }
  if(mode==='history'){
   catalogue=await store.get(`${ITF_OOP_PREFIX}/history/catalogue.json`);
   if(!catalogue||catalogue.coverageFrom!==HISTORY_FROM||catalogue.coverageUntil<shift(today,-1)){
@@ -80,7 +92,7 @@ if(process.argv[1]===fileURLToPath(import.meta.url)){
   const catalogue=mode==='live'?JSON.parse(await fs.readFile('dist/v3/source_itf_tournaments.json','utf8')):null;
   if(process.env.ITF_OOP_TRANSPORT==='browser')browser=await createOopBrowserSource();
   else if(process.env.ITF_OOP_TRANSPORT&&!['direct','authorized_acquirer'].includes(process.env.ITF_OOP_TRANSPORT))throw Error('itf_oop_unknown_transport');
-  result=await runOop({mode,store:awsOopStore(),catalogue,...(browser?{get:browser.read}:{}),batchSize:Number(process.env.ITF_OOP_BATCH_SIZE||8),retryGaps:process.env.ITF_OOP_RETRY_GAPS==='true'});
+  result=await runOop({mode,repairCompetition:String(process.env.ITF_OOP_REPAIR_COMPETITION||'').trim().toUpperCase(),repairDate:String(process.env.ITF_OOP_REPAIR_DATE||'').trim(),store:awsOopStore(),catalogue,...(browser?{get:browser.read}:{}),batchSize:Number(process.env.ITF_OOP_BATCH_SIZE||8),retryGaps:process.env.ITF_OOP_RETRY_GAPS==='true'});
   result.transport=browser?'browser_session':'direct_or_configured_acquirer';if(browser)result.browser=browser.stats;
  }catch(error){result={mode,status:'red',failures:[{reason:error.message,...(error.diagnostic?{diagnostic:error.diagnostic}:{})}]};}
  finally{await browser?.close();}
@@ -88,5 +100,5 @@ if(process.argv[1]===fileURLToPath(import.meta.url)){
  console.log(JSON.stringify(result,null,2));
  if(process.env.GITHUB_STEP_SUMMARY)await fs.appendFile(process.env.GITHUB_STEP_SUMMARY,`\n## ITF OOP ${mode}\n\nStato: **${result.status}** · acquisiti: ${result.processed?.length||0} · rimanenti: ${result.remaining??'?'} · lacune: ${result.gaps?.length||0}\n\n\`\`\`json\n${JSON.stringify(result,null,2)}\n\`\`\`\n`);
  if(process.env.GITHUB_OUTPUT)await fs.appendFile(process.env.GITHUB_OUTPUT,`remaining=${result.remaining||0}\n`);
- if(result.status==='red')process.exitCode=2;else if(mode==='history'&&result.status!=='green')process.exitCode=2;
+ if(result.status==='red'||result.targetedRepair&&result.status!=='green')process.exitCode=2;else if(mode==='history'&&result.status!=='green')process.exitCode=2;
 }

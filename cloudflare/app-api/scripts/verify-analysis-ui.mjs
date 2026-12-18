@@ -53,7 +53,7 @@ for(const scenario of [
 }
 const labelStart=source.indexOf('function playerLabelHtml('), labelEnd=source.indexOf('function playerTeamHtml(',labelStart);
 const labels=source.slice(labelStart,labelEnd);
-assert.ok(labels.indexOf('participantDesignationHtml')<labels.indexOf('nationalityHtml') && labels.indexOf('nationalityHtml')<labels.indexOf('teRankHtml'), 'participant label order remains designation, nationality, available ranking');
+assert.ok(!labels.includes('participantDesignationHtml') && labels.indexOf('nationalityHtml')<labels.indexOf('teRankHtml'), 'personal match rows show nationality/rank only; designations are Agenda-only');
 assert.ok(hasSource('function tournamentSurfaceLabel(') && hasSource('[place,courtConditions].filter(Boolean).join'), 'agenda and player tournament headers must expose court conditions');
 assert.ok(hasSource('m.opponentDesignations||m.opponentEntryTypes||m.opponentSeeds') && hasSource('participantDesignation(m,"player")'), 'all match views must normalize seed, WC and Q aliases');
 assert.ok(hasSource('const projection=await projectionPromise'), 'the UI must wait for the authoritative projection instead of flickering to a partial fallback');

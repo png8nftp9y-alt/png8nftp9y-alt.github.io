@@ -735,3 +735,6 @@ button,a,[role="link"],summary{touch-action:manipulation}
 .unifiedMatchRow .inlinePlayerLink,.unifiedMatchRow .opponentName{min-width:0;max-width:100%;white-space:normal!important;overflow-wrap:anywhere}
 
 .agendaWhen .agendaItalianTime{display:block;font-size:10px;font-weight:600;line-height:1.25;color:var(--muted);margin:0}
+
+/* Italian clock follows the official time even under legacy flex order rules. */
+.agendaWhen .agendaItalianTime{order:5!important;display:block;font-size:16px!important;font-weight:850!important;line-height:1.2;color:var(--blue)!important;margin:0}

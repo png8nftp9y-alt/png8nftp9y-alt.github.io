@@ -43,7 +43,7 @@ for(const doc of complete){
  for(const raw of presenceOnly?[]:doc.matches||[]){
   const sourceMatchId=String(raw.matchId||crypto.createHash('sha256').update(stable(raw)).digest('hex').slice(0,20));
   const id=`match_itf_${competitionId.toLowerCase()}_${event.toLowerCase()}_${sourceMatchId}`;
-  const row={id,tournamentId,circuit:'itf',playedDate:String(raw.playedDate||raw.date||''),sourceMatchId,competitionId,event,round:raw.round||'',roundNumber:raw.roundNumber??null,teams:raw.teams||[],winnerTeam:raw.winnerTeam??null,sourceUrl:raw.sourceUrl||doc.sourceUrl||source.sourceUrl||'',payloadVersion:1};
+  const row={id,tournamentId,circuit:'itf',playedDate:String(raw.playedDate||raw.date||''),sourceMatchId,competitionId,event,round:raw.round||'',roundNumber:raw.roundNumber??null,eventClassificationCode:raw.eventClassificationCode||event.split('-')[2],resultStatus:raw.resultStatus||raw.resultStatusDesc||'',resultStatusCode:raw.resultStatusCode??null,playStatusCode:raw.playStatusCode??null,walkover:raw.walkover===true,isBye:raw.isBye===true,teams:raw.teams||[],winnerTeam:raw.winnerTeam??null,sourceUrl:raw.sourceUrl||doc.sourceUrl||source.sourceUrl||'',payloadVersion:1};
   row._itfDrawObservedAt=tasks.get(competitionId+'|'+event).row.observedAt;
   matchMap.set(id,row);
   const hasResult=(raw.winnerTeam!==null&&raw.winnerTeam!==undefined)||(raw.teams||[]).some(team=>String(team.score||'').trim());

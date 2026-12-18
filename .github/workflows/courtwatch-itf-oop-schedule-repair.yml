@@ -1,0 +1,87 @@
+name: Court Watch ITF OOP recupero orari
+on:
+  workflow_dispatch:
+    inputs:
+      continue_batches:
+        type: boolean
+        default: true
+      retry_gaps:
+        type: boolean
+        default: false
+permissions: {contents: read}
+jobs:
+  recover:
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [live, history]
+    concurrency:
+      group: courtwatch-itf-oop-${{ matrix.mode }}
+      cancel-in-progress: false
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with: {ref: main}
+      - uses: actions/setup-node@v4
+        with: {node-version: 22, cache: npm}
+      - name: Install existing ITF browser dependency
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Verify the same Chrome channel used by ITF draws
+        run: google-chrome --version
+      - name: Validate OOP engines and Agenda projection
+        run: node --test src/v3/itf-display-regressions.test.mjs src/v3/itf-oop.test.mjs src/v3/itf-oop-details.test.mjs src/v3/itf-oop-live-window.test.mjs src/v3/itf-oop-ui.test.mjs
+      - name: Configure private R2 access
+        env:
+          ACCOUNT: ${{ secrets.R2_ACCOUNT_ID }}
+          BUCKET: ${{ secrets.R2_BUCKET }}
+          ACCESS: ${{ secrets.R2_ACCESS_KEY_ID }}
+          SECRET: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+        run: |
+          test -n "$ACCOUNT" && test -n "$BUCKET" && test -n "$ACCESS" && test -n "$SECRET"
+          echo "R2_ACCOUNT_ID=$ACCOUNT" >> "$GITHUB_ENV"
+          echo "R2_BUCKET=$BUCKET" >> "$GITHUB_ENV"
+          echo "AWS_ACCESS_KEY_ID=$ACCESS" >> "$GITHUB_ENV"
+          echo "AWS_SECRET_ACCESS_KEY=$SECRET" >> "$GITHUB_ENV"
+          echo "AWS_DEFAULT_REGION=auto" >> "$GITHUB_ENV"
+          if ! command -v aws >/dev/null; then pip install --disable-pip-version-check awscli; fi
+      - name: Recover acquired dates
+        env:
+          ITF_SCHEDULE_RETRY_GAPS: ${{ inputs.retry_gaps }}
+          ITF_ACQUISITION_URL: ${{ secrets.ITF_ACQUISITION_URL }}
+          ITF_ACQUIRER_TOKEN: ${{ secrets.ITF_ACQUIRER_TOKEN }}
+        run: node src/v3/run-itf-schedule-repair.mjs ${{ matrix.mode }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: schedule-${{ matrix.mode }}
+          path: dist/v3/itf-oop/schedule-repair-*.json
+          if-no-files-found: error
+  summary:
+    needs: recover
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    permissions: {actions: write, contents: read}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: schedule-*
+          merge-multiple: true
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          CONTINUE: ${{ inputs.continue_batches }}
+        run: |
+          node <<'JS'
+          const rows=['live','history'].map(mode=>{
+            const r=require('./schedule-repair-'+mode+'.json');
+            if(r.mode!==mode||r.status==='red'||![r.remaining,r.gaps].every(n=>Number.isSafeInteger(n)&&n>=0)||r.repairComplete!==(r.remaining+r.gaps===0))throw Error('Invalid report '+mode);
+            return r;
+          });
+          const pending=rows.some(r=>r.remaining>0), done=rows.every(r=>r.repairComplete);
+          require('fs').appendFileSync(process.env.GITHUB_STEP_SUMMARY,'repairComplete='+done+'\n');
+          if(pending&&process.env.CONTINUE==='true'){
+            if(!rows.some(r=>r.processed.length))throw Error('No progress');
+            require('child_process').execFileSync('gh',['workflow','run','courtwatch-itf-oop-schedule-repair.yml','--repo',process.env.GITHUB_REPOSITORY,'--ref','main','-f','continue_batches=true','-f','retry_gaps=false']);
+          }
+          if(rows.some(r=>r.gaps))process.exitCode=1;
+          JS

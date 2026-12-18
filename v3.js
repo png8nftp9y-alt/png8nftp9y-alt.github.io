@@ -1463,6 +1463,28 @@ function annotateCourtAnchors(rows){
  return rows;
 }
 // AGENDA_TIME_HELPERS_END
+// ITF_MATCH_DISPLAY_START
+// Pure source-evidence rules shared by saved OOP projection and presentation.
+function itfQualifying(m={}){m=m||{};return /^S?Q\s*\d+$/i.test(String(m.round||m.roundName||'').trim())||/^Q(?:UAL(?:IFYING|IFICATION)?)?$/i.test(String(m.eventClassificationCode||''))||/(?:^|-)Q(?:-|$)|qualif/i.test([m.event,m.draw,m.round,m.roundName,m.phase].filter(Boolean).join(' '));}
+function itfRoundOrdinal(m={}){m=m||{};const r=String(m.round||m.roundName||'').trim(),words={first:1,second:2,third:3,fourth:4,fifth:5,sixth:6};const word=r.match(/\b(first|second|third|fourth|fifth|sixth)\s+round\b/i),n=r.match(/\b([1-9])(?:st|nd|rd|th)\s+round\b/i)||r.match(/\bround\s+([1-9])\b/i)||r.match(/^(?:S?Q|R)\s*([1-9])$/i);return /quarter|semi|final|\b[QS]F\b|^F$/i.test(r)?0:word?words[word[1].toLowerCase()]:n?Number(n[1]):!r&&Number.isInteger(Number(m.roundNumber))&&Number(m.roundNumber)>0?Number(m.roundNumber):0;}
+function itfRoundPresentation(m={}){m=m||{};const n=itfRoundOrdinal(m);if(itfQualifying(m))return {code:n?'SQ'+n:'Q',full:n?'Qualification round '+n:'Qualification'+(m.round?' · '+m.round:'')};return n?{code:'R'+n,full:'Round '+n}:null;}
+function itfEventCode(m={}){m=m||{};const raw=[m.playerTypeCode,m.gender,m.event,m.draw].filter(Boolean).join(' ');const female=/\b(?:G|W)(?:\b|[SD])|girls?|women|female|femmin/i.test(raw),male=!female&&/\b(?:B|M)(?:\b|[SD])|boys?|men|male|maschi/i.test(raw),doubles=m.matchType==='doubles'||m.matchTypeCode==='D'||/doubles?|doppio|(?:^|[-\s])[BGMWX]-?D(?:\b|\d)/i.test(raw),singles=m.matchType==='singles'||m.matchTypeCode==='S'||/singles?|singolare|(?:^|[-\s])[BGMW]-?S(?:\b|\d)/i.test(raw);return (female||male)&&(doubles||singles)?(female?'W':'M')+(doubles?'D':'S'):'';}
+function itfWalkover(m={}){m=m||{};return m.walkover===true||/^(?:WO|W\/O|WALKOVER)$/i.test(String(m.resultStatusCode||'').replace(/[.\s]/g,''))||/\bwalk\s*over\b|\bw\s*\/\s*o\b/i.test([m.resultStatus,m.resultStatusDesc,m.resultType,m.completedBy,m.score,m.result,m.status].filter(Boolean).join(' '));}
+function itfBye(m={}){m=m||{};
+ if(m.bye===true||m.isBye===true||/^BYE$/i.test(String(m.resultStatusCode||'')))return true;
+ const teams=m.teams||[];if(teams.some(t=>t.isBye===true||/^BYE$/i.test(String(t.entryStatus||''))||(t.players||[]).some(p=>/^BYE$/i.test(String(p?.name||[p?.givenName,p?.familyName].filter(Boolean).join(' '))))))return true;
+ // A confirmed first-round advancement into an empty KO bracket slot is not
+ // a future match against an unknown opponent. Never infer W/O from a blank score.
+ if(itfWalkover(m)||itfRoundOrdinal(m)!==1||!/-KO\b|^KO$/i.test(String(m.event||m.draw||m.structure||'')))return false;
+ // Older cached opponent projections retained the positive advancement but not
+ // the raw teams. A win with no opposing person is the same empty bracket slot.
+ if(teams.length!==2)return !m.score&&!m.result&&m.won===true&&Array.isArray(m.opponents)&&m.opponents.length===0;
+ const populated=teams.map(t=>(t.players||[]).some(p=>p&&String(p.name||[p.givenName,p.familyName].filter(Boolean).join(' ')).trim()));
+ if(populated.filter(Boolean).length!==1||m.score||m.result||teams.some(t=>String(t.score||'').trim()||(t.scores||[]).some(s=>s?.score!=null)))return false;
+ const winning=teams.map((t,i)=>t.isWinner===true?i:-1).filter(i=>i>=0),winner=winning.length===1?winning[0]:Number.isInteger(m.winnerTeam)&&m.winnerTeam>=0?m.winnerTeam:-1;
+ return winner>=0&&populated[winner]===true;
+}
+// ITF_MATCH_DISPLAY_END
 function itfAgendaClockMinutes(m) { return agendaSourceMinutes(m); }
 function itfAgendaEstimatedMinutes(m) { return agendaLocalMinutes(m); }
 function agendaHasItalianTime(m) {
@@ -1472,18 +1494,14 @@ function agendaMatchDay(m) { return agendaHasItalianTime(m) ? m.italianDate : ag
 function agendaItalianTimeHtml(m) {
   return agendaHasItalianTime(m) && m.italianTimeDifferent ? `<small class="agendaItalianTime">(${esc(m.italianTime)} ora italiana)</small>` : "";
 }
-function itfAgendaSchedule(m) {
-  const label = readableText(m.scheduleLabel || m.scheduleQualifier || ""),
-    rest = Boolean(m.afterRest) || /after\s+(?:suitable\s+)?rest/i.test(label),
-    followed = Boolean(m.followedBy) || /followed\s+by/i.test(label),
-    notBefore = Boolean(m.notBefore) || /not\s+before/i.test(label),
-    explicit = itfAgendaClockMinutes(m), estimate = itfAgendaEstimatedMinutes(m),
-    clock = value => String(Math.floor(value/60)).padStart(2,"0")+":"+String(value%60).padStart(2,"0"),
-    timeText = Number.isFinite(explicit) ? (notBefore ? "N.B. " : "")+clock(explicit) : Number.isFinite(estimate) ? clock(estimate) : "—";
-  return {hideNumber:false,numberText:"",numberDetail:followed?"A seguire":"",restText:rest?"Dopo riposo":"",restDetail:"",timeText};
-}
+function itfAgendaSchedule(m) { return agendaSchedule(m); }
 function agendaSchedule(m) {
-  if (circuit(m) === "itf") return itfAgendaSchedule(m);
+  if (circuit(m) === "itf") {
+    const text=readableText(m.scheduleLabel || m.scheduleQualifier || ""), explicit=agendaSourceMinutes(m);
+    m={...m,time:Number.isFinite(explicit)?agendaMinutesClock(explicit):"",scheduleQualifier:m.scheduleQualifier||text,
+      followedBy:m.followedBy||/followed\s+by/i.test(text),afterRest:m.afterRest||/after\s+(?:suitable\s+)?rest/i.test(text),notBefore:m.notBefore||/not\s+before/i.test(text)};
+  }
+
   const raw = readableText(m.time || ""),
     qualifier = readableText(
       m.scheduleQualifier || m.scheduleLabel || m.officialScheduleLabel || "",
@@ -1510,7 +1528,7 @@ function agendaSchedule(m) {
       numberText: "",
       numberDetail: "",
       restText: "",
-      timeText: `N.B. ${time || "—"}`,
+      timeText: `N.B. ${agendaMinutesClock(agendaLocalMinutes(m)) || time || "—"}`,
     };
   if (followedBy) {
     const position = Number(m.relativeMatchNumber),
@@ -1727,7 +1745,7 @@ function monitoredNationality(playerId, fallback = "") {
 }
 function playerLabelHtml(player, nationality, ranking, designation = "", showDesignation = false) {
   const person = inlineParticipant(player);
-  return `${esc(person.name)}${showDesignation && !/^\d+$/.test(String(designation || person.designation).trim()) ? participantDesignationHtml(designation || person.designation) : ""}${nationalityHtml(nationality)}${teRankHtml(ranking)}`;
+  return `${esc(person.name)}${nationalityHtml(nationality)}${teRankHtml(ranking)}`;
 }
 function playerTeamHtml(m) {
   const source = circuit(m),
@@ -2285,9 +2303,10 @@ function matchTournamentKey(m) {
 }
 function agendaGenderClass(m) {
   const code = agendaEventCode(m).toUpperCase();
-  return code.startsWith("G") ? "girls" : code.startsWith("B") ? "boys" : "";
+  return /^[GW]/.test(code) ? "girls" : /^[BM]/.test(code) ? "boys" : "";
 }
 function agendaEventCode(m) {
+  if (m.circuit === "itf") return itfEventCode(m);
   const raw = readableText(`${m.event || ""} ${m.draw || ""}`),
     direct = raw.match(/\b(BS|GS|BD|GD|XD)\s*U?(\d{2})\b/i);
   if (direct) return direct[1].toUpperCase() + direct[2];
@@ -2308,6 +2327,7 @@ function agendaEventCode(m) {
   return gender && kind ? gender + kind + age : "";
 }
 function agendaRoundCode(m) {
+  if (m.circuit === "itf") { const round=itfRoundPresentation(m); if(round)return round.code; }
   const raw = readableText([m.round, m.roundName, m.stage, m.phase, m.group, m.format, m.drawFormat].filter(Boolean).join(" ")),
     source = readableText(`${m.event || ""} ${m.draw || ""}`),
     bonus = /bonus\s*draw/i.test(source),
@@ -2757,7 +2777,7 @@ function renderAgenda() {
     key = iso(state.agenda),
     items = dedupeAgendaMatches(
       (state.data.agenda || []).filter(
-        (m) => agendaMatchDay(m) === key && state.selected.has(m.playerId),
+        (m) => agendaMatchDay(m) === key && state.selected.has(m.playerId) && !(circuit(m) === "itf" && itfBye(m)),
       ),
     );
   items.sort(agendaChronologicalCompare);
@@ -3243,13 +3263,13 @@ function playerTournamentInProgress(t, matches = [], today = iso(new Date())) {
   }
   // A participant-specific confirmed event can precede its first scheduled match.
   if(t.drawConfirmed===true&&t.event){
-    const event=String(t.event).toUpperCase(),isD=/\b[BGMWX]?D\d|DOUBLES|DOPPIO/.test(event),isS=/\b[BGMW]?S\d|SINGLES|SINGOL/.test(event),age=(event.match(/(?:[BGMWX][SD]|UNDER\s*|U)(\d{2})\b/)||[])[1]||'';
+    const event=String(t.event).toUpperCase(),isD=/\b[BGMWX]?D\d|DOUBLES|DOPPIO|(?:^|-)D(?:-|$)/.test(event),isS=/\b[BGMW]?S\d|SINGLES|SINGOL|(?:^|-)S(?:-|$)/.test(event),age=(event.match(/(?:[BGMWX][SD]|UNDER\s*|U)(\d{2})\b/)||[])[1]||'';
     const key=(isD?(/\bXD|MIXED|MIST/.test(event)?'XD':'D'):'S')+age;
     if((isD||isS)&&!disciplines.has(key))return true;
   }
   for(const list of disciplines.values()){
-    const rank=m=>{const v=String(m.round||'').toUpperCase().trim();if(/^(F|FINAL|FINALE|FINALS)$/.test(v))return 100;if(/SEMI|^SF$/.test(v))return 90;if(/QUART|^QF$/.test(v))return 80;const n=v.match(/(?:ROUND OF |^R)(\d+)/);return n?70-Math.log2(Number(n[1])):0;};
-    const qualifier=m=>/QUALIF|(?:^|[-\s])QUAL(?:$|[-\s])|^Q\d/i.test([m.event,m.draw,m.round].join(' '));
+    const rank=m=>{const v=String(m.round||'').toUpperCase().trim();if(/^(F|FINAL|FINALE|FINALS)$/.test(v))return 100;if(/SEMI|^SF$/.test(v))return 90;if(/QUART|^QF$/.test(v))return 80;const n=v.match(/(?:ROUND OF |^R)(\d+)/),word=v.match(/\b(FIRST|SECOND|THIRD|FOURTH|FIFTH|SIXTH)\s+ROUND\b/),ordinal=v.match(/\b([1-9])(?:ST|ND|RD|TH)\s+ROUND\b/);return n?70-Math.log2(Number(n[1])):word?10+['FIRST','SECOND','THIRD','FOURTH','FIFTH','SIXTH'].indexOf(word[1]):ordinal?9+Number(ordinal[1]):0;};
+    const qualifier=m=>/^S?Q\d/i.test(String(m.round||''))||String(m.eventClassificationCode||'').toUpperCase()==='Q'||/(?:^|-)Q(?:-|$)/i.test(String(m.event||m.draw||''))||/QUALIF|(?:^|[-\s])QUAL(?:$|[-\s])|^Q\d/i.test([m.event,m.draw,m.round].join(' '));
     const ordered=[...list].sort((a,b)=>day(b.date).localeCompare(day(a.date))||Number(qualifier(a))-Number(qualifier(b))||rank(b)-rank(a));
     const last=ordered[0],status=String(last.status||'').toLowerCase(),round=String(last.round||'').trim();
     if(day(last.date)>today||last.roundRobin||/round\s*robin|girone|group|pool|(?:^|-)RR(?:-|$)/i.test([last.event,last.draw,last.round,last.format].join(' ')))return true;
@@ -3741,6 +3761,7 @@ function incompleteCompletedScore(value, status, decided = false) {
   return Math.max(left, right) < 2;
 }
 function matchResultText(match) {
+  if (itfWalkover(match)) return "W/O";
   const playerScore = readableText(match?.result || match?.score || ""),
     lost = typeof match?.advances === "boolean" ? !match.advances : match?.won === false,
     // The TE app projection already normalizes scores to the winner. Personal
@@ -3772,6 +3793,7 @@ function opponentHistoryRoundLabel(value, roundRobin = false) {
     : round || "—";
 }
 function fullMatchRoundLabel(match, contextMatches = []) {
+  if (match?.circuit === "itf" || /^([BGMW]-[SD]-[MQ]-)/i.test(String(match?.event||""))) { const round=itfRoundPresentation(match); if(round)return round.full; }
   const raw = readableText(
       match?.round || match?.roundName || match?.stage || match?.phase || match?.group || "",
     ),
@@ -3842,6 +3864,7 @@ function opponentHistoryResultText(match) {
   return matchResultText(match);
 }
 function opponentHistoryMatchRowHtml(match, contextMatches = []) {
+  if ((match.circuit === "itf" || /-[SD]-[MQ]-/.test(match.event||"")) && itfBye(match)) return "";
   const stableId = match.matchId || match.id || JSON.stringify([match.date,match.event,match.draw,match.round,(match.opponents||[]).map(p=>p.profileId||p.id||p.name),(match.partners||[]).map(p=>p.profileId||p.id||p.name)]);
   const opponents = (match.opponents || [])
       .map((person) => opponentHistoryPersonHtml(person, match.event || ""))
@@ -3976,12 +3999,18 @@ function opponentHistoryProjection(data) {
   data = withoutPucItfReferences(data);
   return {...data, tournaments: opponentTournamentWindow(data.tournaments.map(t => ({...t, historyMatchCount: Math.max(Number(t.historyMatchCount)||0, (t.matches || []).filter(m => circuit({...m, circuit: m.circuit || circuit(t)}) === circuit(t)).length), matches: (t.matches || []).filter(m => ['tennis-europe','itf'].includes(circuit(t)) && circuit({...m, circuit: m.circuit || circuit(t)}) === circuit(t))})), iso(new Date()))};
 }
-function opponentTournamentStatusHtml(tournament) {
-  if (tournament.historyKind === "upcoming")
+function opponentTournamentInProgress(tournament, today = iso(new Date())) {
+  const id=tournament.playerId||"opponent:"+String(tournament.competitionId||tournament.id||""),competitionId=tournament.competitionId||tournament.id||"";
+  const rows=(tournament.matches||[]).map(m=>({...m,playerId:id,competitionId,circuit:m.circuit||circuit(tournament)}));
+  return playerTournamentInProgress({...tournament,playerId:id,competitionId,drawConfirmed:tournament.drawConfirmed===true||rows.length>0},rows,today);
+}
+function opponentTournamentStatusHtml(tournament, today = iso(new Date())) {
+  const start=String(tournament.qualificationStartDate||tournament.startDate||"").slice(0,10),end=String(tournament.endDate||tournament.officialEndDate||"").slice(0,10);
+  if (/^\d{4}-\d{2}-\d{2}$/.test(start) && start>today)
     return '<span class="scheduledTournamentLabel">PROGRAMMATO</span>';
-  if (tournament.historyKind === "current")
-    return '';
-  return '<span class="completedTournamentLabel">CONCLUSO</span>';
+  if (/^\d{4}-\d{2}-\d{2}$/.test(end) && end<today)
+    return '<span class="completedTournamentLabel">CONCLUSO</span>';
+  return '';
 }
 function opponentFitpRankingText(metadata) {
   if (!metadata?.ranking) return '';
@@ -4077,7 +4106,7 @@ function renderOpponentHistory(data) {
                 tournamentSurfaceLabel(projectedTournament || tournament) ||
                 tournamentSurfaceLabel(tournament);
             const acceptanceLabel = opponentTournamentAcceptanceLabel(tournament);
-            return `<section data-opponent-tournament="${esc(JSON.stringify([source,tournament.competitionId||tournament.sourceTournamentId||tournament.id||[tournament.name,tournament.startDate].join("|")]))}" class="opponentHistoryTournament${tournament.historyKind === "current" ? " ongoingTournament" : ""}"><header class="opponentHistoryTournamentHead"><div class="opponentTournamentTitle">${opponentTournamentStatusHtml(tournament)}<h4><i class="sourceDot ${esc(source)}"></i>${home ? `<a href="${esc(home)}" target="_blank" rel="noopener">${esc(readableText(tournament.name))}</a>` : esc(readableText(tournament.name))}${courtConditions ? ` <small class="tournamentSurface">${esc(courtConditions)}</small>` : ""}</h4></div><span class="opponentTournamentEvents">${opponentTournamentEventLinks(tournament)}</span><span class="opponentTournamentMeta">${acceptanceLabel ? ` <span class="acceptanceLiveLabel">Acceptance list: ${esc(acceptanceLabel)}</span>` : ""}${opponentTournamentDateLabel(tournament) ? `<time class="opponentTournamentDates">${esc(opponentTournamentDateLabel(tournament))}</time>` : ""}</span></header><div class="opponentHistoryMatches">${opponentHistoryMatchSectionsHtml(tournament.matches || [], tournament)}</div></section>`;
+            return `<section data-opponent-tournament="${esc(JSON.stringify([source,tournament.competitionId||tournament.sourceTournamentId||tournament.id||[tournament.name,tournament.startDate].join("|")]))}" class="opponentHistoryTournament${opponentTournamentInProgress(tournament) ? " ongoingTournament" : ""}"><header class="opponentHistoryTournamentHead"><div class="opponentTournamentTitle">${opponentTournamentStatusHtml(tournament)}<h4><i class="sourceDot ${esc(source)}"></i>${home ? `<a href="${esc(home)}" target="_blank" rel="noopener">${esc(readableText(tournament.name))}</a>` : esc(readableText(tournament.name))}${courtConditions ? ` <small class="tournamentSurface">${esc(courtConditions)}</small>` : ""}</h4></div><span class="opponentTournamentEvents">${opponentTournamentEventLinks(tournament)}</span><span class="opponentTournamentMeta">${acceptanceLabel ? ` <span class="acceptanceLiveLabel">Acceptance list: ${esc(acceptanceLabel)}</span>` : ""}${opponentTournamentDateLabel(tournament) ? `<time class="opponentTournamentDates">${esc(opponentTournamentDateLabel(tournament))}</time>` : ""}</span></header><div class="opponentHistoryMatches">${opponentHistoryMatchSectionsHtml(tournament.matches || [], tournament)}</div></section>`;
           },
         )
         .join("")
@@ -4425,6 +4454,7 @@ function renderProfile(id) {
   $("profileView").classList.add("active");
 }
 function matchHistoryRowHtml(m, contextMatches = [], tournamentLabels = false) {
+  if (circuit(m) === "itf" && itfBye(m)) return "";
   const x = matchMeta(m),
     result = matchResultText(m),
     outcome = m.advances === true ? "win" : m.advances === false ? "loss" : "",
@@ -4971,7 +5001,7 @@ function renderTournament(key) {
               : source === "itf" ? rows.find(row=>row.playerItfRanking)?.playerItfRanking||playerRecord?.itfJuniorRanking : "";
       const europeCategories = futureTournamentEuropeCategories(group.entry, rows, t);
       const matchRows = matchHistorySectionsHtml(rows);
-      const playerHeading = `<button class="inlinePlayerLink" data-open-player="${esc(group.playerId)}">${esc(readablePerson(group.playerName))}${source === "tennis-europe" || /^\d+$/.test(participantDesignation(rows.find(row => participantDesignation(row, "player")), "player")) ? "" : participantDesignationHtml(participantDesignation(rows.find(row => participantDesignation(row, "player")), "player"))}${nationalityHtml(playerNationality)}${futureEurope ? `<span class="teRanking" data-future-europe-ranking="${esc(group.playerId)}" data-future-europe-categories="${esc(europeCategories.join(","))}">${playerRankingCache.has(String(group.playerId)) ? esc(" · " + futureTournamentEuropeRanking(playerRecord, playerRankingCache.get(String(group.playerId)), europeCategories)) : ""}</span>` : ""}${!futureEurope && playerRanking ? (["tennis-europe", "itf"].includes(source) ? teRankHtml(playerRanking) : ` <span class="playerRanking">· classifica ${esc(readableText(playerRanking))}</span>`) : ""}</button>`;
+      const playerHeading = `<button class="inlinePlayerLink" data-open-player="${esc(group.playerId)}">${esc(readablePerson(group.playerName))}${["tennis-europe","itf"].includes(source)?"":participantDesignationHtml(participantDesignation(rows.find(row=>participantDesignation(row,"player")),"player"))}${nationalityHtml(playerNationality)}${futureEurope ? `<span class="teRanking" data-future-europe-ranking="${esc(group.playerId)}" data-future-europe-categories="${esc(europeCategories.join(","))}">${playerRankingCache.has(String(group.playerId)) ? esc(" · " + futureTournamentEuropeRanking(playerRecord, playerRankingCache.get(String(group.playerId)), europeCategories)) : ""}</span>` : ""}${!futureEurope && playerRanking ? (["tennis-europe", "itf"].includes(source) ? teRankHtml(playerRanking) : ` <span class="playerRanking">· classifica ${esc(readableText(playerRanking))}</span>`) : ""}</button>`;
       return `<section class="tournamentPlayer" data-tournament-player="${esc(playerKey)}"><div class="playerSectionHead${multiPlayer ? " expandableTournamentPlayer" : ""}">${playerHeading}<span>${liveLabel ? `<b class="acceptanceLiveLabel">${itfAcceptanceUrl ? `<a class="acceptanceListTextLink" href="${esc(itfAcceptanceUrl)}" target="_blank" rel="noopener">Acceptance list</a>` : "Acceptance list"}: ${esc(liveLabel)}</b>` : rows.length ? `${rows.length} ${rows.length === 1 ? "partita" : "partite"}` : t.manualEvent ? "" : "Iscritto"}${!t.manualEvent && source === "fitp" ? ` · ${fitpTournamentSubscriptionHtml({...group.entry, circuit:source})}` : ""}</span>${multiPlayer && rows.length ? '<button class="tournamentToggle tournamentPlayerToggle" type="button" aria-expanded="' + String(open) + '" aria-label="' + (open ? "Nascondi partite" : "Mostra partite") + '">⌄</button>' : ""}</div><div class="tournamentPlayerMatches"${open ? "" : " hidden"}>${matchRows}</div></section>`;
     })
     .join("");
@@ -6488,10 +6518,8 @@ renderProfile = function (id) {
       start = dates[0] || "",
       end = dates[1] || start;
     section.dataset.tournamentStatus = statusFromDates(start, end);
-    section.classList.toggle(
-      "ongoingTournament",
-      section.dataset.tournamentStatus === "ongoing",
-    );
+    const sectionKey=section.dataset.profileTournament||"", profileTournament=(state.data.tournaments||[]).find(t=>t.playerId===id&&[circuit(t),String(t.competitionId||t.tournamentName||t.name||"")].join("|")===sectionKey)||{playerId:id,circuit:sectionKey.split("|")[0],competitionId:sectionKey.split("|").slice(1).join("|"),startDate:start,endDate:end};
+    section.classList.toggle("ongoingTournament",playerTournamentInProgress(profileTournament,matches,today));
     section.dataset.tournamentStart = start;
     section.dataset.tournamentEnd = end;
     const body = section.querySelector(".profileTournamentMatches"),

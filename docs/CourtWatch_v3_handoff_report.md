@@ -12817,3 +12817,48 @@ Failures: mutations are attempted once; lost replies are reconciled by indexed r
 Validation: initial four-table conversion with actual Worker parity, no-scan/no-insert/no-delete assertions, pinned zero-write replay, ambiguous committed-write reconciliation, missing/corrupt source rejection, conditional rollback on application mismatch, concurrent-change preservation and one-attempt measured/sanitized transport. Shared reference writer and hydrator regressions run with the canary tests; global D1 policy and release guard apply.
 
 Next gate: references_canary_verified with verified=4 demonstrates immediate reference write/read operation without waiting hours/days for source changes. It does not certify every historical row or authorize full historical conversion. After this canary, prepare the separate resumable verified compaction stage. The installer publishes code; the workflow's explicit push trigger starts the four-record check automatically, with actual start subject to the existing shared writer queue.
+
+## 2026-12-17 — ITF qualification, Agenda-only entries, W/O/byes and shared Europe column
+
+Marker: COURTWATCH_ITF_DISPLAY_QUAL_BYE_WO_SHARED_EUROPE_20261217_V1
+
+User request: SQ qualification labels in Agenda and full rounds in player/tournament
+pages; seed/Q/LL/WC only in Agenda; ITF WS/WD/MS/MD with Europe gender colors;
+Italian clock below official time and equally bold; ongoing ITF opponent headers
+yellow; no bye match; explicit W/O result; identical Europe/ITF left-column logic.
+
+Added pure source-evidence helpers shared by browser and saved OOP projection.
+Qualifying draw phase precedes ordinary round abbreviation; participant Q cannot
+reclassify a main-draw match. Main ITF event badges no longer require an age token.
+Removed personal match/tournament header designations, preserving native labels
+in the Agenda renderer. Both circuits now use agendaSchedule, retaining all
+Europe relative/overall/rest details and the same complete-court estimate rules.
+CSS fixes legacy flex order and typography for the Italian secondary clock.
+
+Saved OOP W/O flags/codes produce W/O without score or retirement inference.
+Opponent draw history and personal projection omit bye advances while preserving
+unresolved future opponents. Ordinary future draw acquisitions/seeds retain source
+result code/description and team seeding previously dropped. Final user steering:
+ITF/Europe/FITP personal and opponent yellow rows use the exact avatar activity
+function; confirmed elimination removes yellow, unknown results/active doubles
+retain it. CONCLUSO is date-based only, so elimination during an ongoing event
+does not show that label. Existing opponent history window selection is retained.
+Native qualifying codes and explicit round ordinals now participate correctly in
+the shared activity ordering; default participant zero is not an outcome proof.
+
+Concrete Carlos native archive cases 1183807597/1183807612 are tested. Gagnon/Rivera
+WO is a user-reported source contract, not an independently fetched source payload.
+The ordinary official inventory request was protected and was not bypassed.
+Managua December 6 missing court anchor has an explicit manual repair mode in
+existing Live OOP: exact competition/day, inventory plus one OOP read, no calendar
+scan/backfill chain, existing changed-bucket publication/readback and preservation.
+It is not started automatically; see docs/itf-agenda-display.md for the two inputs.
+No database reset, deletion, bucket sweep, scheduling change or assistant publication.
+
+Validation update: targeted browser/helper tests cover SQ2, native round-size preservation, MS/MD/WS/WD, source-backed Carlos blank-slot advancement, user-reported WO fields, common Europe relative schedule details, Italian time order/weight, and final all-circuit avatar/yellow/concluded distinction. Manual day repair rejects incomplete targeting and absent day without any publication. No workflow was dispatched.
+
+Final validation: all shared app check command groups passed after updating the isolated renderer fixture to load the actual avatar activity dependency (initial run plus corrected 208-test group and remaining commands; 1389 tests overall). Final isolated installer passed 188 focused tests, source syntax/UI invariants/whitespace and repeated-apply idempotence. The new tests exercise source result scoring directly; a pre-existing legacy participant-test alias imports an unrelated removed Pietro Sala export and was not changed or added to the installer scope. YAML parses correctly. Full live app rendering awaits user deploy; local Chromium launcher lacks its browser binary, so no browser-layout screenshot is claimed. CSS ordering and actual HTML insertion/typography are regression-checked. No external publication, workflow start or polling.
+
+Final source clarification: user confirms the Court 2 start time is present on ITF. The missing value is the older app row's link to that clock, not a source absence. Official public OOP component reads match.schedule; no separate court-start field is needed. Complete-court acquisition before observed-player projection plus the exact-day repair restores the link. Freeze Carlos evidence fixture at its recorded repository source to avoid tests depending on changing live datasets. Latest-main installer preparation on 9b58a2490d491126310a6e44dc1f558df29da15b passed all 188 focused tests without losing concurrent R2 changes.
+
+2026-12-18. Schedule revision 2 applies to live and history. Manual courtwatch-itf-oop-schedule-repair.yml checks indexed acquired tournaments (two per mode per batch), rereads affected dates, and records unresolved gaps. Continue batches by default. Retry gaps explicitly. Completion requires repairComplete=true for both modes.
