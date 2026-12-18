@@ -1,3 +1,4 @@
+import {preserveFitpProfileHistory} from '../lib/fitp-profile-history.mjs';
 import {referenceComparableRows} from '../lib/opponent-entry-reference-comparison.mjs';
 import {profileReference,profileSourceText} from '../lib/opponent-profile-r2-format.mjs';
 import {publishOpponentProfileChanges} from '../lib/opponent-profile-r2-publish.mjs';
@@ -57,7 +58,7 @@ const remoteState=await readOpponentEntryStateFile('tmp/opponent-entry-remote.js
 const scope=remoteState.scopeBuckets&&new Set(remoteState.scopeBuckets.map(r=>bucketKey(r.circuit,r.bucket)));
 const comparison=referenceComparableRows(remoteState.rows||[],rows);
 console.log('OPPONENT_ENTRY_REFERENCE_COMPARISON='+JSON.stringify(comparison.metrics));
-const remote=comparison.rows,sql=['PRAGMA foreign_keys=ON;'],now=new Date().toISOString();
+const remote=await preserveFitpProfileHistory(comparison.rows,rows,{archive:privateR2Client(),today:new Date().toISOString().slice(0,10)}),sql=['PRAGMA foreign_keys=ON;'],now=new Date().toISOString();
 const aliases=retainedNativeNameAliases(remote,rows,{sourceComplete:complete});
 const current=remote.map(r=>({circuit:r.circuit,sourcePlayerId:r.source_player_id,normalizedName:r.normalized_name,displayName:r.display_name,payload:r.payload}));
 const incoming=rows.filter(r=>!scope||scope.has(bucketKey(r.circuit,entryBucket(r.sourcePlayerId)))).map(r=>({circuit:r.circuit,sourcePlayerId:r.sourcePlayerId,normalizedName:r.normalizedName,displayName:r.displayName,payload:JSON.stringify({circuit:r.circuit,sourcePlayerId:r.sourcePlayerId,normalizedName:r.normalizedName,displayName:r.displayName,tournaments:r.tournaments})}));

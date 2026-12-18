@@ -1,3 +1,4 @@
+import {snapshotFitpEntryPlayers} from '../lib/snapshot-fitp-entry-players.mjs';
 import {annotateAgendaTimeZones} from '../lib/agenda-time-zones.mjs';
 import {enrichItfOopDrawLabels} from '../lib/itf-oop-draw-labels.mjs';
 import {opponentItfOopHistory} from '../lib/opponent-itf-oop.mjs';
@@ -312,7 +313,7 @@ async function protectedApp(request,env,path,url,timing=playerLoadTiming()){
     const playerMap=new Map(players.map(player=>[player.id,player]));for(const player of added)playerMap.set(player.id,{...playerMap.get(player.id),...player});players.splice(0,players.length,...playerMap.values());
     const enrichment=await timing.measure('history_identities',()=>snapshotHistoryPlayers(env.DB,players,added));
     const historyPlayers=enrichment.players,nativePlayers=historyPlayers.map(p=>snapshotEntryPlayer(p,enrichment.configuredIds));
-    const entryPlayers=nativePlayers.filter(p=>enrichment.configuredIds.has(p.id)||p.sourceKey);
+    const entryPlayers=snapshotFitpEntryPlayers(nativePlayers,players,enrichment.configuredIds);
     const historyProfile=historyReadProfile(env.DB),historyDb=historyReadDb(historyProfile.db);
     const readHistory=p=>enrichment.configuredIds.has(p.id)?personalItfHistory(historyDb,p):personalCircuitHistory(historyDb,p);
     const presentation=coverageOnly?null:tournamentPresentationContext(undefined,timing.measure,env.RUNTIME_DOCUMENTS);
@@ -583,4 +584,3 @@ export default{
     }catch(error){console.error(error);return json({error:'internal_error'},500)}
   },
 };
-

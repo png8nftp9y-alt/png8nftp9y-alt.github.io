@@ -43,9 +43,9 @@ test('generator SQL preserves aliases, imports all three circuits, and identical
   docs.fitp_participant_cache.tournaments.T1.participants=[{membershipCard:'87654321',full1:'Updated Fitp Person'}];
   await fs.writeFile(path.join(dir,'tmp/opponent-entries/fitp_participant_cache.json.gz'),gzipSync(JSON.stringify(docs.fitp_participant_cache)));
   result=await generate();state=result.state;
-  assert.equal(state.rows.some(row=>row.circuit==='fitp'&&row.source_player_id==='12345678'),false);
+  assert.equal(state.rows.some(row=>row.circuit==='fitp'&&row.source_player_id==='12345678'),true);
   assert.equal(state.rows.find(row=>row.source_player_id==='87654321').display_name,'Updated Fitp Person');
-  assert.match(result.stdout,/"inserted":0,"changed":1,"deleted":1/);
+  assert.match(result.stdout,/"inserted":0,"changed":1,"deleted":0/);
   const hash=await fs.readFile(path.join(dir,'seed-opponent-entries/hash.txt'),'utf8');
   // Preparation must succeed with no exported D1 state and emit no SQL.
   await fs.rm(path.join(dir,'tmp/opponent-entry-remote.json'));

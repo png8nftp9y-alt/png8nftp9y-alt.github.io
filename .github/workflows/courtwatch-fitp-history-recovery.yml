@@ -1,0 +1,86 @@
+name: Court Watch FITP observed history recovery
+on:
+  workflow_dispatch:
+    inputs:
+      auto_continue:
+        description: Continue the saved archive scan automatically
+        type: boolean
+        default: true
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/courtwatch-fitp-history-recovery.yml'
+      - 'cloudflare/app-api/scripts/recover-fitp-observed-history.mjs'
+permissions:
+  contents: read
+  actions: write
+concurrency:
+  group: courtwatch-fitp-history-recovery
+  cancel-in-progress: false
+env:
+  CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+  CLOUDFLARE_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+  CLOUDFLARE_D1_DATABASE_ID: cc3b23ac-7f90-4a4d-9ec3-44f0f22e6fda
+  R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+  R2_BUCKET: ${{ secrets.R2_BUCKET }}
+  R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+  R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+  AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+  AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+  AWS_DEFAULT_REGION: auto
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    outputs:
+      done: ${{ steps.scan.outputs.scan_done }}
+    steps:
+      - uses: actions/checkout@v4
+        with: {ref: main, fetch-depth: 1}
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - name: Verify historical preservation
+        run: node --test cloudflare/app-api/test/fitp-profile-history.test.mjs cloudflare/app-api/test/recover-fitp-observed-history.test.mjs
+      - run: python -m pip install --disable-pip-version-check --quiet awscli
+      - name: Read archived versions for TCL and Altri
+        id: scan
+        working-directory: cloudflare/app-api
+        env:
+          FITP_HISTORY_SCAN_ONLY: '1'
+          FITP_HISTORY_MAX_PAGES: '100'
+        run: node scripts/recover-fitp-observed-history.mjs
+  restore:
+    needs: scan
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    concurrency:
+      group: courtwatch-d1-writes
+      cancel-in-progress: false
+      queue: max
+    steps:
+      - uses: actions/checkout@v4
+        with: {ref: main, fetch-depth: 1}
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - name: Restore only missing historical associations and verify readback
+        working-directory: cloudflare/app-api
+        env:
+          FITP_HISTORY_APPLY_ONLY: '1'
+        run: node scripts/recover-fitp-observed-history.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: fitp-observed-history-recovery
+          path: reports/fitp-observed-history-recovery.json
+          if-no-files-found: warn
+          retention-days: 14
+  continue:
+    needs: [scan, restore]
+    if: needs.scan.outputs.done != 'true' && (github.event_name == 'push' || inputs.auto_continue)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Continue from saved cursor
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: gh workflow run courtwatch-fitp-history-recovery.yml --ref main -f auto_continue=true

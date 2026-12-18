@@ -9,7 +9,7 @@
     "seed:te-oop": "node scripts/generate-tennis-europe-oop-seed.mjs",
     "seed:te-candidates": "node scripts/generate-tennis-europe-app-candidates.mjs",
     "verify": "node scripts/verify-d1.mjs",
-    "check:coverage": "node --test --test-concurrency=2 test/admin-observed-coverage.test.mjs test/admin-diagnostics-snapshot.test.mjs"
+    "check:coverage": "node --test --test-concurrency=2 test/admin-observed-coverage.test.mjs test/admin-diagnostics-snapshot.test.mjs test/fitp-profile-history.test.mjs test/recover-fitp-observed-history.test.mjs"
   },
   "devDependencies": {
     "wrangler": "^4.33.1"
