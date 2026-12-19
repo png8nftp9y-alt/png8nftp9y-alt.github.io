@@ -12899,3 +12899,5 @@ Limiti: la scansione ricostruisce prove effettivamente conservate in R2; non cer
 ITF discovery 2026-12-19T08:39:18.670Z: 7 newly discovered future tournaments; Meta ordinary only for new IDs; incomplete queue preserved.
 
 ITF Meta ordinary 2026-12-19T08:40:23.501Z: attempted 7, acquired 7, ordinary 0, extraordinary 1. Partial metadata preserved; official D1 sync follows.
+
+ITF Meta extraordinary 2026-12-19T08:41:21.809Z: attempted 1, acquired 0, ordinary 0, extraordinary 1. Partial metadata preserved; official D1 sync follows.
