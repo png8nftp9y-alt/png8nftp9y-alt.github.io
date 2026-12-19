@@ -12897,3 +12897,5 @@ Validazione: 30 test superati: conservazione, date, ritiri, annullamenti, identi
 Limiti: la scansione ricostruisce prove effettivamente conservate in R2; non certifica dati mai salvati o già cancellati da tutte le copie. Tessere mancanti restano nel report. Camilla Frigerio/Master Kinder e le presenze già recuperate devono risultare verificati prima di considerare concluso il recupero. Nessun recupero live già eseguito da questa sessione: occorre controllare il run e la visibilità dopo deploy Worker. Nessuna chiamata aggiuntiva al sito FITP.
 
 ITF discovery 2026-12-19T08:39:18.670Z: 7 newly discovered future tournaments; Meta ordinary only for new IDs; incomplete queue preserved.
+
+ITF Meta ordinary 2026-12-19T08:40:23.501Z: attempted 7, acquired 7, ordinary 0, extraordinary 1. Partial metadata preserved; official D1 sync follows.
