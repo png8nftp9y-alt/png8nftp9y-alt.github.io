@@ -197,11 +197,11 @@ for (const group of ['main', 'others']) {
   });
 }
 test('one slow snapshot request is allowed to complete without an abort-and-restart cycle', async () => {
-  const calls = [], ctx = {APP_API: '/snapshot', fetchProjection: async (url, timeout) => {calls.push({url, timeout}); return {matches: []};}};
+  const calls = [], ctx = {APP_API: '/snapshot', visibleSnapshotRequest: () => null, fetchProjection: async (url, timeout) => {calls.push({url, timeout}); return {matches: []};}};
   ctx.refreshKnownMatchResults=()=>{};ctx.applyKnownResultUpdates=x=>x;vm.createContext(ctx);
   vm.runInContext(source.slice(source.indexOf('async function apiProjection()'), source.indexOf('function cachedData()')), ctx);
   await ctx.apiProjection();
-  assert.deepEqual(calls, [{url: '/snapshot', timeout: 45000}]);
+  assert.deepEqual(calls, [{url: '/snapshot', timeout: 0}]);
 });
 
 for (const group of ['main', 'others']) {
