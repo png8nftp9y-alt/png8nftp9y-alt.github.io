@@ -302,6 +302,10 @@ async function protectedApp(request,env,path,url,timing=playerLoadTiming()){
     return privateJson({group,generatedAt:new Date().toISOString(),membershipIds:list.membershipIds,players:applyOverrides(list.players,overrides,'player').filter(p=>list.membershipIds.includes(p.id))});
   }
   if(apiPath==='/app-snapshot'&&request.method==='GET'){const coverageOnly=url.searchParams.get('coverageOnly')==='1';const acceptanceAvailability=coverageOnly?Promise.resolve([]):loadItfAcceptanceAvailability(env.ARCHIVE);const playerId=url.searchParams.get('playerId')||'',progressive=!url.searchParams.has('playerId')&&url.searchParams.get('streamRankings')==='1';
+    const view=url.searchParams.get('view'),from=url.searchParams.get('from'),until=url.searchParams.get('until');
+    const focusedRange=view?{from,until}:null;
+    if(view&&(!['agenda','calendar'].includes(view)||playerId||!/^\d{4}-\d{2}-\d{2}$/.test(from||'')||!/^\d{4}-\d{2}-\d{2}$/.test(until||'')||!Number.isFinite(Date.parse(from))||!Number.isFinite(Date.parse(until))||new Date(from).toISOString().slice(0,10)!==from||new Date(until).toISOString().slice(0,10)!==until||from>until||Date.parse(until)-Date.parse(from)>62*86400000))return privateJson({error:'invalid_snapshot_range'},400);
+    const fastPhase=progressive||Boolean(focusedRange);
     if(url.searchParams.has('playerId')&&(!playerId||playerId.length>160))return privateJson({error:'invalid_player'},400);
     const membershipIds=await timing.measure('membership',()=>appSnapshotMembership(env.DB,memberSelection,user.id));
     if(playerId&&!membershipIds.includes(playerId))return privateJson({error:'player_not_in_your_list'},404);
@@ -319,19 +323,20 @@ async function protectedApp(request,env,path,url,timing=playerLoadTiming()){
     const presentation=coverageOnly?null:tournamentPresentationContext(undefined,timing.measure,env.RUNTIME_DOCUMENTS);
     presentation?.prepare(tournaments);
     const prepare=rows=>{presentation?.prepare(rows);return rows};
+    const recentHistoryFrom=focusedRange?.from||(progressive?new Date(Date.now()-14*86400000).toISOString().slice(0,10):null);
     const scopedData=await Promise.all([
       timing.measure('entries',()=>exactPersonalEntryProfiles(env.DB,entryPlayers).then(profiles=>boundedPlayerMap(entryPlayers,async player=>{
         const entries=await playerEntryTournaments(env,player,{entryRows:profiles.get(player.id)});
         return [player.id,prepare(entries)];
       }))),
-      timing.measure('native_tournaments',()=>personalUnreleasedTournamentHistory(env.DB,added,nativePlayers).then(async rows=>{
+      fastPhase?Promise.resolve([[],new Map()]):timing.measure('native_tournaments',()=>personalUnreleasedTournamentHistory(env.DB,added,nativePlayers).then(async rows=>{
         prepare(rows);
         return [rows,!coverageOnly&&rows.some(t=>t.circuit==='itf')?await itfTournamentMetadata(env):new Map()];
       })),
       timing.measure('match_history',async()=>{
         try{
           if(!playerId){
-            const histories=await sharedPlayerHistories(historyProfile.db,historyPlayers,{configuredIds:enrichment.configuredIds});
+            const histories=await sharedPlayerHistories(historyProfile.db,historyPlayers,{configuredIds:enrichment.configuredIds,since:recentHistoryFrom,until:focusedRange?.until||null});
             for(const history of histories)prepare(history.tournaments);
             timing.record('hist_scope',0,`players=${historyPlayers.length} shared=1`);
             return histories;
@@ -355,6 +360,7 @@ async function protectedApp(request,env,path,url,timing=playerLoadTiming()){
       const live=mergePersonalLiveTournaments(tournaments,entries.map(t=>({...t,playerName:player.name})),player.id);
       tournaments.splice(0,tournaments.length,...live);
     }
+    const registeredTournaments=tournaments.map(t=>({...t}));
     const unreleasedHistory=scopedData?scopedData[1][0]:await personalUnreleasedTournamentHistory(env.DB,added,nativePlayers);
     const officialItf=scopedData?scopedData[1][1]:unreleasedHistory.some(t=>t.circuit==='itf')?await itfTournamentMetadata(env):new Map();
     const allHistory=new Map(tournaments.map(t=>[`${t.playerId}|${t.circuit}|${t.competitionId}`,t]));
@@ -393,14 +399,33 @@ async function protectedApp(request,env,path,url,timing=playerLoadTiming()){
     // Tournament presentation changes only tournaments; rankings and profile links
     // use the already merged players/matches, so neither must wait for catalogues.
     const [presented,,linkedProfiles,advancementSource]=await Promise.all([
-      timing.measure('presentation_wait',()=>(presentation?presentation.enrich(tournaments):enrichPersonalTournamentPresentation(tournaments,env.RUNTIME_DOCUMENTS))),
+      fastPhase?Promise.resolve(tournaments):timing.measure('presentation_wait',()=>(presentation?presentation.enrich(tournaments):enrichPersonalTournamentPresentation(tournaments,env.RUNTIME_DOCUMENTS))),
       progressive?undefined:rankPlayers(),rankingProfiles,
       env.DB.prepare("SELECT value FROM app_state WHERE key='tennis_europe_agenda_advancements'").first()
     ]);
     tournaments.splice(0,tournaments.length,...presented);
     annotateAgendaTimeZones(tournaments,matches);
     const agendaAdvances=agendaAdvancementRows(advancementSource?JSON.parse(advancementSource.value):[],players,matches);
-    for(const player of players)player.circuitProfiles=linkedProfiles.get(player)||[];await enrichFitpMetadata(env.DB,players,scopedData[4]);await enrichPlayerBirthMetadata(env.DB,players,scopedData[5]);const selectedIds=new Set(players.map(p=>p.id));const scoped=(rows,field)=>(playerId||group==='others')?rows.filter(row=>selectedIds.has(row[field])):rows;const manualRows=calendarEventTournaments(await calendarEvents(env.DB,user.id,group),selectedIds);const acceptanceIds=await acceptanceAvailability;const snapshot=()=>({group,...(playerId?{playerId}:{}),membershipIds,generatedAt:manifest?.generated_at||new Date().toISOString(),schemaVersion:manifest?.schema_version||'',...(url.searchParams.get('oopDiagnostics')==='1'?{oopDiagnostics:oop.diagnostics}:{}),players:scoped(applyOverrides(players,overrides,'player'),'id'),tournaments:decorateItfAcceptanceAvailability([...scoped(applyOverrides(tournaments,overrides,'tournament'),'playerId'),...manualRows],acceptanceIds),matches:[...matches,...agendaAdvances]});return progressive?progressiveSnapshot(snapshot(),async()=>{if(!await rankPlayers())throw Error('rankings_unavailable');return snapshot()}):privateJson(snapshot())}
+    for(const player of players)player.circuitProfiles=linkedProfiles.get(player)||[];await enrichFitpMetadata(env.DB,players,scopedData[4]);await enrichPlayerBirthMetadata(env.DB,players,scopedData[5]);const selectedIds=new Set(players.map(p=>p.id));const scoped=(rows,field)=>(playerId||group==='others')?rows.filter(row=>selectedIds.has(row[field])):rows;const manualRows=calendarEventTournaments(await calendarEvents(env.DB,user.id,group),selectedIds);const acceptanceIds=await acceptanceAvailability;const snapshot=()=>({group,...(playerId?{playerId}:{}),matchHistoryComplete:!fastPhase,matchHistoryRange:focusedRange||(fastPhase?{from:recentHistoryFrom,until:null}:null),membershipIds,generatedAt:manifest?.generated_at||new Date().toISOString(),schemaVersion:manifest?.schema_version||'',...(url.searchParams.get('oopDiagnostics')==='1'?{oopDiagnostics:oop.diagnostics}:{}),players:scoped(applyOverrides(players,overrides,'player'),'id'),tournaments:decorateItfAcceptanceAvailability([...scoped(applyOverrides(tournaments,overrides,'tournament'),'playerId'),...manualRows],acceptanceIds),matches:[...matches,...agendaAdvances]});return progressive?progressiveSnapshot(snapshot(),async()=>{if(!await rankPlayers())throw Error('rankings_unavailable');return snapshot()},{completeHistory:focusedRange?undefined:async(signal)=>{
+      // Current registrations and recent Agenda are already on screen. Complete
+      // the same authorized history in the same response, without another fetch.
+      const [histories,unreleased]=await Promise.all([sharedPlayerHistories(historyProfile.db,historyPlayers,{configuredIds:enrichment.configuredIds,signal}),personalUnreleasedTournamentHistory(env.DB,added,nativePlayers)]);
+      if(signal.aborted)throw Error('history_cancelled');
+      const official=unreleased.some(t=>t.circuit==='itf')?await itfTournamentMetadata(env):new Map();
+      const tournamentMap=new Map(registeredTournaments.map(t=>[`${t.playerId}|${t.circuit}|${t.competitionId}`,t]));
+      const matchMap=new Map(matches.map(m=>[`${m.playerId}|${m.matchId||m.id}`,m])),newMatches=[];
+      for(const t of unreleased){const metadata=official.get(String(t.competitionId||'').toUpperCase())||{},key=`${t.playerId}|${t.circuit}|${t.competitionId}`;tournamentMap.set(key,mergePersonalHistoryTournament({...t,location:t.location||metadata.location||'',startDate:t.startDate||metadata.startDate||'',endDate:t.endDate||metadata.endDate||''},tournamentMap.get(key)));}
+      for(const history of histories){
+        for(const t of history.tournaments){const key=`${t.playerId}|${t.circuit}|${t.competitionId}`;tournamentMap.set(key,mergePersonalHistoryTournament(t,tournamentMap.get(key)));}
+        for(const m of history.matches){const key=`${m.playerId}|${m.matchId||m.id}`;if(!matchMap.has(key))newMatches.push(m);matchMap.set(key,mergeTennisEuropeProjection(matchMap.get(key),m));}
+      }
+      for(const t of oop.tournaments){const key=`${t.playerId}|itf|${t.competitionId}`;if(!tournamentMap.has(key))tournamentMap.set(key,t);}
+      matches.splice(0,matches.length,...matchMap.values());
+      await enrichItfOopDrawLabels(env.DB,env.ARCHIVE,newMatches);
+      const completeTournaments=await(presentation?presentation.enrich([...tournamentMap.values()]):enrichPersonalTournamentPresentation([...tournamentMap.values()],env.RUNTIME_DOCUMENTS));
+      tournaments.splice(0,tournaments.length,...completeTournaments);annotateAgendaTimeZones(tournaments,matches);
+      return snapshot();
+    }}):privateJson(snapshot())}
   if(apiPath==='/match-analysis-status'&&request.method==='GET'){const rows=await optionalRows(env.DB.prepare('SELECT match_key,updated_at FROM user_match_analyses WHERE user_id=? ORDER BY updated_at DESC').bind(user.id));return privateJson({matches:rows.map(row=>({matchKey:row.match_key,updatedAt:row.updated_at}))})}
   if(apiPath==='/match-analysis'){const matchKey=String(url.searchParams.get('matchKey')||'').trim().slice(0,240);if(request.method==='GET'){if(!matchKey)return privateJson({error:'match_key_required'},400);const row=await env.DB.prepare('SELECT match_key,analysis,updated_at FROM user_match_analyses WHERE user_id=? AND match_key=?').bind(user.id,matchKey).first();return privateJson(row?{matchKey:row.match_key,analysis:row.analysis,updatedAt:row.updated_at}:{matchKey,analysis:'',updatedAt:null})}if(request.method==='PUT'){const body=await request.json().catch(()=>null),key=String(body?.matchKey||'').trim().slice(0,240),analysis=String(body?.analysis||'').trim();if(!key||!analysis||analysis.length>20000)return privateJson({error:'invalid_analysis'},400);const now=new Date().toISOString();await env.DB.prepare('INSERT INTO user_match_analyses(user_id,match_key,analysis,updated_at) VALUES(?,?,?,?) ON CONFLICT(user_id,match_key) DO UPDATE SET analysis=excluded.analysis,updated_at=excluded.updated_at').bind(user.id,key,analysis,now).run();return privateJson({matchKey:key,analysis,updatedAt:now})}if(request.method==='DELETE'){if(!matchKey)return privateJson({error:'match_key_required'},400);await env.DB.prepare('DELETE FROM user_match_analyses WHERE user_id=? AND match_key=?').bind(user.id,matchKey).run();return privateJson({success:true,matchKey})}return privateJson({error:'method_not_allowed'},405)}
   return privateJson({error:'not_found'},404)

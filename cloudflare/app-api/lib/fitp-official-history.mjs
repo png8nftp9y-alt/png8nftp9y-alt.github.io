@@ -1,4 +1,23 @@
 import {validateFitpParticipantResponse,userFitpCancellation} from '../../../src/v3/fitp-history-continuity.mjs';
+export function historicalFitpParticipants(draw){
+ const declared=draw.NumberOfParticipants;
+ if(draw.Participants==null&&(declared===0||declared==='0'))return [];
+ if(!Array.isArray(draw.Participants)||Number(declared)>draw.Participants.length)throw Error('fitp_official_history_participants_not_available');
+ return draw.Participants;
+}
+export function completeHistoricalFitpLists(detail){
+ return Array.isArray(detail.Tournaments)&&detail.Tournaments.length>0&&detail.Tournaments.every(draw=>{
+  const rows=historicalFitpParticipants(draw),n=Number(draw.NumberOfParticipants);
+  if(draw.NumberOfParticipants==null||!Number.isFinite(n))return false;
+  return rows.length===n||(/doppio|double/i.test(draw.TournamentDescription||draw.Description||'')&&rows.length===2*n);
+ });
+}
+export function migrateHistoricalFitpChecks(state){
+ if(state.participantParserVersion===2)return 0;
+ let reset=0;
+ for(const [id,check]of Object.entries(state.officialChecks||{}))if(check.status==='unresolved'&&['fitp_official_history_participants_not_available','fitp_participant_response_invalid'].includes(check.reason)){delete state.officialChecks[id];reset++;}
+ state.participantParserVersion=2;return reset;
+}
 export function historicalFitpAuditTargets(catalogue,today,priority=new Set()){
  if(catalogue.coverageFrom!=='2025-12-18'||!Array.isArray(catalogue.tournaments)||!/^\d{4}-\d{2}-\d{2}$/.test(today))throw Error('fitp_history_catalogue_unverified');
  return catalogue.tournaments.filter(t=>/^\d{4}-\d{2}-\d{2}$/.test(t.endDate||'')&&t.endDate<today&&t.endDate>='2025-12-18'&&!/A SQUADRE|TEAM CHAMPIONSHIP/i.test(t.tournamentName||t.name||''))
@@ -13,8 +32,7 @@ export function officialFitpHistoricalPresences(detail,competitionId,cards,check
  if(userFitpCancellation({competitionId})||/annullat|cancelled|canceled/i.test(String(detail.Status||'')))return [];
  const found=new Map();
  for(const draw of detail.Tournaments){
-  if(!Array.isArray(draw.Participants)||Number(draw.NumberOfParticipants)>draw.Participants.length)throw Error('fitp_official_history_participants_not_available');
-  for(const person of draw.Participants){
+  for(const person of historicalFitpParticipants(draw)){
    const card=String(person.MembershipCard||person.Tessera||'').replace(/\D/g,'');
    if(!cards.has(card))continue;
    const row=found.get(card)||{card,tournament:{competitionId,name:detail.Description||'Torneo FITP',location:[detail.Municipality,detail.Province].filter(Boolean).join(' '),venueName:detail.TennisClub||'',address:detail.Address||'',startDate,endDate,entryStatus:'iscritto',sourceUrl:'https://www.fitp.it/Tornei/Dettaglio-Competizione?competitionId='+encodeURIComponent(competitionId),confirmationSource:'official_puc_detail_membership_card',participantSnapshotAt:checkedAt,draws:[]}};

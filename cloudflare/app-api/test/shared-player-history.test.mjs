@@ -8,6 +8,16 @@ import {personalCircuitHistory,personalItfHistory,participantSourceKey} from '..
 
 const guid='aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee';
 function counted(d,log){return{prepare(sql){const stmt=values=>({bind:(...v)=>stmt(v),all:async()=>{log.push({sql,values});return d.db.prepare(sql).bind(...values).all()}});return stmt([])}}}
+test('recent first block includes current and future matches plus verified aliases; full history remains complete',async()=>{
+ const d=database({identityMapping:true});try{
+  const players=await fixture(d);await d.query("UPDATE matches SET played_date='2026-12-19' WHERE id='fitp-0-0000';UPDATE matches SET played_date='2027-01-03' WHERE id='itf-0-0000';UPDATE matches SET played_date='2026-12-20' WHERE id IN ('tennis-europe-0-0261','wrong-local');");
+  const fast=await sharedPlayerHistories(d.db,players,{since:'2026-12-06'}),ids=fast.flatMap(p=>p.matches.map(m=>m.matchId));
+  assert.deepEqual(ids.sort(),['fitp-0-0000','itf-0-0000','tennis-europe-0-0261'].sort());
+  const day=await sharedPlayerHistories(d.db,players,{since:'2026-12-20',until:'2026-12-20'});assert.deepEqual(day.flatMap(p=>p.matches.map(m=>m.matchId)),['tennis-europe-0-0261']);
+  const full=await sharedPlayerHistories(d.db,players);assert.equal(full.flatMap(p=>p.matches).length,340);assert(full[0].matches.length>fast[0].matches.length);
+  await assert.rejects(sharedPlayerHistories(d.db,players,{since:'bad'}),/invalid_since/);
+ }finally{d.close()}
+});
 async function fixture(d,{dense=false}={}){
  const players=Array.from({length:39},(_,i)=>({id:'cw'+i,name:'Player '+i,sourceCircuit:'fitp',sourcePlayerId:String(1234567+i),worldTennisId:String(800000000+i)}));
  players[0]={...players[0],name:'Alice Example',profileSync:{tennisEurope:{profileId:guid}}};

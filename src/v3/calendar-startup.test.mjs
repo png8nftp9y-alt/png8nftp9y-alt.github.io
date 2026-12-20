@@ -7,6 +7,44 @@ const mergeSource = source.slice(source.indexOf('function agendaKey('), source.i
 const restore=source.slice(source.indexOf('function applyCachedProjection('),source.indexOf('function saveCachedData(data)'));
 const filter=source.slice(source.indexOf('function renderFilters()'),source.indexOf('function matchTournament('));
 const readable=source.slice(source.indexOf('const readablePerson ='),source.indexOf('const IOC_REGION ='));
+
+for(const group of ['main','others'])test(`${group}: fresh snapshot publishes recovered FITP history and current Europe labels despite older seed date`,async()=>{
+ const {ctx}=cacheContext();
+ const players=[{id:'dumitru'},{id:'arginelli'},{id:'zanaga'},{id:'other'}];
+ const oldDumitru={playerId:'dumitru',circuit:'tennis-europe',competitionId:'PRAGUE',name:'Prague',startDate:'2027-01-03',endDate:'2027-01-10',acceptanceCode:'MD',acceptancePosition:12,calendarListLabel:'MD-12'};
+ const oldArginelli={...oldDumitru,playerId:'arginelli',acceptancePosition:6,calendarListLabel:'MD-6'};
+ const updated={...oldDumitru,acceptanceCode:'Q',acceptancePosition:5,calendarListLabel:'Q-5'};
+ const withdrawn={...oldArginelli,status:'withdrawn',entryStatus:'withdrawn',acceptanceCode:'W',calendarListLabel:'W'};
+ const brallo={playerId:'zanaga',circuit:'fitp',competitionId:'BRALLO',name:'Brallo',startDate:'2026-08-02',endDate:'2026-08-08',entryStatus:'iscritto'};
+ const keep={playerId:'other',circuit:'fitp',competitionId:'KEEP',name:'Keep'};
+ const match={id:'latest-match',matchId:'latest-match',playerId:'dumitru',circuit:'tennis-europe',competitionId:'PRAGUE',date:'2026-12-20',score:'6-4 6-3'};
+ Object.assign(ctx,{loadRunning:false,uiSelectionRestored:true,confirmedCourtWatchPlayers:new Map(),FORMER_PLAYERS:new Set(),removedCourtWatchPlayers:new Set(),saveUiState(){},normalizeMatchProjection:x=>x,syncLabel(){},renderIfDataChanged(){},restoreUiScroll(){},refreshKnownMatchResults(){},applyKnownResultUpdates:x=>x,PLAYER_GROUP:group,
+ apiProjection:async()=>({group,players,membershipIds:players.map(p=>p.id),tournaments:[updated,withdrawn,brallo,keep],matches:[match],generatedAt:'2026-12-17T00:00:00Z',snapshotReadAt:'2026-12-20T13:00:00Z'}),
+ v3json:async name=>name==='players.json'?{players,generatedAt:'2026-12-20T12:00:00Z'}:name==='tournaments.json'?{tournaments:[oldDumitru,oldArginelli,keep],generatedAt:'2026-12-20T12:00:00Z'}:name==='agenda.json'?{agenda:[],generatedAt:'2026-11-27T00:00:00Z'}:{}});
+ ctx.state.data={players,tournaments:[oldDumitru,oldArginelli,keep],matches:[],snapshotReadAt:'2026-12-19T00:00:00Z'};
+ const loader=source.slice(source.indexOf('async function load('),source.indexOf('document.addEventListener("click", (event) => {',source.indexOf('async function load(')));
+ vm.runInContext(mergeSource+loader,ctx);await ctx.load();
+ assert.equal(ctx.state.data.tournaments.find(t=>t.playerId==='dumitru').calendarListLabel,'Q-5');assert.equal(ctx.state.data.tournaments.find(t=>t.playerId==='arginelli').status,'withdrawn');assert(ctx.state.data.tournaments.some(t=>t.playerId==='zanaga'&&t.competitionId==='BRALLO'));
+ assert.equal(ctx.state.data.tournaments.filter(t=>t.playerId==='other').length,1);assert(ctx.state.data.matches.some(m=>m.matchId==='latest-match'));assert(ctx.state.data.agenda.some(m=>m.matchId==='latest-match'));
+ assert.equal(ctx.cachedData().tournaments.find(t=>t.playerId==='dumitru').calendarListLabel,'Q-5');
+});
+
+for(const group of ['main','others'])test(`${group}: fresh FITP withdrawal wins over newer static calendar despite older D1 generation`,async()=>{
+ const {ctx}=cacheContext();
+ const player={id:'observed',name:'Observed Player'},competitionId='F95FA871-82B3-4EED-BB3B-343B40EE6132';
+ const stale={playerId:player.id,circuit:'fitp',competitionId,name:'Lemon Bowl',startDate:'2026-12-09',endDate:'2027-01-06',entryStatus:'iscritto',status:'detected'};
+ const withdrawn={...stale,status:'withdrawn',entryStatus:'withdrawn',withdrawnAt:'2026-12-20T02:52:21Z'};
+ Object.assign(ctx,{loadRunning:false,uiSelectionRestored:true,confirmedCourtWatchPlayers:new Map(),FORMER_PLAYERS:new Set(),removedCourtWatchPlayers:new Set(),saveUiState(){},normalizeMatchProjection:x=>x,syncLabel(){},renderIfDataChanged(){},restoreUiScroll(){},agendaKey:m=>m.id,mergeAgenda:a=>a,refreshKnownMatchResults(){},applyKnownResultUpdates:x=>x,PLAYER_GROUP:group,
+ apiProjection:async()=>({group,players:[player],membershipIds:[player.id],tournaments:[withdrawn],matches:[],generatedAt:'2026-12-17T00:00:00Z',snapshotReadAt:'2026-12-20T13:00:00Z'}),
+ v3json:async name=>name==='players.json'?{players:[player],generatedAt:'2026-12-20T12:00:00Z'}:name==='tournaments.json'?{tournaments:[stale],generatedAt:'2026-12-20T12:00:00Z'}:{}});
+ ctx.state.data={players:[player],tournaments:[stale],matches:[],snapshotReadAt:'2026-12-19T00:00:00Z'};
+ const loader=source.slice(source.indexOf('async function load('),source.indexOf('document.addEventListener("click", (event) => {',source.indexOf('async function load(')));
+ vm.runInContext(mergeSource+loader,ctx);await ctx.load();
+ const result=ctx.state.data.tournaments.filter(t=>t.playerId===player.id&&t.competitionId===competitionId);
+ assert.equal(result.length,1);assert.equal(result[0].status,'withdrawn');assert.equal(result[0].entryStatus,'withdrawn');
+ assert.equal(ctx.cachedData().tournaments.find(t=>t.competitionId===competitionId).status,'withdrawn');
+});
+
 test('navigation renders only the requested section, including date and selection updates',()=>{
  const calls=[],ctx={state:{},location:{hash:''},saveUiState:()=>calls.push('save')};
  for(const name of ['renderFilters','renderAgenda','renderCalendar','renderPlayers','renderDiagnostics'])ctx[name]=()=>calls.push(name);

@@ -6,8 +6,9 @@ const normalize=value=>String(value||'').normalize('NFKD').replace(/[\u0300-\u03
 // Larger bounded pages reduce sequential D1 round trips.
 // Pagination continues until every requested history is complete.
 const PAGE=1000, GROUP=32;
-const requested=`SELECT json_extract(j.value,'$.slot') AS slot,json_extract(j.value,'$.circuit') AS circuit,json_extract(j.value,'$.native') AS native,json_extract(j.value,'$.names') AS names,json_extract(j.value,'$.aliases') AS aliases,json_extract(j.value,'$.after') AS after FROM json_each(?) j`;
+const requested=`SELECT json_extract(j.value,'$.slot') AS slot,json_extract(j.value,'$.circuit') AS circuit,json_extract(j.value,'$.native') AS native,json_extract(j.value,'$.names') AS names,json_extract(j.value,'$.aliases') AS aliases,json_extract(j.value,'$.after') AS after,json_extract(j.value,'$.since') AS since,json_extract(j.value,'$.until') AS until FROM json_each(?) j`;
 async function read(db,sql,values,state){
+ if(state.signal?.aborted)throw Error('shared_history_cancelled');
  if(state.error)throw state.error;
  try{
   const result=await db.prepare(sql).bind(...values).all();
@@ -21,10 +22,10 @@ async function candidates(db,group,state){
  SELECT q.slot AS history_slot,p.match_id,p.participant_key,p.source_player_id,p.display_name,p.normalized_name,p.nationality,p.payload
  FROM requested q CROSS JOIN json_each(q.names) n CROSS JOIN match_participants p CROSS JOIN matches m ON m.id=p.match_id
  WHERE q.native IS NOT NULL AND q.slot>=? AND p.normalized_name=n.value
- AND (p.source_player_id IS NULL OR p.source_player_id<>q.native) AND m.circuit=q.circuit
+ AND (p.source_player_id IS NULL OR p.source_player_id<>q.native) AND m.circuit=q.circuit AND (q.since IS NULL OR m.played_date>=q.since) AND (q.until IS NULL OR m.played_date<=q.until)
  AND (q.slot,+p.match_id,p.participant_key)>(?,?,?)
  ORDER BY q.slot,p.match_id,p.participant_key LIMIT ${PAGE}`;
- const input=JSON.stringify(group.map((d,slot)=>({slot,circuit:d.circuit,native:d.native,names:[...new Set(d.names.flatMap(n=>[n,n.toUpperCase()]))]})));
+ const input=JSON.stringify(group.map((d,slot)=>({slot,circuit:d.circuit,native:d.native,since:d.since,until:d.until,names:[...new Set(d.names.flatMap(n=>[n,n.toUpperCase()]))]})));
  while(true){
   const page=await read(db,sql,[input,slot,slot,match,participant],state);
   for(const {history_slot,...row} of page){if(!result[history_slot])throw Error('shared_history_incomplete');result[history_slot].push(row)}
@@ -35,15 +36,15 @@ async function candidates(db,group,state){
 }
 async function sources(db,group,state,{aliasesOnly=false}={}){
  const result=group.map(()=>[]);
- let pending=group.map(({circuit,native,names,aliases},slot)=>({slot,circuit,native,names,aliases,after:''}));
+ let pending=group.map(({circuit,native,names,aliases,since,until},slot)=>({slot,circuit,native,names,aliases,since,until,after:''}));
  while(pending.length){
   // Divide a bounded response among active identities. Completed identities
   // disappear from the next page; a lone long history gets the whole page.
   // Each seek starts after that identity's last row, without rereading the
   // future histories in the group or materializing their full candidate sets.
   const pageSize=Math.floor(PAGE/pending.length);
-  const native=`SELECT DISTINCT p.match_id AS id FROM match_participants p CROSS JOIN matches m ON m.id=p.match_id WHERE p.source_player_id=q.native AND p.match_id>q.after AND m.circuit=q.circuit ORDER BY p.match_id LIMIT ${pageSize}`;
-  const names=`SELECT DISTINCT p.match_id AS id FROM match_participants p CROSS JOIN matches m ON m.id=p.match_id WHERE lower(p.normalized_name) IN (SELECT value FROM json_each(q.names)) AND p.match_id>q.after AND m.circuit=q.circuit ORDER BY p.match_id LIMIT ${pageSize}`;
+  const native=`SELECT DISTINCT p.match_id AS id FROM match_participants p CROSS JOIN matches m ON m.id=p.match_id WHERE p.source_player_id=q.native AND p.match_id>q.after AND m.circuit=q.circuit AND (q.since IS NULL OR m.played_date>=q.since) AND (q.until IS NULL OR m.played_date<=q.until) ORDER BY p.match_id LIMIT ${pageSize}`;
+  const names=`SELECT DISTINCT p.match_id AS id FROM match_participants p CROSS JOIN matches m ON m.id=p.match_id WHERE lower(p.normalized_name) IN (SELECT value FROM json_each(q.names)) AND p.match_id>q.after AND m.circuit=q.circuit AND (q.since IS NULL OR m.played_date>=q.since) AND (q.until IS NULL OR m.played_date<=q.until) ORDER BY p.match_id LIMIT ${pageSize}`;
   const aliases=`SELECT value AS id FROM json_each(q.aliases) WHERE value>q.after ORDER BY value LIMIT ${pageSize}`;
   const ids=aliasesOnly?`(SELECT json_group_array(id) FROM (${aliases}))`:
    `CASE WHEN q.native IS NOT NULL THEN (SELECT json_group_array(id) FROM (${native})) ELSE (SELECT json_group_array(id) FROM (${names})) END`;
@@ -72,16 +73,17 @@ async function sources(db,group,state,{aliasesOnly=false}={}){
 }
 
 // Snapshot-local reads shared by players. No persisted cache, retry or timer.
-export async function sharedPlayerHistories(db,players,{configuredIds=new Set()}={}){
+export async function sharedPlayerHistories(db,players,{configuredIds=new Set(),since=null,until=null,signal=null}={}){
+ if(since!==null&&!/^\d{4}-\d{2}-\d{2}$/.test(since)||until!==null&&!/^\d{4}-\d{2}-\d{2}$/.test(until)||since&&until&&since>until)throw Error('shared_history_invalid_since');
  const descriptors=players.flatMap((player,playerIndex)=>{
   const identities=playerCircuitIdentities(player),name=normalize(player.name);
   let circuits=configuredIds.has(player.id)?['itf']:identities.map(p=>p.circuit);
   if(!circuits.length&&['fitp','tennis-europe','itf'].includes(player.sourceCircuit))circuits=[player.sourceCircuit];
   const names=[...new Set([name,name.split(' ').reverse().join(' ')])];
-  return name?circuits.map(circuit=>({player,playerIndex,circuit,native:identities.find(p=>p.circuit===circuit)?.profileId||null,names,aliases:[]})):[];
+  return name?circuits.map(circuit=>({player,playerIndex,circuit,native:identities.find(p=>p.circuit===circuit)?.profileId||null,names,aliases:[],since,until})):[];
  });
  const groups=[];for(let i=0;i<descriptors.length;i+=GROUP)groups.push(descriptors.slice(i,i+GROUP));
- const nativeRows=new Map(),aliasRows=new Map();let next=0;const state={};
+ const nativeRows=new Map(),aliasRows=new Map();let next=0;const state={signal};
  // At most two groups and four source requests in flight. A slow group
  // cannot hold the other group's next page behind a global batch barrier.
  async function worker(){while(next<groups.length&&!state.error){const group=groups[next++];

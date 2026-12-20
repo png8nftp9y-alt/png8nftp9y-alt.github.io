@@ -1,6 +1,6 @@
 import {verifiedFitpCurrentRegistration} from '../lib/fitp-current-registration.mjs';
 import {fitpOfficialCliFetch} from '../lib/fitp-official-cli-fetch.mjs';
-import {officialFitpHistoricalPresences,historicalFitpAuditTargets} from '../lib/fitp-official-history.mjs';
+import {officialFitpHistoricalPresences,historicalFitpAuditTargets,historicalFitpParticipants,completeHistoricalFitpLists,migrateHistoricalFitpChecks} from '../lib/fitp-official-history.mjs';
 import {buildIncrementalSyncPlan} from '../lib/d1-incremental-sync.mjs';
 import fs from 'node:fs/promises';
 import {execFileSync} from 'node:child_process';
@@ -116,6 +116,7 @@ const tournamentArchive=JSON.parse(await fs.readFile('../../history/fitp_tournam
 const priority=new Set((seed.entries||[]).map(e=>String(e.competitionId).toUpperCase()));
 const historicalTargets=historicalFitpAuditTargets(tournamentArchive,TODAY,priority);
 state.officialChecks??={};
+if(process.env.FITP_HISTORY_APPLY_ONLY!=='1')migrateHistoricalFitpChecks(state);
 if(process.env.FITP_HISTORY_APPLY_ONLY!=='1'){
  const officialFetch=fitpOfficialCliFetch();
  const queue=historicalTargets.filter(t=>state.officialChecks[String(t.competitionId).toUpperCase()]?.status!=='verified'&&state.officialChecks[String(t.competitionId).toUpperCase()]?.status!=='officially_unavailable'&&(state.officialChecks[String(t.competitionId).toUpperCase()]?.attempts||0)<3).slice(0,240);
@@ -130,10 +131,11 @@ if(process.env.FITP_HISTORY_APPLY_ONLY!=='1'){
    if(!response.ok)throw Error('official_http_'+response.status);
    const text=await response.text();if(!text.trim())throw Error('official_detail_unavailable');
    const body=JSON.parse(text);if(body==null||(Array.isArray(body)&&body.length===0))throw Error('official_detail_unavailable');
+   if(String(body.CompetitionUid||'').toUpperCase()===officialId&&Object.hasOwn(body,'Tournaments')&&body.Tournaments===null)throw Error('official_detail_unavailable');
    if(Array.isArray(body.Tournaments)&&(!body.Tournaments.length||body.Tournaments.every(t=>Array.isArray(t.Participants)&&t.Participants.length===0&&Number(t.NumberOfParticipants)===0)))throw Error('official_detail_unavailable');
    const checkedAt=new Date().toISOString(),evidence=officialFitpHistoricalPresences(body,officialId,new Set(cards.keys()),checkedAt);
    for(const e of evidence)collect(e.card,[{...e.tournament,competitionId}],checkedAt);
-   const completeLists=Array.isArray(body.Tournaments)&&body.Tournaments.length>0&&body.Tournaments.every(t=>Array.isArray(t.Participants)&&Number.isFinite(Number(t.NumberOfParticipants))&&Number(t.NumberOfParticipants)===t.Participants.length)&&body.Tournaments.reduce((n,t)=>n+t.Participants.length,0)>0;
+   const completeLists=completeHistoricalFitpLists(body)&&body.Tournaments.reduce((n,t)=>n+historicalFitpParticipants(t).length,0)>0;
    state.officialChecks[competitionId]={status:'verified',competitionId,checkedAt,observedPlayers:evidence.length,...(completeLists?{checkedCards:[...cards.keys()],presentCards:evidence.map(e=>e.card),sourceUrl:'https://www.fitp.it/Tornei/Dettaglio-Competizione?competitionId='+encodeURIComponent(officialId)}:{})};
   }catch(error){state.officialChecks[competitionId]={status:/official_detail_unavailable|official_http_(404|410)$/.test(String(error.message))?'officially_unavailable':'unresolved',checkedAt:new Date().toISOString(),attempts:(old?.attempts||0)+1,reason:String(error.message||error)};}
   if(++dirty%10===0)await save();
@@ -177,4 +179,5 @@ if(process.env.GITHUB_OUTPUT)await fs.appendFile(process.env.GITHUB_OUTPUT,`scan
 console.log(JSON.stringify({status:report.status,players:report.players.length,recoveredPresences:report.recoveredPresences,recoveredTournaments:report.recoveredTournaments,knownCases:report.knownCases}));
 if(scanDone&&report.knownCases.some(c=>!c.present))throw Error('fitp_history_known_case_not_recovered');
 
-if((pendingCurrent.length||pendingHistorical.length)&&!moreHistory&&pendingCurrent.every(t=>state.currentChecks[t.competitionId]?.attempts>=3))throw Error('fitp_current_registration_check_unresolved');
+if(pendingHistorical.length&&!moreHistory)throw Error('fitp_historical_participant_check_unresolved');
+if(pendingCurrent.length&&pendingCurrent.every(t=>state.currentChecks[t.competitionId]?.attempts>=3))throw Error('fitp_current_registration_check_unresolved');

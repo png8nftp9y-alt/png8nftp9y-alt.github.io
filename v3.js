@@ -1097,23 +1097,40 @@ async function readProgressiveProjection(response,started,group,controller,timeo
     initial=await packet();
     if(initial?.type!=='snapshot'||initial.data?.group!==group||!['players','tournaments','matches'].every(key=>Array.isArray(initial.data[key])))throw Error('Proiezione progressiva incompleta');
   }catch(error){await reader.cancel().catch(()=>{});throw error;}
-  const data=initial.data,readAt=new Date(started).toISOString();
-  const timer=setTimeout(()=>{controller.abort();reader.cancel().catch(()=>{});},timeoutMs);
-  // Continue the SAME response after returning complete tournament/match data.
-  // No second history request, polling, retry or cross-request data cache.
+  const data=initial.data,readAt=new Date(started).toISOString(),selectionEpoch=state.playerSelectionEpoch||0;
+  let waitingHistory=initial.historyPending===true,timer=null;
+  if(waitingHistory)data.matchHistoryComplete=false;
+  const armRankingTimeout=()=>{timer=setTimeout(()=>{controller.abort();reader.cancel().catch(()=>{});},timeoutMs);};
+  if(!waitingHistory)armRankingTimeout();
+  // Current data is usable now. Older history and rankings travel in this SAME
+  // response, and may update only the group/selection/snapshot that requested it.
   (async()=>{
-    const frame=await packet();
-    if(frame?.type!=='rankings'||frame.data?.group!==group)throw Error('Classifiche progressive non disponibili');
-    const coreChanged=mergeProgressiveRankingFields(data,frame.data);
-    const pending=applyPendingProgressiveRankings.pending||(applyPendingProgressiveRankings.pending=new Map());
-    pending.set(group+'|'+readAt,{group,readAt,patch:frame.data,coreChanged});
-    while(pending.size>4)pending.delete(pending.keys().next().value);
-    applyPendingProgressiveRankings();
-    if(typeof recordStartupTiming==='function')recordStartupTiming('rankings_ready',started,{serverMs:frame.durationMs});
+    while(true){
+      const frame=await packet();
+      if(frame?.type==='history'){
+        if(!waitingHistory||frame.data?.group!==group||!['players','tournaments','matches'].every(key=>Array.isArray(frame.data[key])))throw Error('Storico progressivo incompleto');
+        waitingHistory=false;Object.assign(data,frame.data,{matchHistoryComplete:true,matchHistoryRange:null});
+        const historyData={...data,snapshotReadAt:readAt};
+        Promise.resolve(typeof activeLoadCompletion!=='undefined'?activeLoadCompletion:null).then(()=>{
+          if(PLAYER_GROUP!==group||(state.playerSelectionEpoch||0)!==selectionEpoch||state.data?.snapshotReadAt!==readAt)return;
+          const manual=(state.data.tournaments||[]).filter(t=>t.manualEvent);
+          return load({...historyData,tournaments:[...historyData.tournaments.filter(t=>!t.manualEvent),...manual]},typeof lastLoadedDocuments==='object'&&lastLoadedDocuments||{});
+        }).catch(error=>console.warn('Storico aggiornato non applicato',error));
+        armRankingTimeout();continue;
+      }
+      if(frame?.type!=='rankings'||waitingHistory||frame.data?.group!==group)throw Error(waitingHistory?'Storico progressivo non disponibile':'Classifiche progressive non disponibili');
+      const coreChanged=mergeProgressiveRankingFields(data,frame.data);
+      const pending=applyPendingProgressiveRankings.pending||(applyPendingProgressiveRankings.pending=new Map());
+      pending.set(group+'|'+readAt,{group,readAt,patch:frame.data,coreChanged});
+      while(pending.size>4)pending.delete(pending.keys().next().value);
+      applyPendingProgressiveRankings();
+      if(typeof recordStartupTiming==='function')recordStartupTiming('rankings_ready',started,{serverMs:frame.durationMs});
+      break;
+    }
   })().catch(error=>{
-    console.warn('Classifiche non completate; tornei e partite restano disponibili',error);
+    console.warn('Completamento storico/classifiche non disponibile; dati correnti conservati',error);
     if(typeof recordStartupTiming==='function')recordStartupTiming('rankings_unavailable',started);
-  }).finally(()=>{clearTimeout(timer);reader.cancel().catch(()=>{});});
+  }).finally(()=>{clearTimeout(timer);reader.cancel().catch(()=>{});if(typeof activeProjectionController!=='undefined'&&activeProjectionController===controller)activeProjectionController=null;});
   return data;
 }
 async function fetchProjection(url, timeoutMs, group = PLAYER_GROUP) {
@@ -1123,16 +1140,18 @@ async function fetchProjection(url, timeoutMs, group = PLAYER_GROUP) {
   const requests = fetchProjection.requests || (fetchProjection.requests = new Map());
   const key = group + '|' + url;
   if (requests.has(key)) return requests.get(key);
-  const pending = requestProjection(url, timeoutMs, group);
+  // Full snapshots may include long native histories. Keep this one read alive
+  // until completion; changing group still aborts it explicitly.
+  const pending = requestProjection(url, 0, group);
   requests.set(key, pending);
   try { return await pending; }
   finally { if (requests.get(key) === pending) requests.delete(key); }
 }
 async function requestProjection(url, timeoutMs, group = PLAYER_GROUP) {
   const timingStarted=Date.now(),timingEnabled=/[?&]playerId=/.test(url);
-  let timingResponse;
+  let timingResponse,streamedProjection=false;
   const controller = new AbortController(),
-    timer = setTimeout(() => controller.abort(), timeoutMs);
+    timer = timeoutMs > 0 ? setTimeout(() => controller.abort(), timeoutMs) : null;
   if (group === PLAYER_GROUP && !timingEnabled) activeProjectionController = controller;
   try {
     const response = await fetch(
@@ -1148,7 +1167,8 @@ async function requestProjection(url, timeoutMs, group = PLAYER_GROUP) {
     if (typeof recordStartupTiming === "function") recordStartupTiming("snapshot_headers", timingStarted, {status:response.status,serverTiming:response.headers?.get?.("Server-Timing") || ""});
     if (!response.ok) throw Error("API Court Watch non disponibile: " + response.status);
     const streamed=/application\/x-ndjson/i.test(response.headers?.get?.("Content-Type") || "") && response.body?.getReader;
-    const data = streamed ? await readProgressiveProjection(response,timingStarted,group,controller,timeoutMs) : await response.json();
+    streamedProjection=Boolean(streamed);
+    const data = streamed ? await readProgressiveProjection(response,timingStarted,group,controller,timeoutMs || 45000) : await response.json();
     if (
       !Array.isArray(data.players) ||
       !Array.isArray(data.tournaments) ||
@@ -1162,7 +1182,7 @@ async function requestProjection(url, timeoutMs, group = PLAYER_GROUP) {
     if(timingEnabled)recordPlayerLoadTiming('snapshot_http',timingStarted,timingResponse);
     if (typeof recordStartupTiming === "function") recordStartupTiming("snapshot_body", timingStarted, {status:timingResponse?.status ?? null});
     clearTimeout(timer);
-    if (activeProjectionController === controller) activeProjectionController = null;
+    if (!streamedProjection && activeProjectionController === controller) activeProjectionController = null;
   }
 }
 async function refreshPlayerMembership(group,epoch,isSnapshotComplete) {
@@ -1207,10 +1227,39 @@ function requestPlayerMembershipRefresh() {
   flight.promise=refreshPlayerMembership(group,epoch,()=>version!==(state.completeProjectionVersion||0))
     .finally(()=>{if(state.membershipRefresh===flight)state.membershipRefresh=null;});
 }
+let visibleSnapshotKey = '';
+function visibleSnapshotRequest() {
+  const hash=location.hash||'',player=hash.match(/^#player\/(.+)$/),group=PLAYER_GROUP,epoch=state.playerSelectionEpoch||0;
+  if(player){const playerId=decodeURIComponent(player[1]);return {key:group+'|player|'+playerId+'|'+epoch,playerId};}
+  const view=hash.match(/^#(agenda|calendar)$/)?.[1];if(!view)return null;
+  let from,until;
+  if(view==='agenda'){if(!state.agenda?.getFullYear)return null;from=until=iso(state.agenda);}
+  else{if(!state.month?.getFullYear)return null;const start=monday(new Date(state.month.getFullYear(),state.month.getMonth(),1,12));from=iso(start);until=iso(add(start,41));}
+  return {key:group+'|'+view+'|'+from+'|'+until+'|'+epoch,url:APP_API+'?view='+view+'&from='+from+'&until='+until};
+}
+function refreshVisibleData() {
+  const wanted=visibleSnapshotRequest();if(!wanted){visibleSnapshotKey='';return;}
+  if(!state.data||visibleSnapshotKey===wanted.key)return;
+  if(wanted.playerId&&!state.data.players?.some(p=>p.id===wanted.playerId))return;
+  visibleSnapshotKey=wanted.key;
+  const group=PLAYER_GROUP,epoch=state.playerSelectionEpoch||0,manualRevision=state.manualCalendarRevision||0;
+  // Navigation owns priority: stop queued work for a view no longer requested.
+  activeProjectionController?.abort();
+  if(wanted.playerId){
+    if(addedPlayerRefreshes.has(group+'|'+wanted.playerId))return;
+    refreshAfterPlayerAddition(epoch,group,wanted.playerId).catch(error=>console.warn('Scheda aggiornata non disponibile',error));return;
+  }
+  fetchProjection(wanted.url,0,group).then(async data=>{
+    await activeLoadCompletion;
+    if(PLAYER_GROUP!==group||(state.playerSelectionEpoch||0)!==epoch||visibleSnapshotKey!==wanted.key)return;
+    if(manualRevision!==(state.manualCalendarRevision||0))data={...data,tournaments:[...data.tournaments.filter(t=>!t.manualEvent),...(state.data.tournaments||[]).filter(t=>t.manualEvent)]};
+    return load(data,typeof lastLoadedDocuments==='object'&&lastLoadedDocuments||{});
+  }).catch(error=>console.warn('Dati della vista non aggiornati',error));
+}
 async function apiProjection() {
-  // Personal histories can outlive a short timeout. Keep one request in flight;
-  // the cached projection stays visible while it completes.
-  return fetchProjection(APP_API, 45000);
+  const wanted=visibleSnapshotRequest();
+  if(wanted?.url){visibleSnapshotKey=wanted.key;return fetchProjection(wanted.url,0);}
+  return fetchProjection(APP_API,0);
 }
 let durableProjectionFallback = null;
 let projectionWriteQueue = Promise.resolve();
@@ -1252,7 +1301,7 @@ function calendarCacheSnapshot(data, cachedAt) {
     agenda: (data.agenda || []).filter(match => (circuit(match) === "tennis-europe" || (circuit(match) === "itf" && match.source === "itf_oop")) && !keys.has(agendaKey(match))),
     results: (data.results || []).filter(match => (circuit(match) === "tennis-europe" || (circuit(match) === "itf" && match.source === "itf_oop"))),
     opponents: [], tournamentEntries: [], generatedAt: data.generatedAt,
-    personalProjectionComplete: data.personalProjectionComplete, snapshotReadAt:data.snapshotReadAt, personalEnrichedPlayerIds:data.personalEnrichedPlayerIds, cachedAt,
+    personalProjectionComplete: data.personalProjectionComplete, matchHistoryComplete:data.matchHistoryComplete, matchHistoryRange:data.matchHistoryRange, snapshotReadAt:data.snapshotReadAt, personalEnrichedPlayerIds:data.personalEnrichedPlayerIds, cachedAt,
   };
 }
 function openProjectionDatabase() {
@@ -2772,6 +2821,7 @@ function updateDailyAgenda(dailyAgenda, markup) {
 }
 // STABLE_MATCH_DOM_END
 function renderAgenda() {
+  refreshVisibleData();
   const agendaTournaments = groups(false),
     resolveTournament = createMatchTournamentResolver(agendaTournaments),
     key = iso(state.agenda),
@@ -3037,6 +3087,7 @@ function groups(selectedOnly = true) {
   );
 }
 function renderCalendar() {
+  refreshVisibleData();
   if (state.initialMatchProjectionPending && window.courtWatchRefreshPreview?.route === location.pathname + location.search + location.hash) return;
   const first = new Date(
       state.month.getFullYear(),
@@ -5377,6 +5428,7 @@ function route() {
     tournament = location.hash.match(/^#tournament\/(.+)$/),
     primaryView = location.hash.match(/^#(agenda|calendar|players)$/)?.[1] || "home";
   const requestedHash = location.hash;
+  if(!player&&!/^#(?:agenda|calendar)$/.test(requestedHash))visibleSnapshotKey='';
   const calendarPreview = primaryView === "calendar" && window.courtWatchRefreshPreview;
   if (calendarPreview && calendarPreview.route === location.pathname + location.search + location.hash &&
       state.initialMatchProjectionPending) {
@@ -5423,7 +5475,7 @@ function route() {
   if (tournamentSearch) renderTournamentSearchPage(decodeURIComponent(tournamentSearch[1]));
   else if(catalogueTournament) renderCatalogueTournament(decodeURIComponent(catalogueTournament[1]),decodeURIComponent(catalogueTournament[2]));
   else if (playerSearch) renderPlayerSearchPage(decodeURIComponent(playerSearch[1]));
-  else if (player && state.data) renderProfile(decodeURIComponent(player[1]));
+  else if (player && state.data) {renderProfile(decodeURIComponent(player[1]));refreshVisibleData();}
   else if (currentOpponent)
     renderOpponentProfile(
       decodeURIComponent(currentOpponent[1]),
@@ -5594,7 +5646,7 @@ async function changePlayerGroup(targetGroup, fromHistory = false) {
     const saved = candidates.filter(data => validProjection(data) && data.personalProjectionComplete === true && (!data.group || data.group === targetGroup)).sort((a, b) => (b.cachedAt || 0) - (a.cachedAt || 0))[0];
     const ids = new Set((saved?.players || []).map(player => player.id));
     const cached = saved ? {...saved, group: targetGroup, matches: mergeKnownMatches(...candidates.filter(validProjection).map(data => data.matches)).filter(match => ids.has(match.playerId))} : null;
-    const fullRequest=cached?null:fetchProjection(APP_API,45000,targetGroup);
+    const fullRequest=cached?null:fetchProjection(APP_API,0,targetGroup);
     // Observe rejection even when the lightweight list wins the race.
     fullRequest?.catch(()=>{});
     const projection=cached||await Promise.any([
@@ -6191,7 +6243,7 @@ function refreshKnownMatchResults() {
 
 async function load(preparedProjection = null, preparedDocuments = null, refreshMembership = false) {
   const manualRevision = state.manualCalendarRevision || 0;
-  refreshKnownMatchResults();
+  if(!preparedProjection)refreshKnownMatchResults();
   if(refreshMembership&&!preparedProjection)requestPlayerMembershipRefresh();
   if (loadRunning) return activeLoadCompletion;
   let finishLoad;
@@ -6355,12 +6407,17 @@ async function load(preparedProjection = null, preparedDocuments = null, refresh
       state.data = {
         group: PLAYER_GROUP,
         personalProjectionComplete: Boolean(projection) || previous.personalProjectionComplete === true,
+        matchHistoryComplete: projection ? projection.matchHistoryComplete !== false : previous.matchHistoryComplete,
+        matchHistoryRange: projection ? projection.matchHistoryRange : previous.matchHistoryRange,
         snapshotReadAt: freshApiTournaments ? projection.snapshotReadAt : previous.snapshotReadAt,
         players: visiblePlayers,
         tournaments: mergeVerifiedItfTournamentRows([
           ...retainedTournaments,
           ...((universalProjectionFresh && projection?.tournaments) || staticTournaments || previous.tournaments || []),
           ...(!universalProjectionFresh && (projection || staticTournaments) ? (projection ? (projection.tournaments || []).filter(t => projectedPlayers.get(t.playerId)?.userAdded) : cachedPersonalTournaments(previous, visiblePlayers)) : []),
+          // This request's personal data is newer than its imported seed date.
+          // Apply it last even while public JSON owns the static fallback.
+          ...(freshApiTournaments ? projection.tournaments : []),
         ].filter(t => !t.manualEvent).concat(((freshApiTournaments && manualRevision === (state.manualCalendarRevision || 0) ? projection?.tournaments : previous.tournaments) || []).filter(t => t.manualEvent))).filter((x) => visibleIds.has(x.playerId)),
         matches: matches.filter((x) => visibleIds.has(x.playerId)),
         agenda: mergeAgenda(agenda, matches).filter((x) =>
