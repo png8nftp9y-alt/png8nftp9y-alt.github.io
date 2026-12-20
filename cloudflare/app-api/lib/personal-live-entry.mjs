@@ -1,3 +1,13 @@
+// FITP withdrawals are durable profile evidence, not an absent positive row.
+// Carry them through the same projection so older calendar rows can be hidden.
+export function personalProfileTournaments(profile,circuit){
+ if(circuit!=='fitp')return profile.tournaments||[];
+ const rows=new Map();
+ for(const t of profile.tournaments||[])if(t.competitionId)rows.set(String(t.competitionId).toUpperCase(),personalTournamentWithdrawn(t)?t:{...t,status:t.status||'detected',cancelled:false,canceled:false});
+ for(const t of profile.withdrawnTournaments||[])if(t.competitionId)rows.set(String(t.competitionId).toUpperCase(),{...t,status:'withdrawn',entryStatus:'withdrawn',calendarListLabel:''});
+ return [...rows.values()];
+}
+
 export function personalTournamentWithdrawn(entry){
  return entry?.cancelled===true||entry?.canceled===true||/withdrawn|removed|excluded|cancelled|canceled|ritirat|annullat/i.test([entry?.status,entry?.entryStatus,entry?.tournamentStatus,entry?.acceptanceList,entry?.source?.status].join(' '))||/^(W|WITHDRAWN)(?:-|$)/i.test(String(entry?.acceptanceCode||''));
 }
@@ -36,9 +46,10 @@ export function personalLiveEntry(entry){
 }
 
 export function mergePersonalLiveTournaments(current,incoming,playerId){
- const merged=new Map(current.map(t=>[`${t.playerId}|${t.circuit}|${t.competitionId}`,t]));
+ const keyOf=(t,owner=t.playerId)=>`${owner}|${t.circuit}|${t.circuit==='fitp'?String(t.competitionId).toUpperCase():t.competitionId}`;
+ const merged=new Map(current.map(t=>[keyOf(t),t]));
  for(const entry of incoming){
-  const key=`${playerId}|${entry.circuit}|${entry.competitionId}`,prior=merged.get(key),confirmed=hasPersonalDrawPresence(prior);
+  const key=keyOf(entry,playerId),prior=merged.get(key),confirmed=hasPersonalDrawPresence(prior);
   const t=personalLiveEntry({...prior,...entry,playerId,...(confirmed&&(['itf','tennis-europe'].includes(entry.circuit)||!personalTournamentWithdrawn(entry))?{calendarState:'draw_confirmed',entryStatus:'official_draw'}:{})});
   merged.set(key,t);
  }
