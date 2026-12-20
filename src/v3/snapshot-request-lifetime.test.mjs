@@ -37,3 +37,10 @@ test('ranking-only tail stays bounded after the full snapshot has arrived',async
  const pending=f.ctx.fetchProjection('/app/api/app-snapshot',45000);f.requests[0].resolve({ok:true,status:200,headers:{get:name=>name==='Content-Type'?'application/x-ndjson':''},body:{getReader(){}}});
  assert.equal((await pending).tournaments[0].competitionId,'LATEST');assert.equal(f.requests.length,1);
 });
+
+test('navigation cancellation is explicitly handed off, while ordinary abort remains an error',async()=>{
+ const f=fixture(),pending=f.ctx.fetchProjection('/app/api/app-snapshot',0);
+ const controller=f.ctx.activeProjectionController;assert.equal(controller.projectionUrl,'/app/api/app-snapshot');
+ controller.viewSuperseded=true;controller.abort();await assert.rejects(pending,error=>error.name==='AbortError'&&error.viewSuperseded===true);
+ assert.equal(f.ctx.fetchProjection.requests.size,0);
+});

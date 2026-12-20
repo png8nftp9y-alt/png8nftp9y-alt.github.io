@@ -253,3 +253,21 @@ for(const group of ['main','others'])test(`${group}: recovered durable history i
  assert.deepEqual(writes,[[],['old','recent','double']]);assert.equal(ctx.cachedData().matches.length,3);assert.equal(ctx.state.data.matches[0].score,'6-4 6-3');
  ctx.state.data=null;ctx.restoreCachedProjectionBeforeFirstRender();assert.equal(ctx.state.data.matches.length,3);
 });
+
+for(const group of ['main','others'])test(`${group}: superseded startup releases the load for the requested view without reporting a missing list`,async()=>{
+ const {ctx}=cacheContext();let rejectOld,errors=0;
+ Object.assign(ctx,{loadRunning:false,uiSelectionRestored:true,PLAYER_GROUP:group,refreshKnownMatchResults(){},console:{warn(){},error(){errors++}},restoreUiScroll(){},renderIfDataChanged(){},syncLabel(){},
+ apiProjection:()=>new Promise((_resolve,reject)=>{rejectOld=reject}),v3json:async()=>({}),FORMER_PLAYERS:new Set(),confirmedCourtWatchPlayers:new Map(),removedCourtWatchPlayers:new Set()});
+ ctx.state.data={group,players:[],tournaments:[],matches:[],personalProjectionComplete:false,membershipOnly:true};
+ const loader=source.slice(source.indexOf('async function load('),source.indexOf('document.addEventListener("click", (event) => {',source.indexOf('async function load(')));
+ vm.runInContext(mergeSource+loader,ctx);
+ const old=ctx.load();const released=ctx.activeLoadCompletion;
+ rejectOld(Object.assign(Error('replaced'),{name:'AbortError',viewSuperseded:true}));await old;await released;
+ assert.equal(errors,0);assert.equal(ctx.loadRunning,false);assert.equal(ctx.state.data.membershipOnly,true);
+ // The handoff does not fabricate a complete membership or empty tournament set.
+ assert.equal(ctx.state.data.personalProjectionComplete,false);
+ Object.assign(ctx,{saveUiState(){},normalizeMatchProjection:x=>x,applyKnownResultUpdates:x=>x,location:{hash:'#calendar'}});
+ const fresh={group,membershipIds:['p'],players:[{id:'p',name:'Observed'}],tournaments:[{playerId:'p',circuit:'fitp',competitionId:'LATEST',name:'Latest'}],matches:[],generatedAt:'2026-12-20T18:00:00Z',snapshotReadAt:'2026-12-20T18:01:00Z'};
+ await ctx.load(fresh,{players:{players:fresh.players},tournaments:{tournaments:[]}});
+ assert.equal(errors,0);assert.equal(ctx.state.data.personalProjectionComplete,true);assert(ctx.state.data.tournaments.some(t=>t.competitionId==='LATEST'));
+});

@@ -48,3 +48,9 @@ test('fresh scoped history is merged and rendered while unrelated players stay u
  vm.runInContext(source.slice(start,end),ctx);await ctx.refreshAfterPlayerAddition(3,'others','zanaga',{membershipSync:true});
  assert(ctx.state.data.tournaments.some(t=>t.competitionId===brallo.competitionId));assert(ctx.state.data.tournaments.includes(other));assert.equal(renders,1);assert.equal(writes,1);
 });
+
+test('same focused request remains alive when revisiting a view while it is in flight',()=>{
+ const x=fixture();let aborted=0;
+ x.ctx.activeProjectionController={projectionUrl:'/app/api/app-snapshot?view=agenda&from=2026-12-20&until=2026-12-20',abort:()=>aborted++};
+ x.ctx.refreshVisibleData();assert.equal(aborted,0);assert.equal(x.calls.length,1);
+});

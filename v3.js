@@ -1152,6 +1152,7 @@ async function requestProjection(url, timeoutMs, group = PLAYER_GROUP) {
   let timingResponse,streamedProjection=false;
   const controller = new AbortController(),
     timer = timeoutMs > 0 ? setTimeout(() => controller.abort(), timeoutMs) : null;
+  controller.projectionUrl=url;
   if (group === PLAYER_GROUP && !timingEnabled) activeProjectionController = controller;
   try {
     const response = await fetch(
@@ -1178,6 +1179,9 @@ async function requestProjection(url, timeoutMs, group = PLAYER_GROUP) {
     if ((data.group && data.group !== group) || (group === "others" && data.group !== group)) throw Error("Sezione richiesta non ancora disponibile");
     // generatedAt describes the seed, not these freshly queried registrations.
     return {...data, snapshotReadAt: new Date(timingStarted).toISOString()};
+  } catch(error) {
+    if(controller.signal.aborted&&controller.viewSuperseded){const superseded=Error('Richiesta sostituita dalla vista aperta');superseded.name='AbortError';superseded.viewSuperseded=true;throw superseded;}
+    throw error;
   } finally {
     if(timingEnabled)recordPlayerLoadTiming('snapshot_http',timingStarted,timingResponse);
     if (typeof recordStartupTiming === "function") recordStartupTiming("snapshot_body", timingStarted, {status:timingResponse?.status ?? null});
@@ -1244,7 +1248,7 @@ function refreshVisibleData() {
   visibleSnapshotKey=wanted.key;
   const group=PLAYER_GROUP,epoch=state.playerSelectionEpoch||0,manualRevision=state.manualCalendarRevision||0;
   // Navigation owns priority: stop queued work for a view no longer requested.
-  activeProjectionController?.abort();
+  if(activeProjectionController&&activeProjectionController.projectionUrl!==wanted.url){activeProjectionController.viewSuperseded=true;activeProjectionController.abort();}
   if(wanted.playerId){
     if(addedPlayerRefreshes.has(group+'|'+wanted.playerId))return;
     refreshAfterPlayerAddition(epoch,group,wanted.playerId).catch(error=>console.warn('Scheda aggiornata non disponibile',error));return;
@@ -6465,6 +6469,7 @@ async function load(preparedProjection = null, preparedDocuments = null, refresh
     }
     let readyPublication = null, immediatePublication = null;
     const projectionPromise = (preparedProjection ? Promise.resolve(preparedProjection) : apiProjection()).catch((error) => {
+      if(error.viewSuperseded)throw error;
       console.warn("Fallback JSON Court Watch attivo", error);
       return null;
     }).then(projection => {
@@ -6497,7 +6502,7 @@ async function load(preparedProjection = null, preparedDocuments = null, refresh
     if (immediatePublication?.projection !== projection || immediatePublication?.docs !== docs)
       publishProjection(projection, docs, settled);
   } catch (e) {
-    if (selectionEpoch !== (state.playerSelectionEpoch || 0)) return;
+    if (e.viewSuperseded || selectionEpoch !== (state.playerSelectionEpoch || 0)) return;
     const fallback = state.data || cachedData();
     if (fallback) {
       state.data = fallback;
