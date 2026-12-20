@@ -57,7 +57,7 @@ test('real seed pipeline archives exact versions before SQL, blocks SQL on R2 fa
  const dir=await fs.mkdtemp(path.join(os.tmpdir(),'profile-pipeline-')),db=new DatabaseSync(':memory:');
  try{
   const rows=['fitp','itf','tennis-europe'].map((circuit,i)=>({circuit,sourcePlayerId:String(i),normalizedName:'name '+i,displayName:'Player '+i,tournaments:[{competitionId:'native-'+i}]}));
-  const hash=createHash('sha256').update(JSON.stringify({version:'native-aliases-v1',rows})).digest('hex');
+  const hash=createHash('sha256').update(JSON.stringify({version:'fitp-ended-history-v2',rows})).digest('hex');
   await fs.mkdir(path.join(dir,'tmp'));await fs.writeFile(path.join(dir,'tmp/opponent-entry-desired.json'),JSON.stringify({rows,complete:true,hash}));await writeOpponentEntryStateFile(path.join(dir,'tmp/opponent-entry-remote.json'),{rows:[]});
   const preload=path.join(dir,'mock-r2.mjs');await fs.writeFile(preload,`import fs from 'node:fs';const store=new Map();globalThis.fetch=async(url,request)=>{if(!url.includes('.r2.cloudflarestorage.com/'))throw Error('unexpected network');if(request.method==='PUT'){if(process.env.FAIL_R2==='1')return new Response('',{status:403});store.set(new URL(url).pathname,request.body);fs.writeFileSync('objects.json',JSON.stringify([...store]));return new Response('');}return store.has(new URL(url).pathname)?new Response(store.get(new URL(url).pathname)):new Response('',{status:404})};`);
   const env={...process.env,OPPONENT_PROFILE_R2_WRITE:'1',R2_ACCOUNT_ID:'a'.repeat(32),R2_BUCKET:'test-bucket',R2_ACCESS_KEY_ID:'access',R2_SECRET_ACCESS_KEY:'secret'};
@@ -73,7 +73,7 @@ test('real seed pipeline archives exact versions before SQL, blocks SQL on R2 fa
   await writeOpponentEntryStateFile(path.join(dir,'tmp/opponent-entry-remote.json'),{rows:source});result=generate();assert.equal(result.status,0,result.stderr);assert.match(result.stdout,/OPPONENT_PROFILE_R2_PUBLISH=.*"verified":0/);
   const changes=db.prepare('SELECT total_changes() n').get().n;db.exec(await sql());assert.equal(db.prepare('SELECT total_changes() n').get().n,changes);
   rows[0].displayName='Changed after reference activation';
-  const newHash=createHash('sha256').update(JSON.stringify({version:'native-aliases-v1',rows})).digest('hex');
+  const newHash=createHash('sha256').update(JSON.stringify({version:'fitp-ended-history-v2',rows})).digest('hex');
   await fs.writeFile(path.join(dir,'tmp/opponent-entry-desired.json'),JSON.stringify({rows,complete:true,hash:newHash}));
   await writeOpponentEntryStateFile(path.join(dir,'tmp/opponent-entry-remote.json'),{rows:source,profileStorageMode:'r2-reference-v1'});
   result=generate();assert.equal(result.status,0,result.stderr);db.exec(await sql());
