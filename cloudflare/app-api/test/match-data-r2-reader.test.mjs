@@ -35,3 +35,11 @@ test('R2-only samples reuse all formats without a D1 client or writes; incomplet
  tables.matches.pending=[{keys:['retry']}];await archive.put(MATCH_ARCHIVE_CHECKPOINT,JSON.stringify(checkpoint));await assert.rejects(verifyMatchR2Reads({archive,legacyKeys}),/copy_incomplete/);tables.matches.pending=[];tables.matches.examined=-1;await archive.put(MATCH_ARCHIVE_CHECKPOINT,JSON.stringify(checkpoint));await assert.rejects(verifyMatchR2Reads({archive,legacyKeys}),/copy_incomplete/);
 });
 test('manual readiness job has R2 credentials only and bounds discovery instead of scanning the bucket',()=>{const flow=readFileSync(new URL('../../../.github/workflows/courtwatch-match-data-r2-readiness.yml',import.meta.url),'utf8'),cli=readFileSync(new URL('../scripts/verify-match-data-r2-reads.mjs',import.meta.url),'utf8');assert.match(flow,/workflow_dispatch:/);assert.doesNotMatch(flow,/schedule:|CLOUDFLARE_API_TOKEN|D1_DATABASE/);assert.match(cli,/MaxKeys=1/);assert.doesNotMatch(cli,/d1 execute|list_buckets|put_object|delete_object/);});
+
+test('concurrent references share one pending pack read and retain independent verified rows',async()=>{
+ const archive=memory(),rows=[row('matches','1'),row('matches','2')],pack=await packed(archive,'matches',rows),refs=await Promise.all(rows.map(r=>matchReference('matches',r,{pack:pack.key}))),get=archive.get.bind(archive);let release;
+ archive.reads.length=0;archive.get=async key=>{await new Promise(resolve=>release=resolve);return get(key)};
+ const reader=createMatchR2Reader(archive),tasks=Array.from({length:20},(_,i)=>reader.read(refs[i%2]));
+ await new Promise(resolve=>setImmediate(resolve));assert.equal(typeof release,'function');release();const values=await Promise.all(tasks);
+ assert.equal(archive.reads.length,1);assert.deepEqual(values,Array.from({length:20},(_,i)=>rows[i%2]));values[0].id='changed';assert.equal(values[2].id,'1');
+});

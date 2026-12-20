@@ -3,14 +3,14 @@ name: Court Watch Others real snapshot browser
 on:
   push:
     branches: [main]
-    paths: ['src/v3/calendar-selection-refresh.test.mjs', 'tools/verify-calendar-refresh-selection-browser.mjs', 'src/v3/opponent-navigation-storage.test.mjs', 'src/v3/others-independent-loader.test.mjs', 'src/v3/agenda-court-label.test.mjs', 'v3.css', 'tools/verify-agenda-layout-browser.mjs', 'tools/verify-tournament-search-browser.mjs', 'tools/verify-fitp-observed-draws-browser.mjs', 'tools/verify-europe-draw-scope-browser.mjs', 'tools/verify-tournament-draw-wrap-browser.mjs', 'v3.html', 'tools/replay-others-real-snapshot.mjs', 'tools/read-only-replay-db.mjs', 'tools/tests/read-only-replay-db.test.mjs', 'cloudflare/app-api/lib/courtwatch-player-additions.mjs', 'cloudflare/app-api/lib/d1-read-retry.mjs', 'cloudflare/app-api/test/personal-player-read-retry.test.mjs', 'cloudflare/app-api/test/replay-others-real-snapshot.test.mjs', 'tools/verify-shared-match-refresh-browser.mjs', 'tools/verify-others-real-snapshot-browser.mjs', 'v3.js', 'cloudflare/app-api/src/index.js', 'cloudflare/app-api/lib/personal-*.mjs', 'cloudflare/app-api/lib/app-snapshot-membership.mjs', '.github/workflows/courtwatch-others-real-snapshot-browser.yml']
+    paths: ['cloudflare/app-api/lib/match-data-r2-hydration.mjs', 'cloudflare/app-api/lib/match-data-r2-reader.mjs', 'cloudflare/app-api/test/match-data-r2-hydration.test.mjs', 'cloudflare/app-api/test/match-data-r2-reader.test.mjs', 'tools/read-only-replay-archive.mjs', 'src/v3/calendar-selection-refresh.test.mjs', 'tools/verify-calendar-refresh-selection-browser.mjs', 'src/v3/opponent-navigation-storage.test.mjs', 'src/v3/others-independent-loader.test.mjs', 'src/v3/agenda-court-label.test.mjs', 'v3.css', 'tools/verify-agenda-layout-browser.mjs', 'tools/verify-tournament-search-browser.mjs', 'tools/verify-fitp-observed-draws-browser.mjs', 'tools/verify-europe-draw-scope-browser.mjs', 'tools/verify-tournament-draw-wrap-browser.mjs', 'v3.html', 'tools/replay-others-real-snapshot.mjs', 'tools/read-only-replay-db.mjs', 'tools/tests/read-only-replay-db.test.mjs', 'cloudflare/app-api/lib/courtwatch-player-additions.mjs', 'cloudflare/app-api/lib/d1-read-retry.mjs', 'cloudflare/app-api/test/personal-player-read-retry.test.mjs', 'cloudflare/app-api/test/replay-others-real-snapshot.test.mjs', 'tools/verify-shared-match-refresh-browser.mjs', 'tools/verify-others-real-snapshot-browser.mjs', 'v3.js', 'cloudflare/app-api/src/index.js', 'cloudflare/app-api/lib/personal-*.mjs', 'cloudflare/app-api/lib/app-snapshot-membership.mjs', '.github/workflows/courtwatch-others-real-snapshot-browser.yml']
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
   verify:
     runs-on: ubuntu-24.04
-    timeout-minutes: 7
+    timeout-minutes: 15
     env:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
@@ -28,6 +28,7 @@ jobs:
           node --input-type=module -e 'const keys=["R2_ACCOUNT_ID","R2_BUCKET","R2_ACCESS_KEY_ID","R2_SECRET_ACCESS_KEY"]; const missing=keys.filter(k=>!process.env[k]?.trim()); if(missing.length)throw Error("Missing R2 configuration: "+missing.join(", "));'
       - run: npm install
       - run: npx playwright install --with-deps chromium
+      - run: node --test cloudflare/app-api/test/match-data-r2-hydration.test.mjs cloudflare/app-api/test/match-data-r2-reader.test.mjs
       - run: node --test src/v3/opponent-navigation-storage.test.mjs cloudflare/app-api/test/personal-player-read-retry.test.mjs cloudflare/app-api/test/replay-others-real-snapshot.test.mjs src/v3/others-independent-loader.test.mjs src/v3/player-addition-ui.test.mjs src/v3/calendar-startup.test.mjs src/v3/agenda-resolved-doubles.test.mjs src/v3/doubles-partner-groups.test.mjs cloudflare/app-api/test/app-snapshot-membership.test.mjs
       - run: node --test src/v3/agenda-court-label.test.mjs
       - run: node --test src/v3/calendar-selection-refresh.test.mjs

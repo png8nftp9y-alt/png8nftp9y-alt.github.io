@@ -2,8 +2,15 @@
 import {createMatchR2Reader,validateMatchReference,matchContentHash} from './match-data-r2-reader.mjs';
 const own=(value,key)=>Object.prototype.hasOwnProperty.call(value,key);
 export function createMatchPayloadHydrator(archive){
- let readerPromise;
+ let readerPromise,active=0,failure=null;const waiting=[];
+ const stop=error=>{failure??=error;for(const waiter of waiting.splice(0))waiter.reject(failure);return failure;};
+ async function enter(){if(failure)throw failure;if(active>=4)await new Promise((resolve,reject)=>waiting.push({resolve,reject}));else active++;}
+ function leave(){const next=waiting.shift();if(next&&!failure)next.resolve();else active--;}
  async function content(reference,expectedHash){
+  await enter();
+  try{if(failure)throw failure;return await readContent(reference,expectedHash);}catch(error){throw stop(error);}finally{leave();}
+ }
+ async function readContent(reference,expectedHash){
   const short=typeof reference==='string';if(!short)validateMatchReference(reference);
   readerPromise??=Promise.resolve().then(async()=>createMatchR2Reader(typeof archive==='function'?await archive():archive));
   const reader=await readerPromise,row=await (short?reader.readShort(reference):reader.read(reference));
@@ -27,6 +34,14 @@ export function createMatchPayloadHydrator(archive){
    const marker=value.__cwMatchR2;
    if(!marker||typeof marker!=='object'||Object.keys(marker).some(k=>!['reference','payloadSha256'].includes(k))||!own(marker,'payloadSha256'))throw Error('match_r2_payload_reference');
    return content(marker.reference,marker.payloadSha256);
+  }
+  if(Array.isArray(value)){
+   const keys=Object.keys(value),changed=new Map();let cursor=0;
+   const worker=async()=>{while(cursor<keys.length){if(failure)throw failure;const key=keys[cursor++];try{const next=await visit(value[key],depth+1);if(next!==value[key])changed.set(key,next);}catch(error){throw stop(error);}}};
+   await Promise.all(Array.from({length:Math.min(4,keys.length)},worker));
+   if(!changed.size)return value;const result=value.slice();
+   for(const [key,next]of changed)Object.defineProperty(result,key,{value:next,enumerable:true,writable:true,configurable:true});
+   return result;
   }
   let result=value;
   for(const key of Object.keys(value)){

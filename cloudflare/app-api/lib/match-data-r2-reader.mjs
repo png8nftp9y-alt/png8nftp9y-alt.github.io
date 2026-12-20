@@ -16,8 +16,14 @@ async function inflate(value,max){
  if(await matchContentHash(out)!==value.sha256)throw Error('match_r2_integrity');return new TextDecoder('utf-8',{fatal:true}).decode(out);
 }
 export function createMatchR2Reader(archive,{onStorage}={}){
- const cache=new Map();let cacheBytes=0;
- async function pack(table,key){
+ const cache=new Map(),pending=new Map();let cacheBytes=0;
+ function pack(table,key){
+  if(cache.has(key))return Promise.resolve(cache.get(key).value);
+  if(pending.has(key))return pending.get(key);
+  const task=loadPack(table,key);pending.set(key,task);
+  task.then(()=>pending.delete(key),()=>pending.delete(key));return task;
+ }
+ async function loadPack(table,key){
   if(cache.has(key))return cache.get(key).value;const object=await archive.get(key);if(!object)throw Error('match_r2_missing');const envelope=await object.json();
   if(envelope?.version!==2||envelope.table!==table||key!==`match-data/v2/packs/${table}/${envelope.sha256}.json`)throw Error('match_r2_identity');
   const text=await inflate(envelope,70*1024*1024),data=JSON.parse(text);

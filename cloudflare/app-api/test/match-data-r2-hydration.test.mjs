@@ -105,3 +105,24 @@ test('short token preserves SQL fields and exact legacy and packed reads without
  assert.equal(archive.puts,puts);
  console.log('FIXTURE_BYTES',JSON.stringify(stats));
 });
+
+test('real R2 hydration reads four independent objects concurrently, preserving nested ordering and input',async()=>{
+ const archive=memory(),rows=Array.from({length:12},(_,i)=>row('matches',String(i))),input=[];
+ for(const r of rows)input.push({id:r.id,payload:await tag(archive,'matches',r,{packed:false})});
+ const before=JSON.stringify(input),get=archive.get.bind(archive),gates=[];let active=0,peak=0,calls=0;
+ archive.get=async key=>{calls++;peak=Math.max(peak,++active);await new Promise(resolve=>gates.push(()=>{active--;resolve()}));return get(key);};
+ const pending=createMatchPayloadHydrator(archive)({results:input});
+ const tick=()=>new Promise(resolve=>setImmediate(resolve));await tick();assert.equal(calls,4);assert.equal(peak,4);
+ for(let i=0;i<12;i++){while(!gates[i])await tick();gates[i]();await tick();assert(peak<=4);}
+ const result=await pending;assert.equal(calls,12);assert.equal(peak,4);assert.equal(JSON.stringify(input),before);
+ assert.deepEqual(result.results.map(r=>r.id),rows.map(r=>r.id));assert.deepEqual(result.results.map(r=>r.payload),rows.map(r=>r.payload));
+});
+test('failed parallel hydration stops queued object reads and never returns a partial success',async()=>{
+ const archive=memory(),input=[];
+ for(let i=0;i<12;i++)input.push({payload:await tag(archive,'matches',row('matches',String(i)),{packed:false})});
+ const get=archive.get.bind(archive),gates=[];let calls=0;
+ archive.get=async key=>{const index=calls++;await new Promise((resolve,reject)=>gates.push(index===0?()=>reject(Error('storage_failed')):resolve));return get(key);};
+ const pending=createMatchPayloadHydrator(archive)(input),checked=assert.rejects(pending,/storage_failed/);
+ await new Promise(resolve=>setImmediate(resolve));assert.equal(calls,4);gates[0]();await checked;
+ for(const release of gates.slice(1))release();await new Promise(resolve=>setImmediate(resolve));assert.equal(calls,4);
+});
