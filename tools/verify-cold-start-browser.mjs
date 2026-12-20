@@ -25,15 +25,15 @@ try{
   const tournament={playerId:player.id,circuit:'tennis-europe',competitionId:'cold-tournament',name:'Cold Tournament',startDate:date,endDate:date};
   const match={id:'cold-match',matchId:'cold-match',playerId:player.id,playerName:player.name,circuit:'tennis-europe',competitionId:tournament.competitionId,tournamentName:tournament.name,date,status:'scheduled',opponent:'Cold Opponent',draw:'GS14',time:'12:00'};
   const startupDocuments={players:{players:[player]},tournaments:{tournaments:[tournament]},matches:{matches:[match]},agenda:{agenda:[match]},results:{results:[]},opponents:{opponents:[]},entries:{tournamentEntries:[]},status:{},diagnostics:{overall:'green',items:[]},manual:{matches:[]}};
-  let snapshots=0,scoped=0,documents=0,release;const gate=new Promise(resolve=>release=resolve),errors=[];
+  let snapshots=0,scoped=0,documents=0,release;const ranges=[];const gate=new Promise(resolve=>release=resolve),errors=[];
   page.on('pageerror',e=>errors.push(String(e)));
   await page.route('**/app/api/**',async route=>{
    const url=new URL(route.request().url()),api=url.pathname.slice('/app/api'.length);
    if(api==='/app-snapshot'){
     assert.equal(route.request().headers()['x-courtwatch-group'],group);
     const body={group,membershipIds:[player.id],generatedAt:new Date().toISOString(),players:[player],tournaments:[tournament],matches:[match]};
-    if(url.searchParams.has('playerId')){scoped++;return route.fulfill({json:{...body,playerId:player.id}});}
-    snapshots++;await gate;return route.fulfill({json:body});
+    if(url.searchParams.has('playerId')){assert.equal(url.searchParams.get('playerId'),player.id);scoped++;return route.fulfill({json:{...body,playerId:player.id}});}
+    snapshots++;ranges.push({view:url.searchParams.get('view'),from:url.searchParams.get('from'),until:url.searchParams.get('until')});await gate;return route.fulfill({json:body});
    }
    if(api.startsWith('/documents/')){documents++;const names={players:'players.json',tournaments:'tournaments.json',matches:'matches.json',agenda:'agenda.json',results:'results.json',opponents:'opponents.json',entries:'tournament_entries.json',status:'sync_status.json',diagnostics:'diagnostics.json',manual:'manual_matches.json'};const field=Object.keys(names).find(key=>names[key]===api.slice('/documents/'.length));return route.fulfill({json:startupDocuments[field]||{}});}
    if(api==='/player-list')return route.fulfill({json:{group,membershipIds:[player.id],players:[player]}});
@@ -44,14 +44,19 @@ try{
   await page.waitForFunction(()=>document.querySelector('#calendarView.active'));
   release();
   await page.locator('#calendar .tourBand').first().waitFor({state:'visible'});
-  await page.evaluate(()=>{location.hash='#agenda';});
+  const agendaReply=page.waitForResponse(response=>new URL(response.url()).searchParams.get('view')==='agenda');
+  await page.evaluate(()=>{location.hash='#agenda';});await agendaReply;
   await page.getByText('Cold Opponent',{exact:false}).first().waitFor({state:'visible'});
-  await page.evaluate(()=>{location.hash='#player/cold-player';});
+  const profileReply=page.waitForResponse(response=>{const url=new URL(response.url());return url.pathname==='/app/api/app-snapshot'&&url.searchParams.get('playerId')===player.id;});
+  await page.evaluate(()=>{location.hash='#player/cold-player';});await profileReply;
   await page.locator('#profileView.active').waitFor({state:'visible'});
   assert.match(await page.locator('#profileContent').innerText(),/Cold Tournament/);
   assert.match(await page.locator('#profileContent').innerText(),/3\.2/);
-  assert.equal(snapshots,1);assert.equal(scoped,0);assert.equal(documents,10);assert.deepEqual(errors,[]);
-  results.push({mobile,group,fullSnapshots:snapshots,scopedSnapshots:scoped,documentRequests:documents,calendar:true,agenda:true,history:true});
+  assert.equal(snapshots,2);assert.equal(scoped,1);
+  assert.deepEqual(ranges.map(x=>x.view),['calendar','agenda']);
+  assert.equal((Date.parse(ranges[0].until)-Date.parse(ranges[0].from))/86400000,41);
+  assert.equal(ranges[1].from,ranges[1].until);assert.equal(ranges[1].from,date);assert.equal(documents,10);assert.deepEqual(errors,[]);
+  results.push({mobile,group,viewSnapshots:snapshots,views:ranges,scopedSnapshots:scoped,documentRequests:documents,calendar:true,agenda:true,history:true});
   await context.close();
  }
  console.log('COLD_START_BROWSER='+JSON.stringify(results));
