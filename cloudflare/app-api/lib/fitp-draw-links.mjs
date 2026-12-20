@@ -56,7 +56,7 @@ export function fitpDrawParticipants(body){
   for(const person of values)person.nameAmbiguous=values.filter(other=>nameKey(other.name)===nameKey(person.name)).length>1;
   return values;
 }
-export async function loadFitpDrawLinks(competitionId, fetcher=fetch, {withParticipants=false,knownDraws=[],checkedPhases={},selectedCards=[],selectedPlayers=[],readEvidence,writeEvidence,participantConcurrency=4,participantBudgetMs=20000,request=(url,buildInit)=>fetcher(url,buildInit()),wait=ms=>new Promise(resolve=>setTimeout(resolve,ms))}={}) {
+export async function loadFitpDrawLinks(competitionId, fetcher=fetch, {withParticipants=false,recoverLegacyEvidence=false,knownDraws=[],checkedPhases={},selectedCards=[],selectedPlayers=[],readEvidence,writeEvidence,participantConcurrency=4,participantBudgetMs=20000,request=(url,buildInit)=>fetcher(url,buildInit()),wait=ms=>new Promise(resolve=>setTimeout(resolve,ms))}={}) {
   if (!GUID.test(competitionId)) {const error=new Error('invalid_fitp_competition_id');error.status=400;throw error;}
   // Match the native FITP request; never interpret an empty/invalid body as no draws.
   let detail;
@@ -87,7 +87,7 @@ export async function loadFitpDrawLinks(competitionId, fetcher=fetch, {withParti
     for(const row of draws){
       const saved=known.get(row.url),checked=checkedPhases[row.url]||[],evidence=readEvidence?await readEvidence(row):null;
       if(evidence){Object.assign(row,{playerCards:await phaseEvidenceCards(evidence,selectedPlayers),participantsReused:true,evidenceVerified:true});continue;}
-      if(saved||Object.hasOwn(checkedPhases,row.url)){
+      if((saved||Object.hasOwn(checkedPhases,row.url))&&!(recoverLegacyEvidence&&selectedCards.some(card=>!saved?.playerCards?.includes(String(card))&&!checked.includes(String(card))))){
         Object.assign(row,{playerCards:[...(saved?.playerCards||[])],participantsReused:selectedCards.length>0&&selectedCards.every(card=>saved?.playerCards?.includes(String(card))||checked.includes(String(card))),legacyEvidenceMissing:true,unresolvedCards:selectedCards.filter(card=>!saved?.playerCards?.includes(String(card))&&!checked.includes(String(card)))});continue;
       }
       pending.push(row);

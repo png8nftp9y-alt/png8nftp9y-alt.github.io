@@ -40,3 +40,12 @@ test('empty bodies are not acquired evidence and legacy links never trigger an i
 test('corrupt but well-shaped evidence cannot silently associate a new observed player',async()=>{
  const a=archive();await writePhaseEvidence(a,id,row,people);const key=phaseEvidenceKey(id,row),value=JSON.parse(a.map.get(key));value.names[0]='0'.repeat(64);a.map.set(key,JSON.stringify(value));await assert.rejects(readPhaseEvidence(a,id,row),/evidence_integrity/);
 });
+
+test('explicit historical recovery proves a new player in an old phase once and preserves the previous player',async()=>{
+ const a=archive();let requests=0;const local={...row,tournamentId:'665544332'},native=detail();native.Tournaments[0].TournamentId=local.tournamentId;
+ const fetcher=async url=>url.endsWith('/dettaglio')?Response.json(native):(requests++,Response.json({Results:[{Partite:[{Nome1:'Example Carlo',Nome2:'Osservato Nuovo'}]}]}));
+ const saved={...local,url:`https://www.fitp.it/Tornei/Areas/Federtennis/Scripts/Puc/Tabellone_v3?tournamentId=${local.tournamentId}&phaseId=${local.phaseId}`,playerCards:[one.membershipCard]};
+ const options={withParticipants:true,recoverLegacyEvidence:true,knownDraws:[saved],selectedCards:[one.membershipCard,newPlayer.membershipCard],selectedPlayers:[one,newPlayer],readEvidence:r=>readPhaseEvidence(a,id,r),writeEvidence:(r,p)=>writePhaseEvidence(a,id,r,p)};
+ const first=await loadFitpDrawLinks(id,fetcher,options);assert.equal(requests,1);assert.equal(first.participantsComplete,true);assert.deepEqual(first.draws[0].playerCards||first.draws[0].participants.map(p=>p.name),['Example Carlo','Osservato Nuovo']);
+ const second=await loadFitpDrawLinks(id,fetcher,options);assert.equal(requests,1);assert.deepEqual(second.draws[0].playerCards,[one.membershipCard,newPlayer.membershipCard]);
+});

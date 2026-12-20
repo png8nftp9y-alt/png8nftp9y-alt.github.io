@@ -81,14 +81,14 @@ export function fitpLinksFailureEvidence(error){
  const retained=stage==='official_load'&&Number.isInteger(error?.fitpSavedLinks)&&error.fitpSavedLinks>0?{savedLinks:error.fitpSavedLinks,selectedPlayersCovered:error.fitpSelectedPlayersCovered===true,status:'catalogue_check_failed_links_retained'}:{};
  return {reason,stage,...retained,...(code?{code}:{}),...(marker?{marker}:{})};
 }
-export async function publishFitpLinksLite(target,players,archive,{load=loadFitpDrawLinks,fetcher=fetch}={}){
+export async function publishFitpLinksLite(target,players,archive,{load=loadFitpDrawLinks,fetcher=fetch,recoverLegacyEvidence=false}={}){
  let stage='previous_r2_read',previous=null;
  try{
  const key=fitpLinksLiteKey(target.competitionId),object=await archive.get(key);
  stage='previous_validation';
  previous=object?validateFitpLinksLite(await object.json(),target.competitionId):null;
  stage='official_load';
- const result=await load(target.competitionId,fetcher,{withParticipants:true,knownDraws:previous?.draws||[],checkedPhases:target.checkedPhases||{},selectedCards:target.cards,selectedPlayers:players,readEvidence:row=>readPhaseEvidence(archive,target.competitionId,row),writeEvidence:(row,participants)=>writePhaseEvidence(archive,target.competitionId,row,participants)});if(result.competitionId!==target.competitionId)throw Error('fitp_links_wrong_competition');
+ const result=await load(target.competitionId,fetcher,{withParticipants:true,recoverLegacyEvidence,knownDraws:previous?.draws||[],checkedPhases:target.checkedPhases||{},selectedCards:target.cards,selectedPlayers:players,readEvidence:row=>readPhaseEvidence(archive,target.competitionId,row),writeEvidence:(row,participants)=>writePhaseEvidence(archive,target.competitionId,row,participants)});if(result.competitionId!==target.competitionId)throw Error('fitp_links_wrong_competition');
  stage='compact';
  const doc=compactFitpLinks(result,players.filter(p=>target.cards.includes(String(p.membershipCard))),previous,players),text=JSON.stringify(doc);
  if(new TextEncoder().encode(text).length>1024*1024)throw Error('fitp_links_lite_too_large');

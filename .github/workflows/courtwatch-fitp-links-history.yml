@@ -1,6 +1,13 @@
 name: Court Watch FITP historical links
 on:
-  # Historical recovery is complete; retain explicit manual recovery only.
+  schedule:
+    - cron: '23,53 * * * *'
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/courtwatch-fitp-links-history.yml'
+      - 'cloudflare/app-api/lib/fitp-draw-links*.mjs'
+      - 'cloudflare/app-api/scripts/publish-fitp-draw-links-lite.mjs'
   workflow_dispatch:
     inputs:
       player_ids:

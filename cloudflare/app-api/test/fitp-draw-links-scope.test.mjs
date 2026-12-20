@@ -23,11 +23,11 @@ test('automatic history includes every observed card in past events while exclud
  assert.deepEqual(selected.map(t=>t.competitionId),[ids[0]]);assert.deepEqual(selected[0].cards,players.map(p=>p.membershipCard));
  assert.throws(()=>selectFitpLinksScope(rows,players,{mode:'history-auto',playerIds:'one',now}));
 });
-test('completed historical recovery is manual only, while ongoing links remain automatic',()=>{
+test('historical missing scopes run automatically while ongoing remains separate',()=>{
  const root=new URL('../../../',import.meta.url),read=p=>fs.readFileSync(new URL(p,root),'utf8');
  const live=read('.github/workflows/courtwatch-v3-fitp-entries.yml'),history=read('.github/workflows/courtwatch-fitp-links-history.yml'),cli=read('cloudflare/app-api/scripts/publish-fitp-draw-links-lite.mjs');
  assert.match(live,/FITP_LINKS_MODE: ongoing/);assert.doesNotMatch(live,/FITP_LINKS_MODE: history/);
- assert.match(history,/workflow_dispatch:/);assert.doesNotMatch(history,/workflow_run:|schedule:|push:/);
+ assert.match(history,/workflow_dispatch:/);assert.match(history,/schedule:/);assert.match(history,/push:/);
  assert.match(history,/history-auto/);
  assert.match(history,/FITP_LINKS_PLAYER_IDS: \$\{\{ inputs.player_ids \}\}/);assert.match(history,/FITP_LINKS_COMPETITION_IDS: \$\{\{ inputs.competition_ids \}\}/);
  assert.match(history,/group: court-watch-v3-fitp-player-entries/);assert.match(live,/group: court-watch-v3-fitp-player-entries/);
