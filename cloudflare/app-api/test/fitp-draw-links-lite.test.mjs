@@ -173,3 +173,14 @@ test('targeted recovery of a new player preserves verified associations of the o
  const targeted=compactFitpLinks(result([{...row,participants:[]}]),[other],before,all);
  assert.deepEqual(targeted.draws[0].playerCards,[players[0].membershipCard,other.membershipCard].sort());
 });
+
+test('live retains verified links and reports legacy-only uncertainty without certifying full evidence; real unread phases remain blocking',async()=>{
+ const a=archive();await publishFitpLinksLite(target,players,a,{load:async()=>result()});
+ const extra={id:'new',name:'New Observed',membershipCard:'2222222222'},scope={...target,cards:[...target.cards,extra.membershipCard]},all=[...players,extra];
+ const legacy={...row,participantsLoaded:false,participantsReused:false,legacyEvidenceMissing:true,unresolvedCards:target.cards};
+ const load=async()=>({...result([legacy]),participantsComplete:false});
+ const live=await publishFitpLinksLite(scope,all,a,{load,liveMonitoring:true});assert.equal(live.complete,false);assert.equal(live.liveStatus,'awaiting_player_draw');assert.equal(live.links,1);assert.deepEqual(live.missingCards,[extra.membershipCard]);
+ const history=await publishFitpLinksLite(scope,all,a,{load});assert.equal(history.liveStatus,null);
+ const broken=await publishFitpLinksLite(scope,all,a,{liveMonitoring:true,load:async()=>({...result([{...legacy,legacyEvidenceMissing:false}]),participantsComplete:false})});assert.equal(broken.liveStatus,null);
+ const report=await runFitpLinksLite({targets:[scope],players:all,archive:a,now:new Date('2099-01-01'),publish:async()=>live});assert.equal(report.nonBlockingLive,1);assert.equal(report.incomplete,1);assert.equal(report.tournaments[0].status,'awaiting_player_draw');
+});

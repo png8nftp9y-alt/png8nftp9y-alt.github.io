@@ -81,7 +81,7 @@ export function fitpLinksFailureEvidence(error){
  const retained=stage==='official_load'&&Number.isInteger(error?.fitpSavedLinks)&&error.fitpSavedLinks>0?{savedLinks:error.fitpSavedLinks,selectedPlayersCovered:error.fitpSelectedPlayersCovered===true,status:'catalogue_check_failed_links_retained'}:{};
  return {reason,stage,...retained,...(code?{code}:{}),...(marker?{marker}:{})};
 }
-export async function publishFitpLinksLite(target,players,archive,{load=loadFitpDrawLinks,fetcher=fetch,recoverLegacyEvidence=false}={}){
+export async function publishFitpLinksLite(target,players,archive,{load=loadFitpDrawLinks,fetcher=fetch,recoverLegacyEvidence=false,liveMonitoring=false}={}){
  let stage='previous_r2_read',previous=null;
  try{
  const key=fitpLinksLiteKey(target.competitionId),object=await archive.get(key);
@@ -97,6 +97,12 @@ export async function publishFitpLinksLite(target,players,archive,{load=loadFitp
  const checkedPhases=Object.fromEntries(result.draws.filter(row=>row.participantsLoaded===true||row.participantsReused===true).map(row=>[row.url,[...target.cards]]));
  const legacyEvidenceGaps=result.draws.filter(row=>row.legacyEvidenceMissing&&row.unresolvedCards?.length).map(row=>({url:row.url,cards:row.unresolvedCards}));
  const missingCards=target.cards.filter(card=>!doc.draws.some(row=>row.playerCards.includes(card)));
+ // A retained verified link is usable even when older phase-wide evidence is absent.
+ // Only legacy evidence gaps for already linked players are non-blocking in live mode.
+ const linked=new Set(doc.draws.flatMap(row=>row.playerCards));
+ const legacyOnly=!doc.complete&&result.draws.length>0&&result.draws.every(row=>row.participantsLoaded===true||row.participantsReused===true||row.legacyEvidenceMissing===true&&(row.unresolvedCards||[]).every(card=>linked.has(String(card))));
+ const liveStatus=liveMonitoring&&legacyOnly?(missingCards.length?'awaiting_player_draw':'links_present_evidence_partial'):null;
+
  let writtenBytes=0;
  // A new check time alone must not rewrite the saved link object.
  if(previous&&previous.complete===doc.complete&&JSON.stringify(previous.draws)===JSON.stringify(doc.draws)){
@@ -106,13 +112,13 @@ export async function publishFitpLinksLite(target,players,archive,{load=loadFitp
    const alias=validateFitpLinksLite(await object.json(),id);
    if(alias.complete!==doc.complete||JSON.stringify(alias.draws)!==JSON.stringify(doc.draws)){aliasesPresent=false;break;}
   }
-  if(aliasesPresent)return{complete:doc.complete,links:doc.draws.length,associations:doc.draws.reduce((n,r)=>n+r.playerCards.length,0),bytes:0,missingCards,checkedPhases,addedLinks,addedAssociations,legacyEvidenceGaps,checkedAt:doc.checkedAt};
+  if(aliasesPresent)return{complete:doc.complete,liveStatus,links:doc.draws.length,associations:doc.draws.reduce((n,r)=>n+r.playerCards.length,0),bytes:0,missingCards,checkedPhases,addedLinks,addedAssociations,legacyEvidenceGaps,checkedAt:doc.checkedAt};
  }
 
  for(const id of [target.competitionId,...target.aliases]){const value={...doc,competitionId:id},savedText=JSON.stringify(value);
  stage='r2_write';await archive.put(fitpLinksLiteKey(id),savedText);
  stage='r2_readback';const copy=await archive.get(fitpLinksLiteKey(id));if(!copy||JSON.stringify(validateFitpLinksLite(await copy.json(),id))!==savedText)throw Error('fitp_links_lite_readback_failed');writtenBytes+=new TextEncoder().encode(savedText).length;}
- return{complete:doc.complete,links:doc.draws.length,associations:doc.draws.reduce((n,r)=>n+r.playerCards.length,0),bytes:writtenBytes,missingCards,checkedPhases,addedLinks,addedAssociations,legacyEvidenceGaps,checkedAt:doc.checkedAt};
+ return{complete:doc.complete,liveStatus,links:doc.draws.length,associations:doc.draws.reduce((n,r)=>n+r.playerCards.length,0),bytes:writtenBytes,missingCards,checkedPhases,addedLinks,addedAssociations,legacyEvidenceGaps,checkedAt:doc.checkedAt};
  }catch(error){const failure=error instanceof Error?error:Error('fitp_links_acquisition_failed');failure.fitpLinksStage=stage;if(stage==='official_load'&&previous){failure.fitpSavedLinks=previous.draws.length;failure.fitpSelectedPlayersCovered=target.cards.every(card=>previous.draws.some(row=>row.playerCards.includes(card)));}throw failure;}
 }
 
@@ -133,10 +139,10 @@ export async function runFitpLinksLite({targets,players,archive,publish=publishF
   }
  }
 
- const plan=planFitpLinksLite(targets,state.tournaments,now,limit),started=Date.now(),report={targets:targets.length,selected:plan.selected.length,pending:plan.pending,processed:0,complete:0,incomplete:0,failed:0,links:0,associations:0,writtenBytes:0,addedLinks:0,addedAssociations:0,reusedClosed,errors:[],tournaments:[]};let cursor=0;
+ const plan=planFitpLinksLite(targets,state.tournaments,now,limit),started=Date.now(),report={targets:targets.length,selected:plan.selected.length,pending:plan.pending,processed:0,complete:0,incomplete:0,nonBlockingLive:0,failed:0,links:0,associations:0,writtenBytes:0,addedLinks:0,addedAssociations:0,reusedClosed,errors:[],tournaments:[]};let cursor=0;
  async function worker(){while(cursor<plan.selected.length&&Date.now()-started<maxDurationMs){const t=plan.selected[cursor++],old=state.tournaments[t.competitionId]||{};
   onProgress({event:'start',competitionId:t.competitionId});
-  try{const r=await publish({...t,checkedPhases:old.checkedPhases||{}},players,archive);state.tournaments[t.competitionId]={checkedAt:r.checkedAt,attemptedAt:now.toISOString(),complete:r.complete,finalChecked:!!(r.complete&&t.endDate&&t.endDate<now.toISOString().slice(0,10)),scope:JSON.stringify([t.cards,t.aliases.slice().sort()]),...(r.complete&&requiresFitpLinksRecovery(t)?{recoveryVersion:FITP_LINKS_RECOVERY_VERSION}:{}),missingCards:r.missingCards||[],checkedPhases:{...(old.checkedPhases||{}),...(r.checkedPhases||{})}};report.tournaments.push({competitionId:t.competitionId,complete:r.complete,links:r.links,addedLinks:r.addedLinks||0,addedAssociations:r.addedAssociations||0,missingCards:r.missingCards||[],legacyEvidenceGaps:r.legacyEvidenceGaps||[],status:!r.complete?'incomplete':r.missingCards?.length?'players_not_found':'links_present'});report[r.complete?'complete':'incomplete']++;report.addedLinks+=r.addedLinks||0;report.addedAssociations+=r.addedAssociations||0;report.links+=r.links;report.associations+=r.associations;report.writtenBytes+=r.bytes;onProgress({event:r.complete?'complete':'incomplete',competitionId:t.competitionId,links:r.links,associations:r.associations,addedLinks:r.addedLinks||0,addedAssociations:r.addedAssociations||0});}
+  try{const r=await publish({...t,checkedPhases:old.checkedPhases||{}},players,archive);state.tournaments[t.competitionId]={checkedAt:r.checkedAt,attemptedAt:now.toISOString(),complete:r.complete,finalChecked:!!(r.complete&&t.endDate&&t.endDate<now.toISOString().slice(0,10)),scope:JSON.stringify([t.cards,t.aliases.slice().sort()]),...(r.complete&&requiresFitpLinksRecovery(t)?{recoveryVersion:FITP_LINKS_RECOVERY_VERSION}:{}),missingCards:r.missingCards||[],checkedPhases:{...(old.checkedPhases||{}),...(r.checkedPhases||{})}};report.tournaments.push({competitionId:t.competitionId,complete:r.complete,links:r.links,addedLinks:r.addedLinks||0,addedAssociations:r.addedAssociations||0,missingCards:r.missingCards||[],legacyEvidenceGaps:r.legacyEvidenceGaps||[],status:r.liveStatus||(!r.complete?'incomplete':r.missingCards?.length?'players_not_found':'links_present')});report[r.complete?'complete':'incomplete']++;if(!r.complete&&r.liveStatus)report.nonBlockingLive++;report.addedLinks+=r.addedLinks||0;report.addedAssociations+=r.addedAssociations||0;report.links+=r.links;report.associations+=r.associations;report.writtenBytes+=r.bytes;onProgress({event:r.complete?'complete':'incomplete',competitionId:t.competitionId,links:r.links,associations:r.associations,addedLinks:r.addedLinks||0,addedAssociations:r.addedAssociations||0});}
   catch(error){state.tournaments[t.competitionId]={...old,attemptedAt:now.toISOString(),complete:false};report.failed++;report.errors.push({competitionId:t.competitionId,...fitpLinksFailureEvidence(error)});onProgress({event:'failed',competitionId:t.competitionId,...fitpLinksFailureEvidence(error)});}report.processed++;
  }}
  await Promise.all(Array.from({length:Math.max(1,Math.min(4,concurrency))},worker));report.deferred=plan.selected.length-report.processed;
