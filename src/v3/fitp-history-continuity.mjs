@@ -13,14 +13,16 @@ export function mergeFitpRegistrationHistory({current=[],previous=[],recovered=[
  for(const e of [...recovered,...previous]){
   if(recovered.includes(e)&&e.membershipCard&&cards.get(e.playerId)&&String(e.membershipCard)!==cards.get(e.playerId))continue;
   const end=String(e.endDate||'').slice(0,10),start=String(e.startDate||'').slice(0,10);
-  if(!valid(e)||!allowed.has(e.playerId)||terminal(e)||!/^\d{4}-\d{2}-\d{2}$/.test(end)||!/^\d{4}-\d{2}-\d{2}$/.test(start)||start>today||end<'2025-12-18')continue;
+  if(!valid(e)||!allowed.has(e.playerId)||terminal(e)||terminal(currentById.get(id(e))||{})||!/^\d{4}-\d{2}-\d{2}$/.test(end)||!/^\d{4}-\d{2}-\d{2}$/.test(start)||end>=today||end<'2025-12-18')continue;
   out.set(id(e),{...e,tournamentName:e.tournamentName||e.name});
  }
- for(const e of current)if(valid(e)&&allowed.has(e.playerId)&&!out.has(id(e)))out.set(id(e),e);
+ for(const e of current)if(valid(e)&&allowed.has(e.playerId)&&!out.has(id(e)))out.set(id(e),terminal(e)?{...e,status:e.status||'withdrawn',entryStatus:'withdrawn'}:e);
  return [...out.values()];
 }
 export function reuseStartedFitpSnapshot(tournament,snapshot,today){
- return Boolean(snapshot&&/^\d{4}-\d{2}-\d{2}$/.test(tournament.startDate||'')&&tournament.startDate<=today);
+ if(!snapshot||!/^\d{4}-\d{2}-\d{2}$/.test(tournament.endDate||'')||tournament.endDate>=today)return false;
+ if(Array.isArray(snapshot.participants)&&snapshot.participants.length===0)return snapshot.participantListsVersion===1;
+ return true;
 }
 
 export function validateFitpParticipantResponse(detail,competitionId){

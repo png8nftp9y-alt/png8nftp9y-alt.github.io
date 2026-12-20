@@ -33,7 +33,7 @@ test('real generator replays raw references without private R2 credentials or pr
  try{
   const rows=['fitp','itf','tennis-europe'].map(circuit=>({...desired,circuit}));
   await fs.mkdir(path.join(dir,'tmp'));
-  const hash=createHash('sha256').update(JSON.stringify({version:'native-aliases-v1',rows})).digest('hex');
+  const hash=createHash('sha256').update(JSON.stringify({version:'fitp-ended-history-v2',rows})).digest('hex');
   await fs.writeFile(path.join(dir,'tmp/opponent-entry-desired.json'),JSON.stringify({complete:true,rows,hash}));
   await fs.writeFile(path.join(dir,'tmp/opponent-entry-remote.json'),JSON.stringify({rows:rows.map(remote),profileStorageMode:'r2-reference-v1'}));
   const env={...process.env,OPPONENT_PROFILE_R2_WRITE:'1',R2_ACCOUNT_ID:'',R2_ACCESS_KEY_ID:'',R2_SECRET_ACCESS_KEY:'',AWS_ACCESS_KEY_ID:'',AWS_SECRET_ACCESS_KEY:''};

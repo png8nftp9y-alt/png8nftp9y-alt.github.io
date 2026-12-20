@@ -40,16 +40,16 @@ for(const entry of confirmedDrawRows){
 }
 for(const snapshot of Object.values(te.tournaments||{})){const startDate=iso(snapshot.startDate),endDate=iso(snapshot.endDate);if(endDate&&endDate<FROM)continue;const tournament={competitionId:String(snapshot.competitionId||'').toUpperCase(),name:snapshot.tournamentName||'Torneo Tennis Europe',location:snapshot.location||'',startDate,endDate,sourceUrl:snapshot.acceptanceListUrl||'',entryStatus:'confirmed_on_acceptance_list'};for(const player of snapshot.participants||[])add('tennis-europe',player.participantId,player.playerName,{...tournament,acceptanceCode:player.code||'',acceptancePosition:player.position??null,event:player.event||''})}
 const tournamentOrder=(a,b)=>String(b.startDate).localeCompare(String(a.startDate))||String(a.competitionId||"").localeCompare(String(b.competitionId||""))||JSON.stringify(stable(a)).localeCompare(JSON.stringify(stable(b)));const rows=[...profiles.values()].map(profile=>({...profile,tournaments:[...profile.tournaments.values()].sort(tournamentOrder)})).sort((a,b)=>a.circuit.localeCompare(b.circuit)||a.sourcePlayerId.localeCompare(b.sourcePlayerId));
-return {rows,complete:te.status==='tennis_europe_participant_cache_complete'&&['fitp','itf','tennis-europe'].every(c=>rows.some(r=>r.circuit===c))};
+return {rows,fitpSnapshotTimes:Object.fromEntries(Object.values(fitp.tournaments||{}).map(t=>[String(t.competitionId||'').toUpperCase(),t.fetchedAt||''])),complete:te.status==='tennis_europe_participant_cache_complete'&&['fitp','itf','tennis-europe'].every(c=>rows.some(r=>r.circuit===c))};
 }
 const preparedPath='tmp/opponent-entry-desired.json';
 const fromPrepared=process.argv.includes('--from-prepared');
-const {rows,complete}=fromPrepared?JSON.parse(await fs.readFile(preparedPath,'utf8')):await desiredState();
+const {rows,complete,fitpSnapshotTimes={}}=fromPrepared?JSON.parse(await fs.readFile(preparedPath,'utf8')):await desiredState();
 if(!complete||!Array.isArray(rows)||!['fitp','itf','tennis-europe'].every(c=>rows.some(r=>r.circuit===c)))throw Error('Opponent entry source incomplete');
-const desiredHash=crypto.createHash('sha256').update(JSON.stringify({version:'native-aliases-v1',rows:stable(rows)})).digest('hex');
+const desiredHash=crypto.createHash('sha256').update(JSON.stringify({version:'fitp-ended-history-v2',rows:stable(rows)})).digest('hex');
 if(fromPrepared){const saved=JSON.parse(await fs.readFile(preparedPath,'utf8'));if(saved.hash!==desiredHash)throw Error('Prepared opponent entry state checksum mismatch');}
 if(process.argv.includes('--prepare')){
- await fs.mkdir('tmp',{recursive:true});await fs.writeFile(preparedPath,JSON.stringify({rows,complete,hash:desiredHash}));
+ await fs.mkdir('tmp',{recursive:true});await fs.writeFile(preparedPath,JSON.stringify({rows,complete,fitpSnapshotTimes,hash:desiredHash}));
  await fs.rm(OUTPUT,{recursive:true,force:true});await fs.mkdir(OUTPUT,{recursive:true});await fs.writeFile(`${OUTPUT}/hash.txt`,desiredHash+'\n');
  console.log(JSON.stringify({status:'opponent_entry_prepared',profiles:rows.length,hash:desiredHash}));
  process.exit(0);
@@ -58,10 +58,10 @@ const remoteState=await readOpponentEntryStateFile('tmp/opponent-entry-remote.js
 const scope=remoteState.scopeBuckets&&new Set(remoteState.scopeBuckets.map(r=>bucketKey(r.circuit,r.bucket)));
 const comparison=referenceComparableRows(remoteState.rows||[],rows);
 console.log('OPPONENT_ENTRY_REFERENCE_COMPARISON='+JSON.stringify(comparison.metrics));
-const remote=await preserveFitpProfileHistory(comparison.rows,rows,{archive:privateR2Client(),today:new Date().toISOString().slice(0,10)}),sql=['PRAGMA foreign_keys=ON;'],now=new Date().toISOString();
+const remote=await preserveFitpProfileHistory(comparison.rows,rows,{archive:privateR2Client(),today:new Date().toISOString().slice(0,10),fitpSnapshotTimes}),sql=['PRAGMA foreign_keys=ON;'],now=new Date().toISOString();
 const aliases=retainedNativeNameAliases(remote,rows,{sourceComplete:complete});
 const current=remote.map(r=>({circuit:r.circuit,sourcePlayerId:r.source_player_id,normalizedName:r.normalized_name,displayName:r.display_name,payload:r.payload}));
-const incoming=rows.filter(r=>!scope||scope.has(bucketKey(r.circuit,entryBucket(r.sourcePlayerId)))).map(r=>({circuit:r.circuit,sourcePlayerId:r.sourcePlayerId,normalizedName:r.normalizedName,displayName:r.displayName,payload:JSON.stringify({circuit:r.circuit,sourcePlayerId:r.sourcePlayerId,normalizedName:r.normalizedName,displayName:r.displayName,tournaments:r.tournaments})}));
+const incoming=rows.filter(r=>!scope||scope.has(bucketKey(r.circuit,entryBucket(r.sourcePlayerId)))).map(r=>({circuit:r.circuit,sourcePlayerId:r.sourcePlayerId,normalizedName:r.normalizedName,displayName:r.displayName,payload:JSON.stringify({circuit:r.circuit,sourcePlayerId:r.sourcePlayerId,normalizedName:r.normalizedName,displayName:r.displayName,tournaments:r.tournaments,...(r.withdrawnTournaments?.length?{withdrawnTournaments:r.withdrawnTournaments}:{})})}));
 const retainedKeys=new Set(aliases.map(r=>r.circuit+'|'+r.source_player_id));
 incoming.push(...current.filter(r=>retainedKeys.has(r.circuit+'|'+r.sourcePlayerId)||!['fitp','itf','tennis-europe'].includes(r.circuit)));
 const plan=buildIncrementalSyncPlan({current,incoming,keyOf:r=>r.circuit+'|'+r.sourcePlayerId,sourceComplete:complete});

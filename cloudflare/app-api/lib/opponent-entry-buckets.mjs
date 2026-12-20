@@ -13,7 +13,7 @@ export function desiredBucketHashes(rows){
  const result=new Map();
  for(const circuit of new Set(rows.map(r=>r.circuit)))for(let bucket=0;bucket<128;bucket++){
   const key=bucketKey(circuit,bucket),items=(grouped.get(key)||[]).sort((a,b)=>a.sourcePlayerId<b.sourcePlayerId?-1:a.sourcePlayerId>b.sourcePlayerId?1:0);
-  result.set(key,createHash('sha256').update(JSON.stringify({version:1,rows:items,aliases:circuit==='tennis-europe'?europeNames:[]})).digest('hex'));
+  result.set(key,createHash('sha256').update(JSON.stringify({version:circuit==='fitp'?2:1,rows:items,aliases:circuit==='tennis-europe'?europeNames:[]})).digest('hex'));
  }
  return result;
 }
