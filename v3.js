@@ -6468,8 +6468,9 @@ async function load(preparedProjection = null, preparedDocuments = null, refresh
       if (typeof recordStartupTiming === "function") recordStartupTiming("cache_sync", persistenceStarted);
     }
     let readyPublication = null, immediatePublication = null;
+    let projectionSuperseded = false;
     const projectionPromise = (preparedProjection ? Promise.resolve(preparedProjection) : apiProjection()).catch((error) => {
-      if(error.viewSuperseded)throw error;
+      if(error.viewSuperseded){projectionSuperseded=true;return null;}
       console.warn("Fallback JSON Court Watch attivo", error);
       return null;
     }).then(projection => {
@@ -6498,6 +6499,7 @@ async function load(preparedProjection = null, preparedDocuments = null, refresh
     lastLoadedDocuments = docs;
     readyPublication = {docs, settled};
     const projection = await projectionPromise;
+    if(projectionSuperseded)return;
     // Skip only an already successful publication of these exact inputs.
     if (immediatePublication?.projection !== projection || immediatePublication?.docs !== docs)
       publishProjection(projection, docs, settled);

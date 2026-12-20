@@ -255,14 +255,20 @@ for(const group of ['main','others'])test(`${group}: recovered durable history i
 });
 
 for(const group of ['main','others'])test(`${group}: superseded startup releases the load for the requested view without reporting a missing list`,async()=>{
- const {ctx}=cacheContext();let rejectOld,errors=0;
+ const {ctx}=cacheContext();let rejectOld,errors=0;const documentReplies=[];
  Object.assign(ctx,{loadRunning:false,uiSelectionRestored:true,PLAYER_GROUP:group,refreshKnownMatchResults(){},console:{warn(){},error(){errors++}},restoreUiScroll(){},renderIfDataChanged(){},syncLabel(){},
- apiProjection:()=>new Promise((_resolve,reject)=>{rejectOld=reject}),v3json:async()=>({}),FORMER_PLAYERS:new Set(),confirmedCourtWatchPlayers:new Map(),removedCourtWatchPlayers:new Set()});
+ apiProjection:()=>new Promise((_resolve,reject)=>{rejectOld=reject}),v3json:()=>new Promise(resolve=>documentReplies.push(resolve)),FORMER_PLAYERS:new Set(),confirmedCourtWatchPlayers:new Map(),removedCourtWatchPlayers:new Set()});
  ctx.state.data={group,players:[],tournaments:[],matches:[],personalProjectionComplete:false,membershipOnly:true};
  const loader=source.slice(source.indexOf('async function load('),source.indexOf('document.addEventListener("click", (event) => {',source.indexOf('async function load(')));
  vm.runInContext(mergeSource+loader,ctx);
  const old=ctx.load();const released=ctx.activeLoadCompletion;
- rejectOld(Object.assign(Error('replaced'),{name:'AbortError',viewSuperseded:true}));await old;await released;
+ rejectOld(Object.assign(Error('replaced'),{name:'AbortError',viewSuperseded:true}));
+ // A real navigation may abort before the static documents finish. Let an
+ // event-loop turn elapse: an unhandled rejection would fail this Node test.
+ await new Promise(resolve=>setImmediate(resolve));
+ assert.equal(errors,0);assert.equal(ctx.loadRunning,true);
+ for(const resolve of documentReplies)resolve({});
+ await old;await released;
  assert.equal(errors,0);assert.equal(ctx.loadRunning,false);assert.equal(ctx.state.data.membershipOnly,true);
  // The handoff does not fabricate a complete membership or empty tournament set.
  assert.equal(ctx.state.data.personalProjectionComplete,false);
