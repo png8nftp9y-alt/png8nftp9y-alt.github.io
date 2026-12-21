@@ -47,6 +47,11 @@ try{
    assert.deepEqual(await page.evaluate(()=>navigationRenderCalls),{renderAgenda:1,groups:1},'day click must render Agenda once without rebuilding Calendar, Players or per-match tournament groups');
    await page.locator('#weeklyAgendaToggle').click();
    assert.equal(await page.locator('#weeklyAgendaContent .weeklyTournament').count(),1);
+   await page.locator('#agendaToday').click();
+   const anchorBox=await page.locator('#agendaToday').boundingBox();
+   const pickerBox=await page.locator('#datePopover').boundingBox();
+   assert.ok(pickerBox && pickerBox.y >= anchorBox.y + anchorBox.height - 1, 'date picker must open below its button with the ongoing panel open');
+   await page.locator('#agendaToday').click();
    await page.locator('#weeklyAgendaToggle').click();
    await page.locator('#weeklyAgendaToggle').click();
    assert.equal(await page.locator('#weeklyAgendaTitle').textContent(),'Tornei in corso');

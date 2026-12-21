@@ -1513,3 +1513,5 @@ Questa sezione è il registro unico delle attività ancora necessarie. Un elemen
 - Accorpate le invocazioni consecutive dei test Node con concorrenza 2. Conservati tutti i file, le ripetizioni e l’ordine dei controlli separati.
 
 - Agenda: calendario data ancorato ai controlli e tornei in corso filtrati per la data selezionata e il giorno attuale.
+
+- Agenda: riuso dei gruppi torneo durante la navigazione giornaliera e verifica browser della posizione del calendario.

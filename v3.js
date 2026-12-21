@@ -2788,8 +2788,8 @@ function agendaMatchRows(matches) {
     return rows;
   });
 }
-function syncWeeklyAgendaVisibility() {
-  const visible = weeklyAgendaTournaments().length > 0;
+function syncWeeklyAgendaVisibility(tournamentGroups) {
+  const visible = weeklyAgendaTournaments(tournamentGroups).length > 0;
   $("weeklyAgendaToggle").hidden = !visible;
   if (!visible) {
     $("weeklyAgendaPanel").hidden = true;
@@ -2797,17 +2797,17 @@ function syncWeeklyAgendaVisibility() {
   }
   return visible;
 }
-function weeklyAgendaTournaments() {
+function weeklyAgendaTournaments(tournamentGroups) {
   if (!state.data || !state.agenda) return [];
   const today = iso(new Date()), selected = iso(state.agenda);
-  return groups(false)
+  return (tournamentGroups || groups(false))
     .map(t => weeklyActiveTournament(t, today))
     .filter(Boolean)
     .filter(t => overlap(t, today, today) && overlap(t, selected, selected));
 }
-function renderWeeklyAgenda() {
-  if (!syncWeeklyAgendaVisibility()) return;
-  const tournaments = weeklyAgendaTournaments().sort(
+function renderWeeklyAgenda(tournamentGroups) {
+  if (!syncWeeklyAgendaVisibility(tournamentGroups)) return;
+  const tournaments = weeklyAgendaTournaments(tournamentGroups).sort(
         (a, b) =>
           String(a.startDate || "").localeCompare(String(b.startDate || "")) ||
           String(a.name || a.tournamentName || "").localeCompare(
@@ -2899,7 +2899,7 @@ function renderAgenda() {
   $("agendaToday").textContent =
     key === iso(new Date()) ? "Oggi" : agendaBtnFmt(state.agenda);
   $("agendaGoToday").hidden = key === iso(new Date());
-  if (syncWeeklyAgendaVisibility() && !$("weeklyAgendaPanel").hidden) renderWeeklyAgenda();
+  if (syncWeeklyAgendaVisibility(agendaTournaments) && !$("weeklyAgendaPanel").hidden) renderWeeklyAgenda(agendaTournaments);
   if ($("agendaMode")) $("agendaMode").value = state.agendaMode;
   const tournamentGroups = new Map();
   for (const m of items) {
