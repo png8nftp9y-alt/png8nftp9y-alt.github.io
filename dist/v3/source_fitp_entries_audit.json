@@ -1,6 +1,6 @@
 {
   "version": "cw-v3-fitp-entry-cache-v1",
-  "generatedAt": "2026-12-21T00:56:56.991Z",
+  "generatedAt": "2026-12-21T01:23:16.032Z",
   "status": "fitp_entries_complete_from_cache_with_retained_refresh_errors",
   "source": "Validated provincial FITP catalog plus permanent official P.U.C. participant snapshots. Active/future tournaments refresh every run; concluded tournaments remain queryable for future player onboarding.",
   "coverageFrom": "2025-12-18",
@@ -8,9 +8,9 @@
   "baseTournamentsInput": 6236,
   "archivedTournamentsInput": 7294,
   "participantSnapshots": 7294,
-  "participantSnapshotsRefreshed": 1,
-  "participantSnapshotsReused": 7293,
-  "refreshQueue": 12,
+  "participantSnapshotsRefreshed": 114,
+  "participantSnapshotsReused": 7180,
+  "refreshQueue": 125,
   "officiallyUnavailable": 1,
   "unavailableTournaments": [
     {
@@ -21,14 +21,14 @@
       "sourceUrl": "https://www.fitp.it/Tornei/Dettaglio-Competizione?competitionId=7B230D11-D587-49FC-B50C-DDA77E5F7243",
       "reason": "official_detail_currently_unavailable",
       "officialMessage": "Il dettaglio della competizione non e' al momento disponibile",
-      "checkedAt": "2026-12-21T00:56:56.991Z",
+      "checkedAt": "2026-12-21T01:23:16.032Z",
       "status": "official_source_unavailable"
     }
   ],
   "fullScan": false,
   "concurrency": 20,
-  "participantsScanned": 533864,
-  "participantsWithCard": 533864,
+  "participantsScanned": 533861,
+  "participantsWithCard": 533861,
   "entriesFound": 433,
   "playersWithEntries": 23,
   "homonymRejected": 1,
@@ -70,14 +70,8 @@
   },
   "errors": [
     {
-      "competitionId": "A27FEE4F-A5E9-4799-9D7F-9754DC1A8B95",
-      "tournamentName": "ARUZZO - ASD CT SILVI - 13° TORNEO NAZIONALE DI NATALE 2026 OPEN LIM.2.5 SINGOLARE - DOPPIO M/F  ",
-      "retainedPreviousCache": true,
-      "error": "fitp_participant_lists_incomplete"
-    },
-    {
-      "competitionId": "9D384234-F51B-4DB4-823B-813FE1B76ED7",
-      "tournamentName": "TORNEO GIOVANILE DI NATALE CLT",
+      "competitionId": "12E555B7-01C6-4651-928D-F20394261E3C",
+      "tournamentName": "2° Tappa Circuito invernale CRLazio 4° categoria singole M/F doppio M/F/Misto lim: 4.1",
       "retainedPreviousCache": true,
       "error": "fitp_participant_lists_incomplete"
     },
@@ -88,14 +82,8 @@
       "error": "fitp_participant_lists_incomplete"
     },
     {
-      "competitionId": "04E75F1B-5BB8-4D6C-AFE2-E8236F7085BC",
-      "tournamentName": "7' TORNEO \"CORSI GROUP\" 3' E 4' CATEGORIA SINGOLARE M e F, DOPPIO MASCHILE E MISTO",
-      "retainedPreviousCache": true,
-      "error": "fitp_participant_lists_incomplete"
-    },
-    {
-      "competitionId": "2A7F4B35-3C40-46DE-9567-F08294FA3638",
-      "tournamentName": "TORNEO DI NATALE - 1° MEMORIAL OLIMPIO DAMIANI",
+      "competitionId": "A27FEE4F-A5E9-4799-9D7F-9754DC1A8B95",
+      "tournamentName": "ARUZZO - ASD CT SILVI - 13° TORNEO NAZIONALE DI NATALE 2026 OPEN LIM.2.5 SINGOLARE - DOPPIO M/F  ",
       "retainedPreviousCache": true,
       "error": "fitp_participant_lists_incomplete"
     },
@@ -106,8 +94,8 @@
       "error": "fitp_participant_lists_incomplete"
     },
     {
-      "competitionId": "D74554A9-BF1E-42AE-97C1-B84922999C15",
-      "tournamentName": "TORNEO UNDER SCUOLATENNIS.IT - BOLZANO",
+      "competitionId": "A4EAE8E0-74F6-48C4-978C-1B5B0D7530E1",
+      "tournamentName": "Torneo di Natale 2026 - Circuito Regionale Basilicata Cup 2026 - 4^ Cat.",
       "retainedPreviousCache": true,
       "error": "fitp_participant_lists_incomplete"
     },
@@ -118,28 +106,34 @@
       "error": "fitp_participant_lists_incomplete"
     },
     {
-      "competitionId": "A4EAE8E0-74F6-48C4-978C-1B5B0D7530E1",
-      "tournamentName": "Torneo di Natale 2026 - Circuito Regionale Basilicata Cup 2026 - 4^ Cat.",
+      "competitionId": "9D384234-F51B-4DB4-823B-813FE1B76ED7",
+      "tournamentName": "TORNEO GIOVANILE DI NATALE CLT",
       "retainedPreviousCache": true,
       "error": "fitp_participant_lists_incomplete"
     },
     {
-      "competitionId": "12E555B7-01C6-4651-928D-F20394261E3C",
-      "tournamentName": "2° Tappa Circuito invernale CRLazio 4° categoria singole M/F doppio M/F/Misto lim: 4.1",
+      "competitionId": "2A7F4B35-3C40-46DE-9567-F08294FA3638",
+      "tournamentName": "TORNEO DI NATALE - 1° MEMORIAL OLIMPIO DAMIANI",
+      "retainedPreviousCache": true,
+      "error": "fitp_participant_lists_incomplete"
+    },
+    {
+      "competitionId": "04E75F1B-5BB8-4D6C-AFE2-E8236F7085BC",
+      "tournamentName": "7' TORNEO \"CORSI GROUP\" 3' E 4' CATEGORIA SINGOLARE M e F, DOPPIO MASCHILE E MISTO",
+      "retainedPreviousCache": true,
+      "error": "fitp_participant_lists_incomplete"
+    },
+    {
+      "competitionId": "D74554A9-BF1E-42AE-97C1-B84922999C15",
+      "tournamentName": "TORNEO UNDER SCUOLATENNIS.IT - BOLZANO",
       "retainedPreviousCache": true,
       "error": "fitp_participant_lists_incomplete"
     }
   ],
   "refreshErrors": [
     {
-      "competitionId": "A27FEE4F-A5E9-4799-9D7F-9754DC1A8B95",
-      "tournamentName": "ARUZZO - ASD CT SILVI - 13° TORNEO NAZIONALE DI NATALE 2026 OPEN LIM.2.5 SINGOLARE - DOPPIO M/F  ",
-      "retainedPreviousCache": true,
-      "error": "fitp_participant_lists_incomplete"
-    },
-    {
-      "competitionId": "9D384234-F51B-4DB4-823B-813FE1B76ED7",
-      "tournamentName": "TORNEO GIOVANILE DI NATALE CLT",
+      "competitionId": "12E555B7-01C6-4651-928D-F20394261E3C",
+      "tournamentName": "2° Tappa Circuito invernale CRLazio 4° categoria singole M/F doppio M/F/Misto lim: 4.1",
       "retainedPreviousCache": true,
       "error": "fitp_participant_lists_incomplete"
     },
@@ -150,14 +144,8 @@
       "error": "fitp_participant_lists_incomplete"
     },
     {
-      "competitionId": "04E75F1B-5BB8-4D6C-AFE2-E8236F7085BC",
-      "tournamentName": "7' TORNEO \"CORSI GROUP\" 3' E 4' CATEGORIA SINGOLARE M e F, DOPPIO MASCHILE E MISTO",
-      "retainedPreviousCache": true,
-      "error": "fitp_participant_lists_incomplete"
-    },
-    {
-      "competitionId": "2A7F4B35-3C40-46DE-9567-F08294FA3638",
-      "tournamentName": "TORNEO DI NATALE - 1° MEMORIAL OLIMPIO DAMIANI",
+      "competitionId": "A27FEE4F-A5E9-4799-9D7F-9754DC1A8B95",
+      "tournamentName": "ARUZZO - ASD CT SILVI - 13° TORNEO NAZIONALE DI NATALE 2026 OPEN LIM.2.5 SINGOLARE - DOPPIO M/F  ",
       "retainedPreviousCache": true,
       "error": "fitp_participant_lists_incomplete"
     },
@@ -168,8 +156,8 @@
       "error": "fitp_participant_lists_incomplete"
     },
     {
-      "competitionId": "D74554A9-BF1E-42AE-97C1-B84922999C15",
-      "tournamentName": "TORNEO UNDER SCUOLATENNIS.IT - BOLZANO",
+      "competitionId": "A4EAE8E0-74F6-48C4-978C-1B5B0D7530E1",
+      "tournamentName": "Torneo di Natale 2026 - Circuito Regionale Basilicata Cup 2026 - 4^ Cat.",
       "retainedPreviousCache": true,
       "error": "fitp_participant_lists_incomplete"
     },
@@ -180,14 +168,26 @@
       "error": "fitp_participant_lists_incomplete"
     },
     {
-      "competitionId": "A4EAE8E0-74F6-48C4-978C-1B5B0D7530E1",
-      "tournamentName": "Torneo di Natale 2026 - Circuito Regionale Basilicata Cup 2026 - 4^ Cat.",
+      "competitionId": "9D384234-F51B-4DB4-823B-813FE1B76ED7",
+      "tournamentName": "TORNEO GIOVANILE DI NATALE CLT",
       "retainedPreviousCache": true,
       "error": "fitp_participant_lists_incomplete"
     },
     {
-      "competitionId": "12E555B7-01C6-4651-928D-F20394261E3C",
-      "tournamentName": "2° Tappa Circuito invernale CRLazio 4° categoria singole M/F doppio M/F/Misto lim: 4.1",
+      "competitionId": "2A7F4B35-3C40-46DE-9567-F08294FA3638",
+      "tournamentName": "TORNEO DI NATALE - 1° MEMORIAL OLIMPIO DAMIANI",
+      "retainedPreviousCache": true,
+      "error": "fitp_participant_lists_incomplete"
+    },
+    {
+      "competitionId": "04E75F1B-5BB8-4D6C-AFE2-E8236F7085BC",
+      "tournamentName": "7' TORNEO \"CORSI GROUP\" 3' E 4' CATEGORIA SINGOLARE M e F, DOPPIO MASCHILE E MISTO",
+      "retainedPreviousCache": true,
+      "error": "fitp_participant_lists_incomplete"
+    },
+    {
+      "competitionId": "D74554A9-BF1E-42AE-97C1-B84922999C15",
+      "tournamentName": "TORNEO UNDER SCUOLATENNIS.IT - BOLZANO",
       "retainedPreviousCache": true,
       "error": "fitp_participant_lists_incomplete"
     }
