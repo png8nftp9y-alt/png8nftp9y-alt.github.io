@@ -2793,6 +2793,7 @@ function syncWeeklyAgendaVisibility(tournamentGroups) {
   $("weeklyAgendaToggle").hidden = !visible;
   if (!visible) {
     $("weeklyAgendaPanel").hidden = true;
+    $("weeklyAgendaContent").innerHTML = "";
     $("weeklyAgendaToggle").setAttribute("aria-expanded", "false");
   }
   return visible;

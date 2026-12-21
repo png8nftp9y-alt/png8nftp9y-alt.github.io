@@ -38,7 +38,7 @@ test('shows only when selected date and today overlap the same active tournament
 test('hiding the control closes the panel and resets expanded state',()=>{
  const h=currentWeekHarness();h.node('weeklyAgendaPanel').hidden=false;h.node('weeklyAgendaToggle')['aria-expanded']='true';
  h.select('2026-12-20');h.c.syncWeeklyAgendaVisibility();
- assert.equal(h.node('weeklyAgendaPanel').hidden,true);assert.equal(h.node('weeklyAgendaToggle')['aria-expanded'],'false');
+ assert.equal(h.node('weeklyAgendaPanel').hidden,true);assert.equal(h.node('weeklyAgendaToggle')['aria-expanded'],'false');assert.equal(h.node('weeklyAgendaContent').innerHTML,'');
 });
 test('list contains only tournaments covering both dates',()=>{
  const h=currentWeekHarness();h.tournaments.push({name:'Other',startDate:'2026-12-09',endDate:'2026-12-15',players:['Other']});

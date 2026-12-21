@@ -1515,3 +1515,5 @@ Questa sezione è il registro unico delle attività ancora necessarie. Un elemen
 - Agenda: calendario data ancorato ai controlli e tornei in corso filtrati per la data selezionata e il giorno attuale.
 
 - Agenda: riuso dei gruppi torneo durante la navigazione giornaliera e verifica browser della posizione del calendario.
+
+- Agenda: rimuove i tornei obsoleti dal pannello nascosto e verifica la visibilita rispetto alla data selezionata.

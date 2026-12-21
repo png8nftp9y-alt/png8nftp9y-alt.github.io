@@ -63,6 +63,12 @@ try{
     assert.equal(await page.locator('#weeklyAgendaTitle').textContent(),'Tornei in corso');
     assert.equal(await page.locator('#weeklyAgendaContent .weeklyTournament').count(),1,'today participation stays visible independently of agenda date');
    }
+   await page.evaluate(()=>{state.agenda=new Date(2026,7,1,12);renderAgenda();});
+   assert.equal(await page.locator('#weeklyAgendaToggle').isVisible(),false,'outside tournament dates the control is hidden');
+   assert.equal(await page.locator('#weeklyAgendaContent .weeklyTournament').count(),0,'hidden panel has no stale tournaments');
+   await page.evaluate(()=>{state.agenda=new Date(2026,8,21,12);renderAgenda();});
+   assert.equal(await page.locator('#weeklyAgendaToggle').isVisible(),true,'control returns when selected day is within the ongoing tournament');
+   await page.locator('#weeklyAgendaToggle').click();
    await page.locator('#weeklyAgendaToggle').click();
    await page.locator('#agendaDemographicFilter summary').click();
    await page.evaluate(()=>{navigationRenderCalls={};});
@@ -145,7 +151,7 @@ try{
   await page.evaluate(()=>{
    state.data.matches=[];
    state.data.tournaments=state.data.tournaments.map(t=>({...t,startDate:'2026-09-20',endDate:'2026-10-04'}));
-   state.agenda=new Date(2026,7,1,12);
+   state.agenda=new Date(2026,8,21,12);
   });
   for(const date of ['2026-09-28','2026-10-04']){
    await page.clock.setFixedTime(new Date(date+'T12:00:00Z'));
