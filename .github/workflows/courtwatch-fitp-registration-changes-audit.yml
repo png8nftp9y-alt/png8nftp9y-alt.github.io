@@ -1,0 +1,44 @@
+name: Court Watch FITP registration changes audit
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/courtwatch-fitp-registration-changes-audit.yml'
+      - 'tools/audit-fitp-registration-changes.mjs'
+      - 'tools/lib/fitp-registration-changes.mjs'
+permissions:
+  contents: read
+concurrency:
+  group: courtwatch-fitp-registration-changes-audit
+  cancel-in-progress: false
+jobs:
+  audit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+      CLOUDFLARE_D1_DATABASE_ID: cc3b23ac-7f90-4a4d-9ec3-44f0f22e6fda
+      R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+      R2_BUCKET: ${{ secrets.R2_BUCKET }}
+      R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+      R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+      AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+      AWS_DEFAULT_REGION: auto
+    steps:
+      - uses: actions/checkout@v4
+        with: {ref: main, fetch-depth: 1}
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - run: node --test tools/tests/fitp-registration-changes.test.mjs
+      - run: python3 -m pip install --quiet --disable-pip-version-check awscli
+      - run: node tools/audit-fitp-registration-changes.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: fitp-registration-changes
+          path: reports/fitp-registration-changes.json
+          if-no-files-found: warn
+          retention-days: 7
