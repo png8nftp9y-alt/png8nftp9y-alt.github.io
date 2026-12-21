@@ -1511,3 +1511,5 @@ Questa sezione è il registro unico delle attività ancora necessarie. Un elemen
 ## 2026-11-09 — Esecuzione dei test del check Worker
 
 - Accorpate le invocazioni consecutive dei test Node con concorrenza 2. Conservati tutti i file, le ripetizioni e l’ordine dei controlli separati.
+
+- Agenda: calendario data ancorato ai controlli e tornei in corso filtrati per la data selezionata e il giorno attuale.

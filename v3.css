@@ -738,3 +738,6 @@ button,a,[role="link"],summary{touch-action:manipulation}
 
 /* Italian clock follows the official time even under legacy flex order rules. */
 .agendaWhen .agendaItalianTime{order:5!important;display:block;font-size:16px!important;font-weight:850!important;line-height:1.2;color:var(--blue)!important;margin:0}
+
+.agendaNav { position: relative; }
+.agendaNav .datePopover { top: calc(100% + 6px); right: 0; }

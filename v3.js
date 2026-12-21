@@ -2789,18 +2789,25 @@ function agendaMatchRows(matches) {
   });
 }
 function syncWeeklyAgendaVisibility() {
-  // Ongoing tournaments follow today's participation, independently of agenda navigation.
-  $("weeklyAgendaToggle").hidden = false;
-  return true;
+  const visible = weeklyAgendaTournaments().length > 0;
+  $("weeklyAgendaToggle").hidden = !visible;
+  if (!visible) {
+    $("weeklyAgendaPanel").hidden = true;
+    $("weeklyAgendaToggle").setAttribute("aria-expanded", "false");
+  }
+  return visible;
+}
+function weeklyAgendaTournaments() {
+  if (!state.data || !state.agenda) return [];
+  const today = iso(new Date()), selected = iso(state.agenda);
+  return groups(false)
+    .map(t => weeklyActiveTournament(t, today))
+    .filter(Boolean)
+    .filter(t => overlap(t, today, today) && overlap(t, selected, selected));
 }
 function renderWeeklyAgenda() {
   if (!syncWeeklyAgendaVisibility()) return;
-  const today = iso(new Date()),
-    tournaments = groups(false)
-      .map(tournament=>weeklyActiveTournament(tournament, today))
-      .filter(Boolean)
-      .filter(tournament => !tournament.manualEvent || overlap(tournament, today, today))
-      .sort(
+  const tournaments = weeklyAgendaTournaments().sort(
         (a, b) =>
           String(a.startDate || "").localeCompare(String(b.startDate || "")) ||
           String(a.name || a.tournamentName || "").localeCompare(

@@ -18,27 +18,30 @@ for(const mode of ['tournament','chronological'])for(const withManual of [false,
 });
 
 function currentWeekHarness(today='2026-12-09') {
- const RealDate=Date;class Clock extends RealDate{constructor(...a){super(...(a.length?a:[today+'T12:00:00']));}}
+ const RealDate=Date; class Clock extends RealDate {constructor(...a){super(...(a.length?a:[today+'T12:00:00']));}}
  const nodes={},node=id=>nodes[id]??={hidden:false,innerHTML:'old',setAttribute(k,v){this[k]=v}};
  const iso=d=>[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');
- const monday=d=>{const x=new RealDate(d);x.setDate(x.getDate()-((x.getDay()+6)%7));return x};
- const add=(d,n)=>{const x=new RealDate(d);x.setDate(x.getDate()+n);return x};
- let reads=0,bounds=[];const c={Date:Clock,state:{agenda:new RealDate(today+'T12:00:00')},$:node,iso,monday,add,fmt:iso,groups:()=>{reads++;return[{name:'This week',startDate:today,players:['Player']}]},weeklyActiveTournament:t=>t,overlap:(t,a,b)=>{bounds.push([a,b]);return true},circuit:()=> 'itf',esc:x=>x,tournamentKey:()=> 'cup',tournamentDisplayName:t=>t.name,tournamentLocationLabel:()=>'',document:{querySelectorAll:()=>[]}};
+ const tournaments=[{name:'Torneo',startDate:'2026-12-06',endDate:'2026-12-12',players:['Player']}];
+ const c={Date:Clock,state:{data:{},agenda:new RealDate(today+'T12:00:00')},$:node,iso,
+ groups:()=>tournaments,weeklyActiveTournament:t=>t,overlap:(t,a,b)=>(!t.startDate||t.startDate<=b)&&(!t.endDate||t.endDate>=a),
+ circuit:()=> 'itf',esc:x=>x,tournamentKey:()=> 'cup',tournamentDisplayName:t=>t.name,tournamentLocationLabel:()=>'',document:{querySelectorAll:()=>[]}};
  vm.createContext(c);vm.runInContext(source.slice(source.indexOf('function syncWeeklyAgendaVisibility('),source.indexOf('// STABLE_MATCH_DOM_START')),c);
- return{c,node,select:day=>{c.state.agenda=new RealDate(day+'T12:00:00')},reads:()=>reads,bounds};
+ return {c,node,select:day=>{c.state.agenda=new RealDate(day+'T12:00:00')},tournaments};
 }
-test('ongoing toggle stays available across agenda days, months and years',()=>{
- const h=currentWeekHarness();for(const day of ['2026-12-06','2026-12-09','2026-12-14','2027-01-03']){
-  h.select(day);h.node('weeklyAgendaPanel').hidden=false;h.node('weeklyAgendaToggle')['aria-expanded']='true';
-  assert.equal(h.c.syncWeeklyAgendaVisibility(),true);assert.equal(h.node('weeklyAgendaToggle').hidden,false);assert.equal(h.node('weeklyAgendaPanel').hidden,false);assert.equal(h.node('weeklyAgendaToggle')['aria-expanded'],'true');
+test('shows only when selected date and today overlap the same active tournament',()=>{
+ const h=currentWeekHarness();
+ for(const [date,expected] of [['2026-12-05',false],['2026-12-06',true],['2026-12-12',true],['2026-12-13',false]]){
+  h.select(date);assert.equal(h.c.syncWeeklyAgendaVisibility(),expected);assert.equal(h.node('weeklyAgendaToggle').hidden,!expected);
  }
+ h.tournaments[0].endDate='2026-12-08';h.select('2026-12-07');assert.equal(h.c.syncWeeklyAgendaVisibility(),false);
 });
-test('ongoing list uses today for participation and manual events, never the selected week',()=>{
- for(const today of ['2026-12-09','2027-01-01']){
-  const h=currentWeekHarness(today);const dates=[];h.c.calendarEventType=()=> 'Raduno';h.c.groups=()=>[{name:'Two weeks',players:['Player']},{name:'Manual',manualEvent:true,players:['Player']}];
-  h.c.weeklyActiveTournament=(t,date)=>{dates.push(date);return t};
-  for(const selected of ['2026-11-01','2026-12-09','2027-02-01']){
-   h.select(selected);h.c.renderWeeklyAgenda();assert.equal(h.node('weeklyAgendaTitle').textContent,'Tornei in corso');assert.deepEqual(h.bounds.at(-1),[today,today]);assert.ok(dates.every(date=>date===today));assert.match(h.node('weeklyAgendaContent').innerHTML,/Two weeks/);
-  }
- }
+test('hiding the control closes the panel and resets expanded state',()=>{
+ const h=currentWeekHarness();h.node('weeklyAgendaPanel').hidden=false;h.node('weeklyAgendaToggle')['aria-expanded']='true';
+ h.select('2026-12-20');h.c.syncWeeklyAgendaVisibility();
+ assert.equal(h.node('weeklyAgendaPanel').hidden,true);assert.equal(h.node('weeklyAgendaToggle')['aria-expanded'],'false');
+});
+test('list contains only tournaments covering both dates',()=>{
+ const h=currentWeekHarness();h.tournaments.push({name:'Other',startDate:'2026-12-09',endDate:'2026-12-15',players:['Other']});
+ h.select('2026-12-06');h.c.renderWeeklyAgenda();
+ assert.match(h.node('weeklyAgendaContent').innerHTML,/Torneo/);assert.doesNotMatch(h.node('weeklyAgendaContent').innerHTML,/Other/);
 });
