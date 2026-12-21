@@ -13010,3 +13010,7 @@ Aggiunto audit una tantum, sola lettura, sulle appartenenze attuali TCL e Altri,
 
 ## FITP categorie vuote dichiarate dal dettaglio ufficiale — 2026-12-21
 Verificato direttamente il dettaglio ufficiale dei tornei segnalati: il controllo live rifiutava Participants:null anche con NumberOfParticipants:0. Accettata soltanto la rappresentazione esplicita di categoria vuota (0 numerico o stringa). Nessuna accettazione di null con conteggio mancante/nonzero, oggetti al posto di liste o liste piu corte del conteggio dichiarato. Aggiornata anche la versione di validita cache per le categorie vuote. Rimane il blocco se spariscono tutte le categorie mentre la cache precedente conteneva iscritti. Nessuna modifica alle regole di ritiro, conservazione storico o selezione tornei. Sintassi e test mirati verificati; aggiornamento reale da controllare dopo acquisizione.
+
+
+## Link FITP live da tre giorni prima — 2026-12-21
+Il selettore ongoing include ora tornei degli osservati con inizio entro oggi+3 giorni e fine non trascorsa, usando giorni di calendario Europe/Rome. Lo storico resta limitato ai conclusi. Nessuna modifica al recupero o alla persistenza dei link, alle prove tabelloni, al riuso dei tabelloni gia acquisiti o alla frequenza del run. Adeguata aspettativa del test scope e aggiunti test di confine a -3/-4 giorni, fine torneo, mezzanotte italiana e cambio anno. Il workflow live gia usa la modalita ongoing e si attiva al push di fitp-draw-links*.mjs.

@@ -1,0 +1,6 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {selectFitpLinksScope} from '../lib/fitp-draw-links-scope.mjs';
+const players=[{id:'p',membershipCard:'1111111111'}];
+const row=(startDate,endDate='2027-01-10')=>({competitionId:'11111111-1111-4111-8111-111111111111',aliases:[],cards:['1111111111'],startDate,endDate});
+test('live starts exactly three calendar days before start and includes ongoing events',()=>{const now=new Date('2026-12-21T12:00:00Z');for(const day of ['20','21','22','23','24'])assert.equal(selectFitpLinksScope([row('2026-12-'+day)],players,{now}).length,1);assert.equal(selectFitpLinksScope([row('2026-12-25')],players,{now}).length,0);assert.equal(selectFitpLinksScope([row('2026-12-10','2026-12-20')],players,{now}).length,0)});
+test('Rome midnight and year rollover use calendar days',()=>{const now=new Date('2026-12-28T23:30:00Z');assert.equal(selectFitpLinksScope([row('2027-01-01')],players,{now}).length,1);assert.equal(selectFitpLinksScope([row('2027-01-02')],players,{now}).length,0)});
+test('historical scope stays limited to concluded events',()=>{const now=new Date('2026-12-21T12:00:00Z');assert.equal(selectFitpLinksScope([row('2026-12-24')],players,{mode:'history-auto',now}).length,0)});

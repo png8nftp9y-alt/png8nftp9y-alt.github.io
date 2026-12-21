@@ -4,8 +4,8 @@ const players=[{id:'one',membershipCard:'1111111111'},{id:'new-player',membershi
 const ids=['11111111-1111-4111-8111-111111111111','22222222-2222-4222-8222-222222222222','33333333-3333-4333-8333-333333333333','44444444-4444-4444-8444-444444444444'];
 const make=(id,startDate,endDate,cards=players.map(p=>p.membershipCard))=>({competitionId:id,aliases:[],cards,startDate,endDate});
 const rows=[make(ids[0],'2026-12-01','2026-12-13'),make(ids[1],'2026-12-12','2026-12-14'),make(ids[2],'2026-12-15','2026-12-20'),make(ids[3],'2025-11-01','2025-12-17')],now=new Date('2026-12-14T12:00:00Z');
-test('ordinary mode includes only ongoing tournaments, even after a new observed player is added',()=>{
- const selected=selectFitpLinksScope(rows,players,{now});assert.deepEqual(selected.map(t=>t.competitionId),[ids[1]]);assert.deepEqual(selected[0].cards,players.map(p=>p.membershipCard));
+test('ordinary mode includes ongoing and next-three-day tournaments for all observed players',()=>{
+ const selected=selectFitpLinksScope(rows,players,{now});assert.deepEqual(selected.map(t=>t.competitionId),[ids[1],ids[2]]);assert.deepEqual(selected[0].cards,players.map(p=>p.membershipCard));
  assert.equal(selectFitpLinksScope([make(ids[0],'','')],players,{now}).length,0);
 });
 test('targeted history finds the new observed players past tournaments without scanning unrelated players or ongoing/future events',()=>{
