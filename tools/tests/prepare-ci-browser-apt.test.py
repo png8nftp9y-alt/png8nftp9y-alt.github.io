@@ -25,5 +25,25 @@ class BrowserMirrorTest(unittest.TestCase):
             self.assertIn('Timeout "20"', (root / "apt.conf.d/99courtwatch-browser-network").read_text())
             self.assertEqual(module.prepare(root), 0)
 
+    def test_unrelated_microsoft_repository_is_disabled_without_relaxing_signatures(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "sources.list.d").mkdir()
+            source = root / "sources.list.d/microsoft.sources"
+            source.write_text("Types: deb\nURIs: https://packages.microsoft.com/ubuntu/24.04/prod\nSuites: noble\nSigned-By: /usr/share/keyrings/microsoft.gpg\n")
+            mixed = root / "sources.list.d/mixed.sources"
+            mixed.write_text("Types: deb\nURIs: https://archive.ubuntu.com/ubuntu https://packages.microsoft.com/ubuntu/24.04/prod\nSigned-By: /key.gpg\n")
+            legacy = root / "sources.list"
+            legacy.write_text("deb [arch=amd64 signed-by=/key.gpg] https://packages.microsoft.com/ubuntu/24.04/prod noble main\ndeb https://archive.ubuntu.com/ubuntu noble main\n")
+            module.prepare(root)
+            self.assertIn("Enabled: no", source.read_text())
+            self.assertIn("Signed-By: /usr/share/keyrings/microsoft.gpg", source.read_text())
+            self.assertNotIn("Enabled: no", mixed.read_text())
+            self.assertTrue(legacy.read_text().startswith("# CourtWatch browser dependencies:"))
+            self.assertIn("\ndeb https://archive.ubuntu.com/ubuntu", legacy.read_text())
+            self.assertNotIn("AllowUnauthenticated", (root / "apt.conf.d/99courtwatch-browser-network").read_text())
+            self.assertEqual(module.prepare(root), 0)
+
 if __name__ == "__main__":
     unittest.main()
+

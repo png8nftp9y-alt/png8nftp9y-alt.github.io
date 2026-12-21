@@ -52,7 +52,7 @@ jobs:
           ref: ${{ inputs.source_sha }}
           fetch-depth: 2
       - uses: actions/setup-node@v4
-        with: {node-version: '22'}
+        with: {node-version: '22', cache: npm}
       - uses: actions/cache/restore@v4
         id: approved
         with:
@@ -61,6 +61,12 @@ jobs:
       - name: Validate previously approved exact code
         if: steps.approved.outputs.cache-hit == 'true'
         run: node tools/release-code-fingerprint.mjs --expect "${{ needs.fingerprint.outputs.code_fingerprint }}" --verify-certificate .courtwatch/release-safety-cache
+      - name: Reuse the browser download for the same locked dependencies
+        if: steps.approved.outputs.cache-hit != 'true'
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: courtwatch-playwright-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('package-lock.json') }}
       - name: Install test browser for changed code
         if: steps.approved.outputs.cache-hit != 'true'
         timeout-minutes: 10
@@ -96,3 +102,4 @@ jobs:
           path: artifacts/courtwatch-*.json
           if-no-files-found: warn
           retention-days: 14
+

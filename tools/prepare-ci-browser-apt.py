@@ -20,6 +20,19 @@ def prepare(apt):
                          'https://security.ubuntu.com/ubuntu', updated)
         updated = re.sub(r'https?://(?:azure\.archive\.ubuntu\.com|[a-z0-9-]+\.ec2\.archive\.ubuntu\.com)/ubuntu(?=[/\s]|$)',
                          'https://archive.ubuntu.com/ubuntu', updated)
+        if path.suffix == '.sources':
+            blocks = re.split(r'(\n\s*\n)', updated)
+            for i, block in enumerate(blocks):
+                uris = re.findall(r'^URIs:\s*(.+)$', block, re.M)
+                if uris and all(all(re.match(r'https?://packages\.microsoft\.com/', u) for u in row.split()) for row in uris):
+                    if re.search(r'^Enabled:', block, re.M):
+                        blocks[i] = re.sub(r'^Enabled:.*$', 'Enabled: no', block, flags=re.M)
+                    else:
+                        blocks[i] = block.rstrip() + '\nEnabled: no\n'
+            updated = ''.join(blocks)
+        else:
+            updated = re.sub(r'^(\s*deb(?:-src)?\s+[^\n]*https?://packages\.microsoft\.com/[^\n]*)$',
+                             r'# CourtWatch browser dependencies: \1', updated, flags=re.M)
         if updated != text:
             path.write_text(updated)
             changed += 1
@@ -36,3 +49,4 @@ if __name__ == '__main__':
     parser.add_argument('--apt-dir', default='/etc/apt')
     args = parser.parse_args()
     print('Ubuntu CI mirror files updated:', prepare(args.apt_dir))
+

@@ -35,3 +35,32 @@ test('approval is saved only after Shield and both real group browser checks',()
  assert.match(s,/--expect .* --write-certificate/);assert.doesNotMatch(s,/restore-keys:|schedule:|workflow_dispatch:/);
  assert.match(s,/path: artifacts\/courtwatch-\*\.json/);
 });
+
+
+test('queued publishers restore exact certificates and save only after a full successful recheck',()=>{
+ for(const name of ['cloudflare-app-api','cloudflare-app-hotfix','tennis-europe-agenda']){
+  const s=fs.readFileSync(new URL('.github/workflows/courtwatch-'+name+'.yml',root),'utf8');
+  const restore=s.indexOf('name: Restore exact current code approval after queue wait'),gate=s.indexOf('name: Block deployment unless exact code passed required safety'),save=s.indexOf('name: Share newly verified exact code approval');
+  assert.ok(restore>0&&restore<gate&&gate<save,name);
+  assert.match(s,/if: steps.queued_code.outputs.code_fingerprint != needs.release-safety.outputs.code_fingerprint/);
+  assert.match(s,/--expect "\$\{\{ needs.release-safety.outputs.code_fingerprint \}\}" --certificate \.courtwatch\/release-safety-cache/);
+  assert.match(s,/if: env.COURTWATCH_RELEASE_RECHECKED == 'true'/);
+  assert.match(s,/key: courtwatch-code-safety-v1-\$\{\{ steps.queued_code.outputs.code_fingerprint \}\}/);
+  assert.doesNotMatch(s,/restore-keys:/);
+  assert.match(s,/group: courtwatch-d1-writes\n      cancel-in-progress: false/);
+ }
+});
+test('browser caching preserves mandatory install and checks and keys downloads to locked dependencies',()=>{
+ for(const file of ['courtwatch-release-safety.yml','courtwatch-others-real-snapshot-browser.yml']){
+  const s=fs.readFileSync(new URL('.github/workflows/'+file,root),'utf8');
+  assert.match(s,/path: ~\/.cache\/ms-playwright/);assert.match(s,/hashFiles\('package-lock.json'\)/);
+  assert.match(s,/playwright install --with-deps chromium/);assert.match(s,/sudo python3 tools\/prepare-ci-browser-apt.py/);
+ }
+});
+
+test('Agenda workflow-only edits do not trigger a redundant universal D1 import',()=>{
+ const s=fs.readFileSync(new URL('.github/workflows/courtwatch-cloudflare-app-api.yml',root),'utf8');
+ const triggers=s.slice(s.indexOf('  push:'),s.indexOf('permissions:'));
+ assert.doesNotMatch(triggers,/^      - '\.github\/workflows\/courtwatch-tennis-europe-agenda\.yml'$/m);
+ for(const source of ['cloudflare/app-api/**','dist/v3/tournaments.json','dist/v3/agenda.json','.github/workflows/courtwatch-cloudflare-app-api.yml'])assert.ok(triggers.includes(source));
+});

@@ -47,7 +47,7 @@ on:
       - 'dist/v3/results.json'
       - '.github/workflows/courtwatch-cloudflare-app-api.yml'
       - '.github/workflows/courtwatch-authenticated-crud-smoke.yml'
-      - '.github/workflows/courtwatch-tennis-europe-agenda.yml'
+      # Agenda Europe owns its workflow-only changes; no universal reimport is needed.
 
 permissions:
   contents: read
@@ -118,6 +118,16 @@ jobs:
         with: {ref: main, fetch-depth: 2}
       - uses: actions/setup-node@v4
         with: {node-version: '22'}
+      - name: Fingerprint code selected after the writer queue
+        id: queued_code
+        working-directory: .
+        run: node tools/release-code-fingerprint.mjs --github-output
+      - name: Restore exact current code approval after queue wait
+        if: steps.queued_code.outputs.code_fingerprint != needs.release-safety.outputs.code_fingerprint
+        uses: actions/cache/restore@v4
+        with:
+          path: .courtwatch/release-safety-cache
+          key: courtwatch-code-safety-v1-${{ steps.queued_code.outputs.code_fingerprint }}
       - name: Block deployment unless exact code passed required safety
         working-directory: .
         env:
@@ -125,7 +135,13 @@ jobs:
           R2_BUCKET: ${{ secrets.R2_BUCKET }}
           R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
           R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
-        run: node tools/ensure-release-safety.mjs --expect "${{ needs.release-safety.outputs.code_fingerprint }}"
+        run: node tools/ensure-release-safety.mjs --expect "${{ needs.release-safety.outputs.code_fingerprint }}" --certificate .courtwatch/release-safety-cache
+      - name: Share newly verified exact code approval
+        if: env.COURTWATCH_RELEASE_RECHECKED == 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: .courtwatch/release-safety-cache
+          key: courtwatch-code-safety-v1-${{ steps.queued_code.outputs.code_fingerprint }}
       - name: Configure private R2 reads
         env:
           R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
@@ -293,3 +309,4 @@ jobs:
         run: node src/v3/verify-cloudflare-api-parity.mjs
 
 # Export benchmark fixture includes updated_at, matching the production schema (2026-12-11).
+

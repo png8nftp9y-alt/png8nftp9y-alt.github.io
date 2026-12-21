@@ -20,3 +20,21 @@ test('shared runner preserves both circuit snapshots, all browser checks and fai
  let n=0;assert.throws(()=>runReleaseSafety('all',{run:()=>{if(++n===4)throw Error('shield failed');}}),/shield failed/);assert.equal(n,4);
  assert.equal(releaseSafetyCommands.local.length,5);assert.equal(releaseSafetyCommands.live.length,4);assert.throws(()=>runReleaseSafety('skip'),/invalid_release/);
 });
+
+
+test('advanced code reuses only a valid certificate for its exact fingerprint',async()=>{
+ const fs=await import('node:fs'),os=await import('node:os'),path=await import('node:path');
+ const directory=fs.mkdtempSync(path.join(os.tmpdir(),'cw-queued-approval-'));
+ try{
+  const put=value=>fs.writeFileSync(path.join(directory,'verified.json'),JSON.stringify(value));
+  put({version:1,passed:true,fingerprint:advanced});
+  let fingerprintReads=0;
+  const result=ensureReleaseSafety(approved,{approvedCertificate:directory,fingerprint:()=>{fingerprintReads++;return advanced},run:()=>assert.fail('certified code must not reinstall dependencies'),verify:()=>assert.fail('certified code must not reread snapshots')});
+  assert.equal(result.reusedCertificate,true);assert.equal(result.rechecked,false);assert.equal(result.codeFingerprint,advanced);assert.equal(fingerprintReads,2);
+  for(const certificate of [{version:1,passed:true,fingerprint:approved},{version:1,passed:false,fingerprint:advanced},{version:2,passed:true,fingerprint:advanced}]){
+   put(certificate);assert.throws(()=>ensureReleaseSafety(approved,{approvedCertificate:directory,fingerprint:()=>advanced,run:()=>assert.fail('invalid certificate must stop'),verify:()=>assert.fail('invalid certificate must stop')}),/certificate_invalid/);
+  }
+  put({version:1,passed:true,fingerprint:advanced});let reads=0;
+  assert.throws(()=>ensureReleaseSafety(approved,{approvedCertificate:directory,fingerprint:()=>reads++?approved:advanced}),/changed_during_required_checks/);
+ }finally{fs.rmSync(directory,{recursive:true,force:true})}
+});
