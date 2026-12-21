@@ -1,0 +1,4 @@
+import test from 'node:test';import assert from 'node:assert/strict';
+import {completeFitpParticipantList} from './fitp-history-continuity.mjs';
+test('official empty categories accept null only with explicitly declared zero',()=>{for(const n of [0,'0'])assert.equal(completeFitpParticipantList({Participants:null,NumberOfParticipants:n}),true);for(const n of [undefined,null,'',1,'2',-1])assert.equal(completeFitpParticipantList({Participants:null,NumberOfParticipants:n}),false)});
+test('partial lists stay rejected and valid singles/doubles stay accepted',()=>{assert.equal(completeFitpParticipantList({Participants:[{}],NumberOfParticipants:2}),false);assert.equal(completeFitpParticipantList({Participants:{},NumberOfParticipants:0}),false);assert.equal(completeFitpParticipantList({Participants:[{},{}],NumberOfParticipants:2}),true);assert.equal(completeFitpParticipantList({Participants:[{},{},{},{}],NumberOfParticipants:2}),true)});

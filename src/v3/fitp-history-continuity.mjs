@@ -29,3 +29,9 @@ export function validateFitpParticipantResponse(detail,competitionId){
  if(!detail||typeof detail!=='object'||String(detail.CompetitionUid||'').toUpperCase()!==String(competitionId).toUpperCase()||!Array.isArray(detail.Tournaments)||detail.Tournaments.some(t=>!t||typeof t!=='object'||t.Participants!=null&&!Array.isArray(t.Participants)))throw Error('fitp_participant_response_invalid');
  return detail;
 }
+
+// FITP explicitly represents an empty category with Participants:null and count 0.
+export function completeFitpParticipantList(draw){
+ if(draw.Participants==null)return draw.NumberOfParticipants===0||draw.NumberOfParticipants==='0';
+ return Array.isArray(draw.Participants)&&!(Number(draw.NumberOfParticipants)>draw.Participants.length);
+}
