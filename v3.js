@@ -2652,7 +2652,25 @@ function dedupeVerifiedEuropeResults(items) {
   return result;
 }
 
-function dedupeAgendaMatches(items) {
+function agendaOopRows(items) {
+ const text=v=>String(v||'').normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
+ const day=m=>String(m.date||'').replaceAll('-','');
+ const oop=m=>m.source==='itf_oop'||m.sourceKind==='official_oop_result'||/tennis.europe.*oop|^oop$/i.test(m.source||'');
+ const round=m=>text(m.round).replace(/quarter finals?|quarterfinals?|^qf$/,'quarter final').replace(/semi finals?|semifinals?|^sf$/,'semi final').replace(/^finals?$|^f$/,'final');
+ const teams=m=>[m.playerName,m.partner,...(m.opponentOptions?.length?m.opponentOptions:String(m.opponent||'').split('/'))].map(text).filter(Boolean).sort();
+ const kind=m=>/double|doppio|\b[bg]d\d*/i.test([m.matchType,m.event,m.draw].join(' '))?'D':'S';
+ const same=(a,b)=>{
+  if(a.manual||a.manualEvent||a.agendaOnly||b.manual||!a.playerId||a.playerId!==b.playerId||circuit(a)!==circuit(b)||!a.competitionId||text(a.competitionId)!==text(b.competitionId)||!day(a)||day(a)!==day(b)||kind(a)!==kind(b))return false;
+  if(a.drawId&&b.drawId&&a.drawId!==b.drawId)return false;
+  if(a.phase&&b.phase&&text(a.phase)!==text(b.phase))return false;
+  if(a.sourceMatchId&&b.sourceMatchId)return String(a.sourceMatchId)===String(b.sourceMatchId);
+  const x=teams(a),y=teams(b);return round(a)&&round(a)===round(b)&&x.length>=(kind(a)==='D'?4:2)&&x.every(n=>n.split(' ').length>=2)&&JSON.stringify(x)===JSON.stringify(y);
+ };
+ const authoritative=items.filter(oop);
+ return dedupeAgendaMatches(items.filter(m=>oop(m)||!authoritative.some(o=>same(m,o))));
+}
+function dedupeAgendaMatches(items, agendaOnly = false) {
+  if(agendaOnly)return agendaOopRows(items);
   const name = v => String(v || '').normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
   const opponents = match => (match.opponentOptions?.length ? match.opponentOptions : String(match.opponent || '').split(/\s*\/\s*/)).map(name).filter(Boolean);
   const doubles = match => /\b[bg]d\d+\b|doubles|doppio/i.test([match.event,match.draw,match.matchType,match.eventType].join(' '));
@@ -2833,6 +2851,7 @@ function renderAgenda() {
       (state.data.agenda || []).filter(
         (m) => agendaMatchDay(m) === key && state.selected.has(m.playerId) && !(circuit(m) === "itf" && itfBye(m)),
       ),
+      true,
     );
   items.sort(agendaChronologicalCompare);
   $("agendaToday").textContent =
