@@ -399,7 +399,7 @@ async function protectedApp(request,env,path,url,timing=playerLoadTiming()){
     // Tournament presentation changes only tournaments; rankings and profile links
     // use the already merged players/matches, so neither must wait for catalogues.
     const [presented,,linkedProfiles,advancementSource]=await Promise.all([
-      fastPhase?Promise.resolve(tournaments):timing.measure('presentation_wait',()=>(presentation?presentation.enrich(tournaments):enrichPersonalTournamentPresentation(tournaments,env.RUNTIME_DOCUMENTS))),
+      (progressive&&!focusedRange)?Promise.resolve(tournaments):timing.measure('presentation_wait',()=>(presentation?presentation.enrich(tournaments):enrichPersonalTournamentPresentation(tournaments,env.RUNTIME_DOCUMENTS))),
       progressive?undefined:rankPlayers(),rankingProfiles,
       env.DB.prepare("SELECT value FROM app_state WHERE key='tennis_europe_agenda_advancements'").first()
     ]);

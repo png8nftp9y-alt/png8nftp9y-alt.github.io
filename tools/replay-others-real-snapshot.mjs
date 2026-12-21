@@ -23,6 +23,16 @@ const DB=readOnlyReplayDb(async(sql,params)=>{
 const start=Date.now();let result;try{const response=await worker.fetch(new Request('https://local.invalid/app/api/app-snapshot',{headers:{'Cf-Access-Authenticated-User-Email':email,'X-CourtWatch-Group':replayGroup}}),{DB,ARCHIVE:readOnlyReplayArchive({log:row=>console.log('REPLAY_R2_PROGRESS='+JSON.stringify(row))})},{});const body=await response.json();if(DB.failure)throw DB.failure;if(response.status===200&&(body.group!==replayGroup||!Array.isArray(body.players)||!Array.isArray(body.tournaments)||!Array.isArray(body.matches)))throw Error('snapshot_contract_incomplete');if(response.status===200&&process.env.COURTWATCH_AUDIT_EUROPE==='1')body.europeDrawEvidence=await readObservedEuropeEvidence(DB,body.players);if(response.status===200)await fs.writeFile(snapshotPath,JSON.stringify(body));result={status:response.status,ms:Date.now()-start,queries:DB.queries,players:body.players?.length,tournaments:body.tournaments?.length,matches:body.matches?.length,error:body.error||''};}catch(e){result={status:'diagnostic_failed',ms:Date.now()-start,queries:DB.queries,error:clean(e.message)}}
 if(result.status===200){
  const snapshot=JSON.parse(await fs.readFile(snapshotPath,'utf8'));
+ const fitp=snapshot.tournaments.filter(t=>String(t.circuit||t.sourceId||'').toLowerCase()==='fitp');
+ const registrations=fitp.flatMap(t=>{
+  const dates=[...(t.subscriptionRegistrations||[]).map(r=>({date:r.subscriptionDate,category:r.category})),...(t.subscriptionDates||[]).map(date=>({date}))];
+  return dates.filter(r=>/^\d{4}-\d{2}-\d{2}/.test(String(r.date||''))).map(r=>({playerId:t.playerId,player:snapshot.players.find(p=>p.id===t.playerId)?.name||t.playerName,competitionId:t.competitionId,tournament:t.name||t.tournamentName,subscriptionDate:r.date,category:r.category||'',firstConfirmedAt:t.firstConfirmedAt||t.firstSeen||'',sourceUrl:t.sourceUrl||''}));
+ });
+ const unique=[...new Map(registrations.map(r=>[[r.playerId,r.competitionId,r.subscriptionDate,r.category].join('|'),r])).values()].sort((a,b)=>String(b.subscriptionDate).localeCompare(String(a.subscriptionDate)));
+ console.log('FITP_LATEST_REGISTRATIONS='+JSON.stringify({group:replayGroup,players:snapshot.players.length,fitpTournamentRows:fitp.length,datedRegistrations:unique.length,latest:unique.slice(0,10)}));
+ const detected=fitp.filter(t=>t.firstConfirmedAt||t.firstSeen).sort((a,b)=>String(b.firstConfirmedAt||b.firstSeen).localeCompare(String(a.firstConfirmedAt||a.firstSeen))).slice(0,5).map(t=>({playerId:t.playerId,player:snapshot.players.find(p=>p.id===t.playerId)?.name||t.playerName,tournament:t.name||t.tournamentName,firstConfirmedAt:t.firstConfirmedAt||t.firstSeen,subscriptionDates:t.subscriptionDates||[]}));
+ console.log('FITP_LATEST_FIRST_CONFIRMATIONS='+JSON.stringify({group:replayGroup,latest:detected}));
+
  for(const player of snapshot.players.filter(p=>/\bsesti\b/i.test(p.name||''))){
   const groups=new Map();
   for(const match of snapshot.matches.filter(m=>m.playerId===player.id&&m.circuit==='tennis-europe')){
