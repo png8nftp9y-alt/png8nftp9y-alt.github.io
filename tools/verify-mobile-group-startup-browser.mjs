@@ -9,7 +9,7 @@ try {
  {
   const context=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
   const page=await context.newPage(),errors=[];page.setDefaultTimeout(10000);page.on('pageerror',e=>errors.push(String(e)));
-  let releaseOld,releaseTarget,targetReads=0,listReads=0;
+  let releaseOld,releaseTarget,targetReads=0,agendaReads=0,listReads=0;
   const oldGate=new Promise(r=>releaseOld=r),targetGate=new Promise(r=>releaseTarget=r);
   await page.addInitScript(()=>{window.setInterval=()=>0});
   await page.route('**/*',async route=>{
@@ -19,7 +19,19 @@ try {
    const id=group+'-player',player={id,name:group==='main'?'TCL Player':'Others Cold Player',userAdded:true,club:'Saved Club'};
    if(u.pathname.endsWith('/player-list')){if(group==='others')listReads++;return route.fulfill({json:{group,membershipIds:[id],players:[player]}});}
    if(u.pathname.endsWith('/app-snapshot')){
-    if(group==='others'){targetReads++;await targetGate;}
+    if(group==='others'){
+     const view=u.searchParams.get('view');
+     if(view==='agenda'){
+      agendaReads++;
+      assert.match(u.searchParams.get('from')||'',/^\d{4}-\d{2}-\d{2}$/);
+      assert.equal(u.searchParams.get('until'),u.searchParams.get('from'));
+     }else{
+      assert.equal(view,null,'unexpected snapshot view during player-list startup');
+      assert.equal(u.searchParams.get('playerId'),null);
+      targetReads++;
+     }
+     await targetGate;
+    }
     return route.fulfill({json:{group,membershipIds:[id],players:[player],tournaments:[{playerId:id,competitionId:'event',name:'Complete Tournament',circuit:'tennis-europe',startDate:'2026-10-01',endDate:'2026-10-31'}],matches:[]}});
    }
    if(name==='diagnostics.json'&&group==='main')await oldGate;
@@ -36,15 +48,18 @@ try {
    assert.match(await page.locator('#playersList').innerText(),/Saved Club/);
    assert.match(await page.locator('#playersList').innerText(),/Caricamento tornei/);
    assert.doesNotMatch(await page.locator('#playersList').innerText(),/Nessun torneo/);
-   assert.equal(targetReads,1);assert.equal(listReads,1);
+   assert.equal(targetReads,1);assert.equal(agendaReads,0);assert.equal(listReads,1);
    assert.equal(await page.evaluate(()=>documentIdentity),identity);
    await page.evaluate(()=>location.hash='agenda');
    await page.waitForFunction(()=>document.querySelector('#dailyAgenda')?.textContent.includes('Caricamento tornei'));
+   const agendaReply=page.waitForResponse(response=>{const url=new URL(response.url());return url.pathname.endsWith('/app-snapshot')&&url.searchParams.get('view')==='agenda';});
    releaseOld();releaseTarget();
+   await (await agendaReply).finished();
    await page.waitForFunction(()=>!state.data?.membershipOnly&&!loadRunning&&state.data?.tournaments?.some(t=>t.name==='Complete Tournament'));
-   assert.equal(targetReads,1);assert.equal(listReads,1);
+   await page.waitForFunction(()=>location.hash==='#agenda'&&!loadRunning);
+    assert.equal(targetReads,1,'one full target snapshot');assert.equal(agendaReads,1,'one day-scoped Agenda snapshot');assert.equal(listReads,1);
    assert.deepEqual(errors,[]);
-   console.log(JSON.stringify({engine:engine.name(),coldSwitchBeforeOldLoadAndTargetHistory:'passed',fullTargetRequests:targetReads,listRequests:listReads}));
+   console.log(JSON.stringify({engine:engine.name(),coldSwitchBeforeOldLoadAndTargetHistory:'passed',fullTargetRequests:targetReads,agendaRequests:agendaReads,listRequests:listReads}));
   } finally {releaseOld();releaseTarget();await context.close();}
  }
  for(const scenario of ['fresh','null-ui','array-ui','invalid-dates','invalid-maps','storage-denied']) {
