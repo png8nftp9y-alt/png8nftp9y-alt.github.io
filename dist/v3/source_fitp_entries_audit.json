@@ -1,6 +1,6 @@
 {
   "version": "cw-v3-fitp-entry-cache-v1",
-  "generatedAt": "2026-12-21T08:11:08.928Z",
+  "generatedAt": "2026-12-21T08:40:56.036Z",
   "status": "fitp_entries_complete_from_cache_with_retained_refresh_errors",
   "source": "Validated provincial FITP catalog plus permanent official P.U.C. participant snapshots. Active/future tournaments refresh every run; concluded tournaments remain queryable for future player onboarding.",
   "coverageFrom": "2025-12-18",
@@ -21,14 +21,14 @@
       "sourceUrl": "https://www.fitp.it/Tornei/Dettaglio-Competizione?competitionId=7B230D11-D587-49FC-B50C-DDA77E5F7243",
       "reason": "official_detail_currently_unavailable",
       "officialMessage": "Il dettaglio della competizione non e' al momento disponibile",
-      "checkedAt": "2026-12-21T08:11:08.928Z",
+      "checkedAt": "2026-12-21T08:40:56.036Z",
       "status": "official_source_unavailable"
     }
   ],
   "fullScan": false,
   "concurrency": 20,
-  "participantsScanned": 533844,
-  "participantsWithCard": 533844,
+  "participantsScanned": 533845,
+  "participantsWithCard": 533845,
   "entriesFound": 433,
   "playersWithEntries": 23,
   "homonymRejected": 1,
@@ -70,12 +70,6 @@
   },
   "errors": [
     {
-      "competitionId": "12E555B7-01C6-4651-928D-F20394261E3C",
-      "tournamentName": "2° Tappa Circuito invernale CRLazio 4° categoria singole M/F doppio M/F/Misto lim: 4.1",
-      "retainedPreviousCache": true,
-      "error": "fitp_participant_lists_incomplete"
-    },
-    {
       "competitionId": "41A5482D-5AAB-4380-87E3-78DEBC52C1EA",
       "tournamentName": "V° Torneo di Natale",
       "retainedPreviousCache": true,
@@ -90,6 +84,12 @@
     {
       "competitionId": "A4EAE8E0-74F6-48C4-978C-1B5B0D7530E1",
       "tournamentName": "Torneo di Natale 2026 - Circuito Regionale Basilicata Cup 2026 - 4^ Cat.",
+      "retainedPreviousCache": true,
+      "error": "fitp_participant_lists_incomplete"
+    },
+    {
+      "competitionId": "12E555B7-01C6-4651-928D-F20394261E3C",
+      "tournamentName": "2° Tappa Circuito invernale CRLazio 4° categoria singole M/F doppio M/F/Misto lim: 4.1",
       "retainedPreviousCache": true,
       "error": "fitp_participant_lists_incomplete"
     },
@@ -132,12 +132,6 @@
   ],
   "refreshErrors": [
     {
-      "competitionId": "12E555B7-01C6-4651-928D-F20394261E3C",
-      "tournamentName": "2° Tappa Circuito invernale CRLazio 4° categoria singole M/F doppio M/F/Misto lim: 4.1",
-      "retainedPreviousCache": true,
-      "error": "fitp_participant_lists_incomplete"
-    },
-    {
       "competitionId": "41A5482D-5AAB-4380-87E3-78DEBC52C1EA",
       "tournamentName": "V° Torneo di Natale",
       "retainedPreviousCache": true,
@@ -152,6 +146,12 @@
     {
       "competitionId": "A4EAE8E0-74F6-48C4-978C-1B5B0D7530E1",
       "tournamentName": "Torneo di Natale 2026 - Circuito Regionale Basilicata Cup 2026 - 4^ Cat.",
+      "retainedPreviousCache": true,
+      "error": "fitp_participant_lists_incomplete"
+    },
+    {
+      "competitionId": "12E555B7-01C6-4651-928D-F20394261E3C",
+      "tournamentName": "2° Tappa Circuito invernale CRLazio 4° categoria singole M/F doppio M/F/Misto lim: 4.1",
       "retainedPreviousCache": true,
       "error": "fitp_participant_lists_incomplete"
     },
