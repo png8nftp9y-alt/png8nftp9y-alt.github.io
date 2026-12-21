@@ -2045,7 +2045,42 @@ function mergeAgenda(agenda, matches) {
       base = byKey.get(key) || {};
     byKey.set(key, { ...base, ...a });
   }
-  const rows = [...byKey.values()];
+  // Draw and OOP use different local IDs for the same official ITF match.
+  // Reconcile by verified tournament/native identity, never by names or score.
+  const itfIdentity = m => {
+    if (circuit(m) !== 'itf' || m.manual || m.manualEvent || m.agendaOnly || !m.playerId) return null;
+    const competition = String(m.competitionId || '').toLowerCase();
+    const date = String(m.date || '').replaceAll('-', '');
+    if (!/^j-[a-z0-9-]+$/.test(competition) || !/^\d{8}$/.test(date)) return null;
+    const id = String(m.matchId || m.id || '').toLowerCase();
+    const oopPrefix = 'match_itf_oop_' + competition + '_';
+    const drawPrefix = 'match_itf_' + competition + '_';
+    let native, oop = false;
+    if (id.startsWith(oopPrefix)) { native = id.slice(oopPrefix.length); oop = true; }
+    else if (id.startsWith(drawPrefix)) native = id.slice(drawPrefix.length).match(/^[a-z]-[sd]-[a-z0-9-]+_(\d+)$/)?.[1];
+    if (!/^\d+$/.test(native || '')) return null;
+    return {key: [m.playerId, competition, date, native].join('|'), oop};
+  };
+  const sourceRows = [...byKey.values()], official = new Map(), drawRankings = new Map();
+  for (const m of sourceRows) {
+    const identity = itfIdentity(m);
+    if (!identity) continue;
+    if (identity.oop) official.set(identity.key, m);
+    else drawRankings.set(identity.key, m);
+  }
+  const rows = sourceRows.filter(m => {
+    const identity = itfIdentity(m);
+    return !identity || identity.oop || !official.has(identity.key);
+  }).map(m => {
+    const identity = itfIdentity(m), draw = identity?.oop && drawRankings.get(identity.key);
+    if (!draw) return m;
+    const enriched = {...m};
+    for (const [field, value] of Object.entries(draw)) {
+      if (/^(?:player|partner|opponent)ItfRanking(?:s|Date|Dates|Category|Categories)?$/.test(field) &&
+          (enriched[field] == null || enriched[field] === '' || Array.isArray(enriched[field]) && !enriched[field].length)) enriched[field] = value;
+    }
+    return enriched;
+  });
   const token = value => String(value || '').trim().toLowerCase().replace(/\s+/g, ' ');
   const doubles = m => m.matchType === 'doubles' || /doubles|doppio|\b[bg]d\d*/i.test(m.event || m.draw || '') || Boolean(m.partner);
   const resolved = m => !m.opponentPending && Boolean(String(m.opponent || '').trim()) && !/da definire/i.test(m.opponent);
