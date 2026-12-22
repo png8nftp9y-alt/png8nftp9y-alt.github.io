@@ -46,6 +46,8 @@ jobs:
       queue: max
     runs-on: ubuntu-24.04
     timeout-minutes: 30
+    env:
+      COURTWATCH_R2_REPLAY_CACHE_DIR: ${{ runner.temp }}/courtwatch-r2-immutable
     steps:
       - uses: actions/checkout@v4
         with:
@@ -74,9 +76,22 @@ jobs:
           sudo python3 tools/prepare-ci-browser-apt.py
           npm ci --no-audit --no-fund
           npx playwright install --with-deps chromium
+      - name: Verify immutable R2 read cache
+        if: steps.approved.outputs.cache-hit != 'true'
+        run: node --test tools/tests/immutable-replay-cache.test.mjs
+      - name: Check approved source outside the writer queue
+        if: steps.approved.outputs.cache-hit != 'true'
+        run: npm --prefix cloudflare/app-api run check && node --test cloudflare/app-api/test/app-worker-r2-binding.test.mjs && python3 tools/tests/prepare-ci-browser-apt.test.py
       - name: Required Shield and group regression checks
         if: steps.approved.outputs.cache-hit != 'true'
         run: node tools/run-release-safety.mjs --phase local
+      - name: Restore encrypted immutable R2 read cache
+        if: steps.approved.outputs.cache-hit != 'true'
+        uses: actions/cache/restore@v4
+        with:
+          path: ${{ runner.temp }}/courtwatch-r2-immutable
+          key: courtwatch-r2-private-v1-${{ runner.os }}-${{ github.run_id }}-${{ github.job }}-${{ github.run_attempt }}
+          restore-keys: courtwatch-r2-private-v1-${{ runner.os }}-
       - name: Required read-only real TCL and Others snapshots
         if: steps.approved.outputs.cache-hit != 'true'
         env:
@@ -87,6 +102,12 @@ jobs:
           R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
           R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
         run: node tools/run-release-safety.mjs --phase live
+      - name: Retain encrypted immutable R2 read cache
+        if: steps.approved.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: ${{ runner.temp }}/courtwatch-r2-immutable
+          key: courtwatch-r2-private-v1-${{ runner.os }}-${{ github.run_id }}-${{ github.job }}-${{ github.run_attempt }}
       - name: Certify only after all required tests succeeded
         if: steps.approved.outputs.cache-hit != 'true'
         run: node tools/release-code-fingerprint.mjs --expect "${{ needs.fingerprint.outputs.code_fingerprint }}" --write-certificate .courtwatch/release-safety-cache

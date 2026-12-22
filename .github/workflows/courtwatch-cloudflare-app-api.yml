@@ -74,11 +74,6 @@ jobs:
         with: {ref: main, fetch-depth: 1}
       - id: source
         run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
-      - uses: actions/setup-node@v4
-        with: {node-version: '22'}
-      - name: Check source outside the D1 writer queue
-        working-directory: cloudflare/app-api
-        run: npm run check
   release-safety:
     needs: check-source
     uses: ./.github/workflows/courtwatch-release-safety.yml
@@ -93,6 +88,8 @@ jobs:
       R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
   migrate-import-verify-deploy:
     needs: [check-source, release-safety]
+    outputs:
+      retry_source_sha: ${{ steps.release_gate.outputs.retry_source_sha }}
     concurrency:
       group: courtwatch-d1-writes
       cancel-in-progress: false
@@ -129,20 +126,11 @@ jobs:
           path: .courtwatch/release-safety-cache
           key: courtwatch-code-safety-v1-${{ steps.queued_code.outputs.code_fingerprint }}
       - name: Block deployment unless exact code passed required safety
+        id: release_gate
         working-directory: .
-        env:
-          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
-          R2_BUCKET: ${{ secrets.R2_BUCKET }}
-          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
-          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
-        run: node tools/ensure-release-safety.mjs --expect "${{ needs.release-safety.outputs.code_fingerprint }}" --certificate .courtwatch/release-safety-cache
-      - name: Share newly verified exact code approval
-        if: env.COURTWATCH_RELEASE_RECHECKED == 'true'
-        uses: actions/cache/save@v4
-        with:
-          path: .courtwatch/release-safety-cache
-          key: courtwatch-code-safety-v1-${{ steps.queued_code.outputs.code_fingerprint }}
+        run: node tools/ensure-release-safety.mjs --expect "${{ needs.release-safety.outputs.code_fingerprint }}" --certificate .courtwatch/release-safety-cache --queue-only
       - name: Configure private R2 reads
+        if: steps.release_gate.outputs.ready == 'true'
         env:
           R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
           R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
@@ -153,21 +141,16 @@ jobs:
           echo "AWS_DEFAULT_REGION=auto" >> "$GITHUB_ENV"
           python -m pip install --disable-pip-version-check --quiet awscli
       - run: npm install
-      - name: Recheck source only when code advanced during the wait
-        if: env.COURTWATCH_RELEASE_RECHECKED != 'true'
-        env:
-          CHECKED_SHA: ${{ needs.check-source.outputs.source_sha }}
-        run: |
-          git -C "$GITHUB_WORKSPACE" fetch --no-tags --depth=1 origin "$CHECKED_SHA"
-          if ! git -C "$GITHUB_WORKSPACE" diff --quiet "$CHECKED_SHA" HEAD -- cloudflare/app-api src/v3 tools/tests v3.js v3.html v3.css .github/workflows; then
-            npm run check
-          fi
+        if: steps.release_gate.outputs.ready == 'true'
       - name: Create or reuse Court Watch D1
+        if: steps.release_gate.outputs.ready == 'true'
         id: d1
         run: npm run configure
       - name: Verify D1 runtime content before the early Worker deployment
+        if: steps.release_gate.outputs.ready == 'true'
         run: node scripts/sync-runtime-documents-d1.mjs
       - name: Install private watchdog controls before app binding
+        if: steps.release_gate.outputs.ready == 'true'
         working-directory: cloudflare/watchdog
         run: |
           if ! node scripts/controls-ready.mjs; then
@@ -176,29 +159,35 @@ jobs:
             ../app-api/node_modules/.bin/wrangler deploy --minify --keep-vars
           fi
       - name: Deploy read-compatible Worker before database maintenance
+        if: steps.release_gate.outputs.ready == 'true'
         run: npx wrangler deploy --minify --keep-vars --config wrangler.generated.jsonc
       - name: Apply D1 migrations
-        if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && !inputs.periodic)
+        if: steps.release_gate.outputs.ready == 'true' && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && !inputs.periodic))
         run: npx wrangler d1 migrations apply courtwatch-app --remote --config wrangler.generated.jsonc
       - name: Verify personal-history indexed read plans
+        if: steps.release_gate.outputs.ready == 'true'
         run: node scripts/verify-personal-history-read-plans.mjs
       - name: Restore current observed-player indexes from R2
-        if: env.D1_SKIP_OBSERVED != '1'
+        if: steps.release_gate.outputs.ready == 'true' && (env.D1_SKIP_OBSERVED != '1')
         run: bash scripts/restore-observed-indexes.sh
       - name: Restore FITP and ITF opponent-entry indexes from R2
+        if: steps.release_gate.outputs.ready == 'true'
         run: bash scripts/restore-opponent-entry-indexes.sh
       - name: Restore verified Europe OOP history and live snapshot
+        if: steps.release_gate.outputs.ready == 'true'
         run: bash scripts/restore-tennis-europe-oop.sh
       - name: Build universal observed-player index
-        if: env.D1_SKIP_OBSERVED != '1'
+        if: steps.release_gate.outputs.ready == 'true' && (env.D1_SKIP_OBSERVED != '1')
         run: node scripts/build-observed-player-index.mjs
       - name: Rebuild current universal projection
+        if: steps.release_gate.outputs.ready == 'true'
         working-directory: .
         run: |
           node --test tools/tests/historical-tournament-catalogue.test.mjs
           node src/v3/build-universal-database.mjs
           node src/v3/validate-universal-database.mjs
       - name: Build and import universal generation
+        if: steps.release_gate.outputs.ready == 'true'
         id: import
         run: |
           npx wrangler d1 execute courtwatch-app --remote --config wrangler.generated.jsonc --json \
@@ -222,12 +211,13 @@ jobs:
             echo "changed=true" >> "$GITHUB_OUTPUT"
           fi
       - name: Capture observed Europe history before this repair
-        if: env.TE_FORCE_OBSERVED_AUDIT == '1'
+        if: steps.release_gate.outputs.ready == 'true' && (env.TE_FORCE_OBSERVED_AUDIT == '1')
         run: node ../../tools/audit-observed-europe-history.mjs before
       - name: Capture observed ITF history before this repair
-        if: env.ITF_FORCE_OBSERVED_AUDIT == '1'
+        if: steps.release_gate.outputs.ready == 'true' && (env.ITF_FORCE_OBSERVED_AUDIT == '1')
         run: node ../../tools/audit-observed-itf-history.mjs before
       - name: Build and import opponent tournament entries
+        if: steps.release_gate.outputs.ready == 'true'
         run: |
           node scripts/generate-opponent-entry-seed.mjs --prepare
           LOCAL_ENTRY_HASH=$(tr -d '\r\n' < seed-opponent-entries/hash.txt)
@@ -247,10 +237,10 @@ jobs:
             done
           fi
       - name: Verify all retained ITF draw presences in D1
-        if: env.ITF_ENTRY_RECOVERY_CHANGED == 'true'
+        if: steps.release_gate.outputs.ready == 'true' && (env.ITF_ENTRY_RECOVERY_CHANGED == 'true')
         run: node scripts/verify-itf-draw-presence-recovery.mjs
       - name: Retain ITF draw recovery verification report
-        if: always()
+        if: steps.release_gate.outputs.ready == 'true' && (always())
         uses: actions/upload-artifact@v4
         with:
           name: itf-draw-presence-recovery
@@ -258,24 +248,27 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
       - name: Recover missing clubs for personal FITP players
+        if: steps.release_gate.outputs.ready == 'true'
         run: node scripts/sync-personal-fitp-clubs.mjs
       - name: Apply user-confirmed personal birth years
+        if: steps.release_gate.outputs.ready == 'true'
         run: node scripts/sync-confirmed-personal-birth-years.mjs
       - name: Build read-only Europe parity manifests
-        if: steps.import.outputs.changed == 'true'
+        if: steps.release_gate.outputs.ready == 'true' && (steps.import.outputs.changed == 'true')
         run: |
           npm run seed:te-oop
           npm run seed:te-candidates
       - name: Verify D1 parity with universal and Europe OOP manifests
-        if: steps.import.outputs.changed == 'true'
+        if: steps.release_gate.outputs.ready == 'true' && (steps.import.outputs.changed == 'true')
         run: npm run verify
       - name: Verify fresh D1 runtime release before deployment
+        if: steps.release_gate.outputs.ready == 'true'
         run: node scripts/sync-runtime-documents-d1.mjs
       - name: Verify every observed ITF history after publication
-        if: env.ITF_FORCE_OBSERVED_AUDIT == '1'
+        if: steps.release_gate.outputs.ready == 'true' && (env.ITF_FORCE_OBSERVED_AUDIT == '1')
         run: node ../../tools/audit-observed-itf-history.mjs after
       - name: Retain observed ITF before and after findings
-        if: always()
+        if: steps.release_gate.outputs.ready == 'true' && (always())
         uses: actions/upload-artifact@v4
         with:
           name: observed-itf-history-before-after
@@ -283,10 +276,10 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
       - name: Verify observed Europe permanent confirmations
-        if: env.TE_FORCE_OBSERVED_AUDIT == '1'
+        if: steps.release_gate.outputs.ready == 'true' && (env.TE_FORCE_OBSERVED_AUDIT == '1')
         run: node ../../tools/audit-observed-europe-history.mjs after
       - name: Retain observed Europe before and after findings
-        if: always()
+        if: steps.release_gate.outputs.ready == 'true' && (always())
         uses: actions/upload-artifact@v4
         with:
           name: observed-europe-history-before-after
@@ -294,8 +287,10 @@ jobs:
           if-no-files-found: ignore
           retention-days: 14
       - name: Validate Worker API
+        if: steps.release_gate.outputs.ready == 'true'
         run: npx wrangler deploy --dry-run --config wrangler.generated.jsonc
       - name: Deploy Worker API
+        if: steps.release_gate.outputs.ready == 'true'
         id: deploy
         run: |
           npx wrangler deploy --minify --keep-vars --config wrangler.generated.jsonc 2>&1 | tee deploy-output.txt
@@ -303,6 +298,7 @@ jobs:
           test -n "$API_URL"
           echo "api_url=$API_URL" >> "$GITHUB_OUTPUT"
       - name: Verify live API and legacy app parity
+        if: steps.release_gate.outputs.ready == 'true'
         env:
           API_BASE: ${{ steps.deploy.outputs.api_url }}
         working-directory: .
@@ -310,3 +306,481 @@ jobs:
 
 # Export benchmark fixture includes updated_at, matching the production schema (2026-12-11).
 
+  release-safety-retry-2:
+    needs: migrate-import-verify-deploy
+    if: ${{ !cancelled() && needs.migrate-import-verify-deploy.result == 'success' && needs.migrate-import-verify-deploy.outputs.retry_source_sha != '' }}
+    uses: ./.github/workflows/courtwatch-release-safety.yml
+    with:
+      source_sha: ${{ needs.migrate-import-verify-deploy.outputs.retry_source_sha }}
+    secrets:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+      R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+      R2_BUCKET: ${{ secrets.R2_BUCKET }}
+      R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+      R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+  migrate-import-verify-deploy-retry-2:
+    needs: [check-source, release-safety-retry-2, migrate-import-verify-deploy]
+    if: ${{ !cancelled() && needs.release-safety-retry-2.result == 'success' && needs.migrate-import-verify-deploy.result == 'success' && needs.migrate-import-verify-deploy.outputs.retry_source_sha != '' }}
+    outputs:
+      retry_source_sha: ${{ steps.release_gate.outputs.retry_source_sha }}
+    concurrency:
+      group: courtwatch-d1-writes
+      cancel-in-progress: false
+      queue: max
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: cloudflare/app-api
+    env:
+      GITHUB_TOKEN: ${{ github.token }}
+      TE_FORCE_OBSERVED_AUDIT: ${{ github.event_name == 'push' && startsWith(github.event.head_commit.message, 'Fix Europe permanent draw confirmations') && '1' || '0' }}
+      ITF_FORCE_OBSERVED_AUDIT: ${{ github.event_name == 'push' && startsWith(github.event.head_commit.message, 'Fix ITF profile history stability') && '1' || '0' }}
+      # D1_WRITE_POLICY: incremental
+      # A newly synchronized player must rebuild the observed index once; routine runs keep the no-op path.
+      D1_SKIP_OBSERVED: ${{ ((github.event_name == 'workflow_dispatch' && inputs.full_refresh) || (github.event_name == 'push' && (github.event.head_commit.message == 'Sync official Court Watch players' || startsWith(github.event.head_commit.message, 'Repair D1 observed index')))) && '0' || '1' }}
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+      R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+      R2_BUCKET: ${{ secrets.R2_BUCKET }}
+    steps:
+      - uses: actions/checkout@v4
+        with: {ref: main, fetch-depth: 2}
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - name: Fingerprint code selected after the writer queue
+        id: queued_code
+        working-directory: .
+        run: node tools/release-code-fingerprint.mjs --github-output
+      - name: Restore exact current code approval after queue wait
+        if: steps.queued_code.outputs.code_fingerprint != needs.release-safety-retry-2.outputs.code_fingerprint
+        uses: actions/cache/restore@v4
+        with:
+          path: .courtwatch/release-safety-cache
+          key: courtwatch-code-safety-v1-${{ steps.queued_code.outputs.code_fingerprint }}
+      - name: Block deployment unless exact code passed required safety
+        id: release_gate
+        working-directory: .
+        run: node tools/ensure-release-safety.mjs --expect "${{ needs.release-safety-retry-2.outputs.code_fingerprint }}" --certificate .courtwatch/release-safety-cache --queue-only
+      - name: Configure private R2 reads
+        if: steps.release_gate.outputs.ready == 'true'
+        env:
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+        run: |
+          test -n "$R2_ACCOUNT_ID" && test -n "$R2_ACCESS_KEY_ID" && test -n "$R2_SECRET_ACCESS_KEY" && test -n "$R2_BUCKET"
+          echo "AWS_ACCESS_KEY_ID=$R2_ACCESS_KEY_ID" >> "$GITHUB_ENV"
+          echo "AWS_SECRET_ACCESS_KEY=$R2_SECRET_ACCESS_KEY" >> "$GITHUB_ENV"
+          echo "AWS_DEFAULT_REGION=auto" >> "$GITHUB_ENV"
+          python -m pip install --disable-pip-version-check --quiet awscli
+      - run: npm install
+        if: steps.release_gate.outputs.ready == 'true'
+      - name: Create or reuse Court Watch D1
+        if: steps.release_gate.outputs.ready == 'true'
+        id: d1
+        run: npm run configure
+      - name: Verify D1 runtime content before the early Worker deployment
+        if: steps.release_gate.outputs.ready == 'true'
+        run: node scripts/sync-runtime-documents-d1.mjs
+      - name: Install private watchdog controls before app binding
+        if: steps.release_gate.outputs.ready == 'true'
+        working-directory: cloudflare/watchdog
+        run: |
+          if ! node scripts/controls-ready.mjs; then
+            node --test test/scheduler.test.mjs test/workflow-controls.test.mjs
+            ../app-api/node_modules/.bin/wrangler deploy --dry-run
+            ../app-api/node_modules/.bin/wrangler deploy --minify --keep-vars
+          fi
+      - name: Deploy read-compatible Worker before database maintenance
+        if: steps.release_gate.outputs.ready == 'true'
+        run: npx wrangler deploy --minify --keep-vars --config wrangler.generated.jsonc
+      - name: Apply D1 migrations
+        if: steps.release_gate.outputs.ready == 'true' && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && !inputs.periodic))
+        run: npx wrangler d1 migrations apply courtwatch-app --remote --config wrangler.generated.jsonc
+      - name: Verify personal-history indexed read plans
+        if: steps.release_gate.outputs.ready == 'true'
+        run: node scripts/verify-personal-history-read-plans.mjs
+      - name: Restore current observed-player indexes from R2
+        if: steps.release_gate.outputs.ready == 'true' && (env.D1_SKIP_OBSERVED != '1')
+        run: bash scripts/restore-observed-indexes.sh
+      - name: Restore FITP and ITF opponent-entry indexes from R2
+        if: steps.release_gate.outputs.ready == 'true'
+        run: bash scripts/restore-opponent-entry-indexes.sh
+      - name: Restore verified Europe OOP history and live snapshot
+        if: steps.release_gate.outputs.ready == 'true'
+        run: bash scripts/restore-tennis-europe-oop.sh
+      - name: Build universal observed-player index
+        if: steps.release_gate.outputs.ready == 'true' && (env.D1_SKIP_OBSERVED != '1')
+        run: node scripts/build-observed-player-index.mjs
+      - name: Rebuild current universal projection
+        if: steps.release_gate.outputs.ready == 'true'
+        working-directory: .
+        run: |
+          node --test tools/tests/historical-tournament-catalogue.test.mjs
+          node src/v3/build-universal-database.mjs
+          node src/v3/validate-universal-database.mjs
+      - name: Build and import universal generation
+        if: steps.release_gate.outputs.ready == 'true'
+        id: import
+        run: |
+          npx wrangler d1 execute courtwatch-app --remote --config wrangler.generated.jsonc --json \
+            --command "SELECT json_extract(counts_json, '$.importHash') AS import_hash,counts_json FROM generations WHERE id='current'" \
+            > remote-import-hash.json
+          D1_REMOTE_GENERATION_FILE=remote-import-hash.json npm run seed
+          LOCAL_IMPORT_HASH=$(tr -d '\r\n' < seed-universal/import-hash.txt)
+          REMOTE_IMPORT_HASH=$(node -e "const fs=require('fs'),x=JSON.parse(fs.readFileSync('remote-import-hash.json','utf8'));let found='';const walk=v=>{if(!v||found)return;if(Array.isArray(v))return v.forEach(walk);if(typeof v==='object'){if(typeof v.import_hash==='string')found=v.import_hash;else Object.values(v).forEach(walk)}};walk(x);process.stdout.write(found)")
+          if [ -n "$REMOTE_IMPORT_HASH" ] && [ "$LOCAL_IMPORT_HASH" = "$REMOTE_IMPORT_HASH" ]; then
+            VERIFIED_AT=$(date -u +"%Y-%m-%dT%H:%M:%SZ")
+            npx wrangler d1 execute courtwatch-app --remote --config wrangler.generated.jsonc               --command "UPDATE generations SET generated_at='$VERIFIED_AT' WHERE id='current' AND json_extract(counts_json, '$.importHash')='$LOCAL_IMPORT_HASH'"
+            echo "D1_IMPORT_SKIPPED unchanged=$LOCAL_IMPORT_HASH rows_written=0"
+            echo "D1_METADATA_REFRESHED rows_written=1 verified_at=$VERIFIED_AT"
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          else
+            node scripts/guard-d1-import.mjs seed-universal/*.sql
+            for sql_file in seed-universal/*.sql; do
+              echo "Importing $sql_file"
+              npx wrangler d1 execute courtwatch-app --remote --config wrangler.generated.jsonc --file "$sql_file"
+            done
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Capture observed Europe history before this repair
+        if: steps.release_gate.outputs.ready == 'true' && (env.TE_FORCE_OBSERVED_AUDIT == '1')
+        run: node ../../tools/audit-observed-europe-history.mjs before
+      - name: Capture observed ITF history before this repair
+        if: steps.release_gate.outputs.ready == 'true' && (env.ITF_FORCE_OBSERVED_AUDIT == '1')
+        run: node ../../tools/audit-observed-itf-history.mjs before
+      - name: Build and import opponent tournament entries
+        if: steps.release_gate.outputs.ready == 'true'
+        run: |
+          node scripts/generate-opponent-entry-seed.mjs --prepare
+          LOCAL_ENTRY_HASH=$(tr -d '\r\n' < seed-opponent-entries/hash.txt)
+          npx wrangler d1 execute courtwatch-app --remote --config wrangler.generated.jsonc --json \
+            --command "SELECT value FROM app_state WHERE key='opponentEntryHash'" > remote-opponent-entry-hash.json
+          REMOTE_ENTRY_HASH=$(node -e "const fs=require('fs'),x=JSON.parse(fs.readFileSync('remote-opponent-entry-hash.json','utf8'));let found='';const walk=v=>{if(!v||found)return;if(Array.isArray(v))return v.forEach(walk);if(typeof v==='object'){if(typeof v.value==='string')found=v.value;else Object.values(v).forEach(walk)}};walk(x);process.stdout.write(found)")
+          if [ -n "$REMOTE_ENTRY_HASH" ] && [ "$LOCAL_ENTRY_HASH" = "$REMOTE_ENTRY_HASH" ]; then
+            if [ -n "${GITHUB_ENV:-}" ]; then echo "ITF_ENTRY_RECOVERY_CHANGED=false" >> "$GITHUB_ENV"; fi
+            echo "OPPONENT_ENTRY_IMPORT_SKIPPED unchanged=$LOCAL_ENTRY_HASH rows_written=0"
+          else
+            if [ -n "${GITHUB_ENV:-}" ]; then echo "ITF_ENTRY_RECOVERY_CHANGED=true" >> "$GITHUB_ENV"; fi
+            node scripts/export-opponent-entry-state.mjs
+            OPPONENT_PROFILE_R2_WRITE=1 node scripts/generate-opponent-entry-seed.mjs --from-prepared
+            for sql_file in seed-opponent-entries/*.sql; do
+              echo "Importing $sql_file"
+              npx wrangler d1 execute courtwatch-app --remote --config wrangler.generated.jsonc --file "$sql_file"
+            done
+          fi
+      - name: Verify all retained ITF draw presences in D1
+        if: steps.release_gate.outputs.ready == 'true' && (env.ITF_ENTRY_RECOVERY_CHANGED == 'true')
+        run: node scripts/verify-itf-draw-presence-recovery.mjs
+      - name: Retain ITF draw recovery verification report
+        if: steps.release_gate.outputs.ready == 'true' && (always())
+        uses: actions/upload-artifact@v4
+        with:
+          name: itf-draw-presence-recovery
+          path: cloudflare/app-api/tmp/itf-draw-presence-recovery-report.json
+          if-no-files-found: ignore
+          retention-days: 7
+      - name: Recover missing clubs for personal FITP players
+        if: steps.release_gate.outputs.ready == 'true'
+        run: node scripts/sync-personal-fitp-clubs.mjs
+      - name: Apply user-confirmed personal birth years
+        if: steps.release_gate.outputs.ready == 'true'
+        run: node scripts/sync-confirmed-personal-birth-years.mjs
+      - name: Build read-only Europe parity manifests
+        if: steps.release_gate.outputs.ready == 'true' && (steps.import.outputs.changed == 'true')
+        run: |
+          npm run seed:te-oop
+          npm run seed:te-candidates
+      - name: Verify D1 parity with universal and Europe OOP manifests
+        if: steps.release_gate.outputs.ready == 'true' && (steps.import.outputs.changed == 'true')
+        run: npm run verify
+      - name: Verify fresh D1 runtime release before deployment
+        if: steps.release_gate.outputs.ready == 'true'
+        run: node scripts/sync-runtime-documents-d1.mjs
+      - name: Verify every observed ITF history after publication
+        if: steps.release_gate.outputs.ready == 'true' && (env.ITF_FORCE_OBSERVED_AUDIT == '1')
+        run: node ../../tools/audit-observed-itf-history.mjs after
+      - name: Retain observed ITF before and after findings
+        if: steps.release_gate.outputs.ready == 'true' && (always())
+        uses: actions/upload-artifact@v4
+        with:
+          name: observed-itf-history-before-after
+          path: cloudflare/app-api/tmp/observed-itf-history-*.json
+          if-no-files-found: ignore
+          retention-days: 7
+      - name: Verify observed Europe permanent confirmations
+        if: steps.release_gate.outputs.ready == 'true' && (env.TE_FORCE_OBSERVED_AUDIT == '1')
+        run: node ../../tools/audit-observed-europe-history.mjs after
+      - name: Retain observed Europe before and after findings
+        if: steps.release_gate.outputs.ready == 'true' && (always())
+        uses: actions/upload-artifact@v4
+        with:
+          name: observed-europe-history-before-after
+          path: cloudflare/app-api/tmp/observed-europe-history-*.json
+          if-no-files-found: ignore
+          retention-days: 14
+      - name: Validate Worker API
+        if: steps.release_gate.outputs.ready == 'true'
+        run: npx wrangler deploy --dry-run --config wrangler.generated.jsonc
+      - name: Deploy Worker API
+        if: steps.release_gate.outputs.ready == 'true'
+        id: deploy
+        run: |
+          npx wrangler deploy --minify --keep-vars --config wrangler.generated.jsonc 2>&1 | tee deploy-output.txt
+          API_URL=$(sed -n 's/.*\(https:\/\/[^[:space:]]*\.workers\.dev\).*/\1/p' deploy-output.txt | tail -1)
+          test -n "$API_URL"
+          echo "api_url=$API_URL" >> "$GITHUB_OUTPUT"
+      - name: Verify live API and legacy app parity
+        if: steps.release_gate.outputs.ready == 'true'
+        env:
+          API_BASE: ${{ steps.deploy.outputs.api_url }}
+        working-directory: .
+        run: node src/v3/verify-cloudflare-api-parity.mjs
+
+# Export benchmark fixture includes updated_at, matching the production schema (2026-12-11).
+
+  release-safety-retry-3:
+    needs: migrate-import-verify-deploy-retry-2
+    if: ${{ !cancelled() && needs.migrate-import-verify-deploy-retry-2.result == 'success' && needs.migrate-import-verify-deploy-retry-2.outputs.retry_source_sha != '' }}
+    uses: ./.github/workflows/courtwatch-release-safety.yml
+    with:
+      source_sha: ${{ needs.migrate-import-verify-deploy-retry-2.outputs.retry_source_sha }}
+    secrets:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+      R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+      R2_BUCKET: ${{ secrets.R2_BUCKET }}
+      R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+      R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+  migrate-import-verify-deploy-retry-3:
+    needs: [check-source, release-safety-retry-3, migrate-import-verify-deploy-retry-2]
+    if: ${{ !cancelled() && needs.release-safety-retry-3.result == 'success' && needs.migrate-import-verify-deploy-retry-2.result == 'success' && needs.migrate-import-verify-deploy-retry-2.outputs.retry_source_sha != '' }}
+    outputs:
+      retry_source_sha: ${{ steps.release_gate.outputs.retry_source_sha }}
+    concurrency:
+      group: courtwatch-d1-writes
+      cancel-in-progress: false
+      queue: max
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: cloudflare/app-api
+    env:
+      GITHUB_TOKEN: ${{ github.token }}
+      TE_FORCE_OBSERVED_AUDIT: ${{ github.event_name == 'push' && startsWith(github.event.head_commit.message, 'Fix Europe permanent draw confirmations') && '1' || '0' }}
+      ITF_FORCE_OBSERVED_AUDIT: ${{ github.event_name == 'push' && startsWith(github.event.head_commit.message, 'Fix ITF profile history stability') && '1' || '0' }}
+      # D1_WRITE_POLICY: incremental
+      # A newly synchronized player must rebuild the observed index once; routine runs keep the no-op path.
+      D1_SKIP_OBSERVED: ${{ ((github.event_name == 'workflow_dispatch' && inputs.full_refresh) || (github.event_name == 'push' && (github.event.head_commit.message == 'Sync official Court Watch players' || startsWith(github.event.head_commit.message, 'Repair D1 observed index')))) && '0' || '1' }}
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+      R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+      R2_BUCKET: ${{ secrets.R2_BUCKET }}
+    steps:
+      - uses: actions/checkout@v4
+        with: {ref: main, fetch-depth: 2}
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - name: Fingerprint code selected after the writer queue
+        id: queued_code
+        working-directory: .
+        run: node tools/release-code-fingerprint.mjs --github-output
+      - name: Restore exact current code approval after queue wait
+        if: steps.queued_code.outputs.code_fingerprint != needs.release-safety-retry-3.outputs.code_fingerprint
+        uses: actions/cache/restore@v4
+        with:
+          path: .courtwatch/release-safety-cache
+          key: courtwatch-code-safety-v1-${{ steps.queued_code.outputs.code_fingerprint }}
+      - name: Block deployment unless exact code passed required safety
+        id: release_gate
+        working-directory: .
+        run: node tools/ensure-release-safety.mjs --expect "${{ needs.release-safety-retry-3.outputs.code_fingerprint }}" --certificate .courtwatch/release-safety-cache --queue-only
+      - name: Configure private R2 reads
+        if: steps.release_gate.outputs.ready == 'true'
+        env:
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+        run: |
+          test -n "$R2_ACCOUNT_ID" && test -n "$R2_ACCESS_KEY_ID" && test -n "$R2_SECRET_ACCESS_KEY" && test -n "$R2_BUCKET"
+          echo "AWS_ACCESS_KEY_ID=$R2_ACCESS_KEY_ID" >> "$GITHUB_ENV"
+          echo "AWS_SECRET_ACCESS_KEY=$R2_SECRET_ACCESS_KEY" >> "$GITHUB_ENV"
+          echo "AWS_DEFAULT_REGION=auto" >> "$GITHUB_ENV"
+          python -m pip install --disable-pip-version-check --quiet awscli
+      - run: npm install
+        if: steps.release_gate.outputs.ready == 'true'
+      - name: Create or reuse Court Watch D1
+        if: steps.release_gate.outputs.ready == 'true'
+        id: d1
+        run: npm run configure
+      - name: Verify D1 runtime content before the early Worker deployment
+        if: steps.release_gate.outputs.ready == 'true'
+        run: node scripts/sync-runtime-documents-d1.mjs
+      - name: Install private watchdog controls before app binding
+        if: steps.release_gate.outputs.ready == 'true'
+        working-directory: cloudflare/watchdog
+        run: |
+          if ! node scripts/controls-ready.mjs; then
+            node --test test/scheduler.test.mjs test/workflow-controls.test.mjs
+            ../app-api/node_modules/.bin/wrangler deploy --dry-run
+            ../app-api/node_modules/.bin/wrangler deploy --minify --keep-vars
+          fi
+      - name: Deploy read-compatible Worker before database maintenance
+        if: steps.release_gate.outputs.ready == 'true'
+        run: npx wrangler deploy --minify --keep-vars --config wrangler.generated.jsonc
+      - name: Apply D1 migrations
+        if: steps.release_gate.outputs.ready == 'true' && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && !inputs.periodic))
+        run: npx wrangler d1 migrations apply courtwatch-app --remote --config wrangler.generated.jsonc
+      - name: Verify personal-history indexed read plans
+        if: steps.release_gate.outputs.ready == 'true'
+        run: node scripts/verify-personal-history-read-plans.mjs
+      - name: Restore current observed-player indexes from R2
+        if: steps.release_gate.outputs.ready == 'true' && (env.D1_SKIP_OBSERVED != '1')
+        run: bash scripts/restore-observed-indexes.sh
+      - name: Restore FITP and ITF opponent-entry indexes from R2
+        if: steps.release_gate.outputs.ready == 'true'
+        run: bash scripts/restore-opponent-entry-indexes.sh
+      - name: Restore verified Europe OOP history and live snapshot
+        if: steps.release_gate.outputs.ready == 'true'
+        run: bash scripts/restore-tennis-europe-oop.sh
+      - name: Build universal observed-player index
+        if: steps.release_gate.outputs.ready == 'true' && (env.D1_SKIP_OBSERVED != '1')
+        run: node scripts/build-observed-player-index.mjs
+      - name: Rebuild current universal projection
+        if: steps.release_gate.outputs.ready == 'true'
+        working-directory: .
+        run: |
+          node --test tools/tests/historical-tournament-catalogue.test.mjs
+          node src/v3/build-universal-database.mjs
+          node src/v3/validate-universal-database.mjs
+      - name: Build and import universal generation
+        if: steps.release_gate.outputs.ready == 'true'
+        id: import
+        run: |
+          npx wrangler d1 execute courtwatch-app --remote --config wrangler.generated.jsonc --json \
+            --command "SELECT json_extract(counts_json, '$.importHash') AS import_hash,counts_json FROM generations WHERE id='current'" \
+            > remote-import-hash.json
+          D1_REMOTE_GENERATION_FILE=remote-import-hash.json npm run seed
+          LOCAL_IMPORT_HASH=$(tr -d '\r\n' < seed-universal/import-hash.txt)
+          REMOTE_IMPORT_HASH=$(node -e "const fs=require('fs'),x=JSON.parse(fs.readFileSync('remote-import-hash.json','utf8'));let found='';const walk=v=>{if(!v||found)return;if(Array.isArray(v))return v.forEach(walk);if(typeof v==='object'){if(typeof v.import_hash==='string')found=v.import_hash;else Object.values(v).forEach(walk)}};walk(x);process.stdout.write(found)")
+          if [ -n "$REMOTE_IMPORT_HASH" ] && [ "$LOCAL_IMPORT_HASH" = "$REMOTE_IMPORT_HASH" ]; then
+            VERIFIED_AT=$(date -u +"%Y-%m-%dT%H:%M:%SZ")
+            npx wrangler d1 execute courtwatch-app --remote --config wrangler.generated.jsonc               --command "UPDATE generations SET generated_at='$VERIFIED_AT' WHERE id='current' AND json_extract(counts_json, '$.importHash')='$LOCAL_IMPORT_HASH'"
+            echo "D1_IMPORT_SKIPPED unchanged=$LOCAL_IMPORT_HASH rows_written=0"
+            echo "D1_METADATA_REFRESHED rows_written=1 verified_at=$VERIFIED_AT"
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          else
+            node scripts/guard-d1-import.mjs seed-universal/*.sql
+            for sql_file in seed-universal/*.sql; do
+              echo "Importing $sql_file"
+              npx wrangler d1 execute courtwatch-app --remote --config wrangler.generated.jsonc --file "$sql_file"
+            done
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Capture observed Europe history before this repair
+        if: steps.release_gate.outputs.ready == 'true' && (env.TE_FORCE_OBSERVED_AUDIT == '1')
+        run: node ../../tools/audit-observed-europe-history.mjs before
+      - name: Capture observed ITF history before this repair
+        if: steps.release_gate.outputs.ready == 'true' && (env.ITF_FORCE_OBSERVED_AUDIT == '1')
+        run: node ../../tools/audit-observed-itf-history.mjs before
+      - name: Build and import opponent tournament entries
+        if: steps.release_gate.outputs.ready == 'true'
+        run: |
+          node scripts/generate-opponent-entry-seed.mjs --prepare
+          LOCAL_ENTRY_HASH=$(tr -d '\r\n' < seed-opponent-entries/hash.txt)
+          npx wrangler d1 execute courtwatch-app --remote --config wrangler.generated.jsonc --json \
+            --command "SELECT value FROM app_state WHERE key='opponentEntryHash'" > remote-opponent-entry-hash.json
+          REMOTE_ENTRY_HASH=$(node -e "const fs=require('fs'),x=JSON.parse(fs.readFileSync('remote-opponent-entry-hash.json','utf8'));let found='';const walk=v=>{if(!v||found)return;if(Array.isArray(v))return v.forEach(walk);if(typeof v==='object'){if(typeof v.value==='string')found=v.value;else Object.values(v).forEach(walk)}};walk(x);process.stdout.write(found)")
+          if [ -n "$REMOTE_ENTRY_HASH" ] && [ "$LOCAL_ENTRY_HASH" = "$REMOTE_ENTRY_HASH" ]; then
+            if [ -n "${GITHUB_ENV:-}" ]; then echo "ITF_ENTRY_RECOVERY_CHANGED=false" >> "$GITHUB_ENV"; fi
+            echo "OPPONENT_ENTRY_IMPORT_SKIPPED unchanged=$LOCAL_ENTRY_HASH rows_written=0"
+          else
+            if [ -n "${GITHUB_ENV:-}" ]; then echo "ITF_ENTRY_RECOVERY_CHANGED=true" >> "$GITHUB_ENV"; fi
+            node scripts/export-opponent-entry-state.mjs
+            OPPONENT_PROFILE_R2_WRITE=1 node scripts/generate-opponent-entry-seed.mjs --from-prepared
+            for sql_file in seed-opponent-entries/*.sql; do
+              echo "Importing $sql_file"
+              npx wrangler d1 execute courtwatch-app --remote --config wrangler.generated.jsonc --file "$sql_file"
+            done
+          fi
+      - name: Verify all retained ITF draw presences in D1
+        if: steps.release_gate.outputs.ready == 'true' && (env.ITF_ENTRY_RECOVERY_CHANGED == 'true')
+        run: node scripts/verify-itf-draw-presence-recovery.mjs
+      - name: Retain ITF draw recovery verification report
+        if: steps.release_gate.outputs.ready == 'true' && (always())
+        uses: actions/upload-artifact@v4
+        with:
+          name: itf-draw-presence-recovery
+          path: cloudflare/app-api/tmp/itf-draw-presence-recovery-report.json
+          if-no-files-found: ignore
+          retention-days: 7
+      - name: Recover missing clubs for personal FITP players
+        if: steps.release_gate.outputs.ready == 'true'
+        run: node scripts/sync-personal-fitp-clubs.mjs
+      - name: Apply user-confirmed personal birth years
+        if: steps.release_gate.outputs.ready == 'true'
+        run: node scripts/sync-confirmed-personal-birth-years.mjs
+      - name: Build read-only Europe parity manifests
+        if: steps.release_gate.outputs.ready == 'true' && (steps.import.outputs.changed == 'true')
+        run: |
+          npm run seed:te-oop
+          npm run seed:te-candidates
+      - name: Verify D1 parity with universal and Europe OOP manifests
+        if: steps.release_gate.outputs.ready == 'true' && (steps.import.outputs.changed == 'true')
+        run: npm run verify
+      - name: Verify fresh D1 runtime release before deployment
+        if: steps.release_gate.outputs.ready == 'true'
+        run: node scripts/sync-runtime-documents-d1.mjs
+      - name: Verify every observed ITF history after publication
+        if: steps.release_gate.outputs.ready == 'true' && (env.ITF_FORCE_OBSERVED_AUDIT == '1')
+        run: node ../../tools/audit-observed-itf-history.mjs after
+      - name: Retain observed ITF before and after findings
+        if: steps.release_gate.outputs.ready == 'true' && (always())
+        uses: actions/upload-artifact@v4
+        with:
+          name: observed-itf-history-before-after
+          path: cloudflare/app-api/tmp/observed-itf-history-*.json
+          if-no-files-found: ignore
+          retention-days: 7
+      - name: Verify observed Europe permanent confirmations
+        if: steps.release_gate.outputs.ready == 'true' && (env.TE_FORCE_OBSERVED_AUDIT == '1')
+        run: node ../../tools/audit-observed-europe-history.mjs after
+      - name: Retain observed Europe before and after findings
+        if: steps.release_gate.outputs.ready == 'true' && (always())
+        uses: actions/upload-artifact@v4
+        with:
+          name: observed-europe-history-before-after
+          path: cloudflare/app-api/tmp/observed-europe-history-*.json
+          if-no-files-found: ignore
+          retention-days: 14
+      - name: Validate Worker API
+        if: steps.release_gate.outputs.ready == 'true'
+        run: npx wrangler deploy --dry-run --config wrangler.generated.jsonc
+      - name: Deploy Worker API
+        if: steps.release_gate.outputs.ready == 'true'
+        id: deploy
+        run: |
+          npx wrangler deploy --minify --keep-vars --config wrangler.generated.jsonc 2>&1 | tee deploy-output.txt
+          API_URL=$(sed -n 's/.*\(https:\/\/[^[:space:]]*\.workers\.dev\).*/\1/p' deploy-output.txt | tail -1)
+          test -n "$API_URL"
+          echo "api_url=$API_URL" >> "$GITHUB_OUTPUT"
+      - name: Verify live API and legacy app parity
+        if: steps.release_gate.outputs.ready == 'true'
+        env:
+          API_BASE: ${{ steps.deploy.outputs.api_url }}
+        working-directory: .
+        run: node src/v3/verify-cloudflare-api-parity.mjs
+
+# Export benchmark fixture includes updated_at, matching the production schema (2026-12-11).
+
+  require-publication:
+    needs: migrate-import-verify-deploy-retry-3
+    if: ${{ !cancelled() && needs.migrate-import-verify-deploy-retry-3.result == 'success' && needs.migrate-import-verify-deploy-retry-3.outputs.retry_source_sha != '' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    steps:
+      - name: Stop visibly if code kept changing through all three attempts
+        run: |
+          echo '::error::Publication not performed: code changed through three queue attempts. No unchecked or older code was deployed. Run again after code updates settle.'
+          exit 1

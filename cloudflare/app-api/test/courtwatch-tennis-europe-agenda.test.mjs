@@ -9,7 +9,7 @@ test('the Europe writer imports only planned SQL and cannot certify before parit
  const s=readFileSync(new URL('../../../.github/workflows/courtwatch-tennis-europe-agenda.yml',import.meta.url),'utf8');
  const stages=['prepare-tennis-europe-delta.mjs plan','guard-d1-import.mjs seed-tennis-europe-oop/delta/*.sql','prepare-tennis-europe-delta.mjs import','name: Verify Tennis Europe D1 parity','prepare-tennis-europe-delta.mjs confirm','name: Deploy Worker API'];
  let previous=-1;for(const stage of stages){const at=s.indexOf(stage);assert.ok(at>previous,stage);previous=at;}
- assert.match(s,/name: Import Tennis Europe rows only\s+if: steps\.delta\.outputs\.changed == 'true'/);
+ assert.match(s,/name: Import Tennis Europe rows only\s+if: steps\.release_gate\.outputs\.ready == 'true' && \(steps\.delta\.outputs\.changed == 'true'\)/);
  assert.match(s,/TE_DELTA_FULL_CHECK:.*workflow_dispatch.*full_archive/);
  const historical=s.split('\n').find(line=>line.includes('TE_SYNC_HISTORICAL:'));
  assert.match(historical,/workflow_run.*OOP historical merge/);

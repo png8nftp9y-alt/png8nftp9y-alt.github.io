@@ -79,6 +79,8 @@ jobs:
           bash src/v3/fitp-r2-cache.sh restore
       - name: Verify FITP historical registration continuity
         run: node --test src/v3/fitp-history-continuity.test.mjs src/v3/fitp-turriziani-replacement.test.mjs src/v3/fitp-source-availability.test.mjs
+      - name: Verify R2 cleanup operation budget
+        run: python3 tools/tests/fitp-r2-gc-budget.test.py
       - name: Match players against validated provincial catalog
         env:
           FITP_ENTRY_CONCURRENCY: '20'

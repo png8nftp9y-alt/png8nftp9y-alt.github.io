@@ -78,11 +78,12 @@ jobs:
       R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
   import-verify-deploy:
     needs: [check-source, release-safety]
+    outputs:
+      retry_source_sha: ${{ steps.release_gate.outputs.retry_source_sha }}
     concurrency:
       group: courtwatch-d1-writes
       cancel-in-progress: false
       queue: max
-    if: ${{ github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     defaults:
@@ -114,20 +115,11 @@ jobs:
           path: .courtwatch/release-safety-cache
           key: courtwatch-code-safety-v1-${{ steps.queued_code.outputs.code_fingerprint }}
       - name: Block deployment unless exact code passed required safety
+        id: release_gate
         working-directory: .
-        env:
-          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
-          R2_BUCKET: ${{ secrets.R2_BUCKET }}
-          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
-          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
-        run: node tools/ensure-release-safety.mjs --expect "${{ needs.release-safety.outputs.code_fingerprint }}" --certificate .courtwatch/release-safety-cache
-      - name: Share newly verified exact code approval
-        if: env.COURTWATCH_RELEASE_RECHECKED == 'true'
-        uses: actions/cache/save@v4
-        with:
-          path: .courtwatch/release-safety-cache
-          key: courtwatch-code-safety-v1-${{ steps.queued_code.outputs.code_fingerprint }}
+        run: node tools/ensure-release-safety.mjs --expect "${{ needs.release-safety.outputs.code_fingerprint }}" --certificate .courtwatch/release-safety-cache --queue-only
       - name: Configure Tennis Europe R2 reads
+        if: steps.release_gate.outputs.ready == 'true'
         env:
           R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
           R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
@@ -138,38 +130,44 @@ jobs:
           echo "AWS_DEFAULT_REGION=auto" >> "$GITHUB_ENV"
           python -m pip install --disable-pip-version-check --quiet awscli
       - run: npm install
+        if: steps.release_gate.outputs.ready == 'true'
       - name: Check Tennis Europe sources
+        if: steps.release_gate.outputs.ready == 'true'
         run: |
           node --test test/tennis-europe-query-import.test.mjs test/tennis-europe-historical-sync.test.mjs ../../src/v3/tennis-europe-agenda-labels.test.mjs
           node --check scripts/generate-tennis-europe-oop-seed.mjs
           node --check scripts/generate-tennis-europe-app-candidates.mjs
           node --check scripts/verify-tennis-europe-agenda-d1.mjs
       - name: Create or reuse Court Watch D1
+        if: steps.release_gate.outputs.ready == 'true'
         run: node scripts/configure-d1.mjs
       - name: Apply shared schema migrations
-        if: github.event_name != 'workflow_run'
+        if: steps.release_gate.outputs.ready == 'true' && (github.event_name != 'workflow_run')
         run: npx wrangler d1 migrations apply courtwatch-app --remote --config wrangler.generated.jsonc
       - name: Restore verified Tennis Europe archives only
+        if: steps.release_gate.outputs.ready == 'true'
         run: bash scripts/restore-tennis-europe-oop.sh
       - name: Build Tennis Europe relational and agenda seeds
+        if: steps.release_gate.outputs.ready == 'true'
         run: |
           node scripts/prepare-tennis-europe-designation-projection.mjs
           node scripts/generate-tennis-europe-oop-seed.mjs
           node scripts/generate-tennis-europe-app-candidates.mjs
           node scripts/generate-tennis-europe-import-hash.mjs
       - name: Select new, modified or incomplete Tennis Europe data
+        if: steps.release_gate.outputs.ready == 'true'
         id: delta
         run: node scripts/prepare-tennis-europe-delta.mjs plan
       - name: Import Tennis Europe rows only
-        if: steps.delta.outputs.changed == 'true'
+        if: steps.release_gate.outputs.ready == 'true' && (steps.delta.outputs.changed == 'true')
         run: |
           MATCH_DATA_R2_PREPARE_ONLY=1 node scripts/guard-d1-import.mjs seed-tennis-europe-oop/delta/*.sql
           node scripts/prepare-tennis-europe-delta.mjs import
       - name: Verify Tennis Europe D1 parity
-        if: steps.delta.outputs.verification_needed == 'true'
+        if: steps.release_gate.outputs.ready == 'true' && (steps.delta.outputs.verification_needed == 'true')
         run: node scripts/verify-tennis-europe-agenda-d1.mjs
       - name: Confirm verified Tennis Europe import hash
-        if: steps.delta.outputs.verification_needed == 'true'
+        if: steps.release_gate.outputs.ready == 'true' && (steps.delta.outputs.verification_needed == 'true')
         run: |
           node scripts/prepare-tennis-europe-delta.mjs confirm
           LOCAL_IMPORT_HASH=$(tr -d '\r\n' < seed-tennis-europe-oop/import-hash.txt)
@@ -177,10 +175,13 @@ jobs:
           npx wrangler d1 execute courtwatch-app --remote --config wrangler.generated.jsonc \
             --command "UPDATE generations SET counts_json=json_set(COALESCE(counts_json,'{}'),'$.teImportHash','$LOCAL_IMPORT_HASH') WHERE id='current'"
       - name: Verify fresh D1 runtime release before deployment
+        if: steps.release_gate.outputs.ready == 'true'
         run: node scripts/sync-runtime-documents-d1.mjs
       - name: Validate Worker API
+        if: steps.release_gate.outputs.ready == 'true'
         run: npx wrangler deploy --dry-run --config wrangler.generated.jsonc
       - name: Deploy Worker API
+        if: steps.release_gate.outputs.ready == 'true'
         id: deploy
         run: |
           npx wrangler deploy --minify --keep-vars --config wrangler.generated.jsonc 2>&1 | tee deploy-output.txt
@@ -188,13 +189,14 @@ jobs:
           test -n "$API_URL"
           echo "api_url=$API_URL" >> "$GITHUB_OUTPUT"
       - name: Verify Europe API and daily agenda
+        if: steps.release_gate.outputs.ready == 'true'
         env:
           API_BASE: ${{ steps.deploy.outputs.api_url }}
           VERIFY_SCOPE: tennis-europe
         working-directory: .
         run: node src/v3/verify-cloudflare-api-parity.mjs
       - uses: actions/upload-artifact@v4
-        if: always()
+        if: steps.release_gate.outputs.ready == 'true' && (always())
         with:
           name: tennis-europe-draw-walkover-audit
           path: |
@@ -206,3 +208,305 @@ jobs:
           if-no-files-found: warn
           retention-days: 14
 
+  release-safety-retry-2:
+    needs: import-verify-deploy
+    if: ${{ !cancelled() && needs.import-verify-deploy.result == 'success' && needs.import-verify-deploy.outputs.retry_source_sha != '' }}
+    uses: ./.github/workflows/courtwatch-release-safety.yml
+    with:
+      source_sha: ${{ needs.import-verify-deploy.outputs.retry_source_sha }}
+    secrets:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+      R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+      R2_BUCKET: ${{ secrets.R2_BUCKET }}
+      R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+      R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+  import-verify-deploy-retry-2:
+    needs: [check-source, release-safety-retry-2, import-verify-deploy]
+    if: ${{ !cancelled() && needs.release-safety-retry-2.result == 'success' && needs.import-verify-deploy.result == 'success' && needs.import-verify-deploy.outputs.retry_source_sha != '' }}
+    outputs:
+      retry_source_sha: ${{ steps.release_gate.outputs.retry_source_sha }}
+    concurrency:
+      group: courtwatch-d1-writes
+      cancel-in-progress: false
+      queue: max
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: cloudflare/app-api
+    env:
+      GITHUB_TOKEN: ${{ github.token }}
+      # Historical merge considers the full source locally; D1 receives only the delta.
+      TE_INCREMENTAL: '1'
+      TE_DELTA_FULL_CHECK: ${{ github.event_name == 'workflow_dispatch' && inputs.full_archive && '1' || '0' }}
+      TE_SYNC_HISTORICAL: ${{ ((github.event_name == 'workflow_run' && github.event.workflow_run.name == 'Court Watch Tennis Europe OOP historical merge') || (github.event_name == 'workflow_dispatch' && inputs.full_archive)) && '1' || '0' }}
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+      R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+      R2_BUCKET: ${{ secrets.R2_BUCKET }}
+    steps:
+      - uses: actions/checkout@v4
+        with: {ref: main, fetch-depth: 2}
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - name: Fingerprint code selected after the writer queue
+        id: queued_code
+        working-directory: .
+        run: node tools/release-code-fingerprint.mjs --github-output
+      - name: Restore exact current code approval after queue wait
+        if: steps.queued_code.outputs.code_fingerprint != needs.release-safety-retry-2.outputs.code_fingerprint
+        uses: actions/cache/restore@v4
+        with:
+          path: .courtwatch/release-safety-cache
+          key: courtwatch-code-safety-v1-${{ steps.queued_code.outputs.code_fingerprint }}
+      - name: Block deployment unless exact code passed required safety
+        id: release_gate
+        working-directory: .
+        run: node tools/ensure-release-safety.mjs --expect "${{ needs.release-safety-retry-2.outputs.code_fingerprint }}" --certificate .courtwatch/release-safety-cache --queue-only
+      - name: Configure Tennis Europe R2 reads
+        if: steps.release_gate.outputs.ready == 'true'
+        env:
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+        run: |
+          test -n "$R2_ACCOUNT_ID" && test -n "$R2_ACCESS_KEY_ID" && test -n "$R2_SECRET_ACCESS_KEY" && test -n "$R2_BUCKET"
+          echo "AWS_ACCESS_KEY_ID=$R2_ACCESS_KEY_ID" >> "$GITHUB_ENV"
+          echo "AWS_SECRET_ACCESS_KEY=$R2_SECRET_ACCESS_KEY" >> "$GITHUB_ENV"
+          echo "AWS_DEFAULT_REGION=auto" >> "$GITHUB_ENV"
+          python -m pip install --disable-pip-version-check --quiet awscli
+      - run: npm install
+        if: steps.release_gate.outputs.ready == 'true'
+      - name: Check Tennis Europe sources
+        if: steps.release_gate.outputs.ready == 'true'
+        run: |
+          node --test test/tennis-europe-query-import.test.mjs test/tennis-europe-historical-sync.test.mjs ../../src/v3/tennis-europe-agenda-labels.test.mjs
+          node --check scripts/generate-tennis-europe-oop-seed.mjs
+          node --check scripts/generate-tennis-europe-app-candidates.mjs
+          node --check scripts/verify-tennis-europe-agenda-d1.mjs
+      - name: Create or reuse Court Watch D1
+        if: steps.release_gate.outputs.ready == 'true'
+        run: node scripts/configure-d1.mjs
+      - name: Apply shared schema migrations
+        if: steps.release_gate.outputs.ready == 'true' && (github.event_name != 'workflow_run')
+        run: npx wrangler d1 migrations apply courtwatch-app --remote --config wrangler.generated.jsonc
+      - name: Restore verified Tennis Europe archives only
+        if: steps.release_gate.outputs.ready == 'true'
+        run: bash scripts/restore-tennis-europe-oop.sh
+      - name: Build Tennis Europe relational and agenda seeds
+        if: steps.release_gate.outputs.ready == 'true'
+        run: |
+          node scripts/prepare-tennis-europe-designation-projection.mjs
+          node scripts/generate-tennis-europe-oop-seed.mjs
+          node scripts/generate-tennis-europe-app-candidates.mjs
+          node scripts/generate-tennis-europe-import-hash.mjs
+      - name: Select new, modified or incomplete Tennis Europe data
+        if: steps.release_gate.outputs.ready == 'true'
+        id: delta
+        run: node scripts/prepare-tennis-europe-delta.mjs plan
+      - name: Import Tennis Europe rows only
+        if: steps.release_gate.outputs.ready == 'true' && (steps.delta.outputs.changed == 'true')
+        run: |
+          MATCH_DATA_R2_PREPARE_ONLY=1 node scripts/guard-d1-import.mjs seed-tennis-europe-oop/delta/*.sql
+          node scripts/prepare-tennis-europe-delta.mjs import
+      - name: Verify Tennis Europe D1 parity
+        if: steps.release_gate.outputs.ready == 'true' && (steps.delta.outputs.verification_needed == 'true')
+        run: node scripts/verify-tennis-europe-agenda-d1.mjs
+      - name: Confirm verified Tennis Europe import hash
+        if: steps.release_gate.outputs.ready == 'true' && (steps.delta.outputs.verification_needed == 'true')
+        run: |
+          node scripts/prepare-tennis-europe-delta.mjs confirm
+          LOCAL_IMPORT_HASH=$(tr -d '\r\n' < seed-tennis-europe-oop/import-hash.txt)
+          test "${#LOCAL_IMPORT_HASH}" -eq 64
+          npx wrangler d1 execute courtwatch-app --remote --config wrangler.generated.jsonc \
+            --command "UPDATE generations SET counts_json=json_set(COALESCE(counts_json,'{}'),'$.teImportHash','$LOCAL_IMPORT_HASH') WHERE id='current'"
+      - name: Verify fresh D1 runtime release before deployment
+        if: steps.release_gate.outputs.ready == 'true'
+        run: node scripts/sync-runtime-documents-d1.mjs
+      - name: Validate Worker API
+        if: steps.release_gate.outputs.ready == 'true'
+        run: npx wrangler deploy --dry-run --config wrangler.generated.jsonc
+      - name: Deploy Worker API
+        if: steps.release_gate.outputs.ready == 'true'
+        id: deploy
+        run: |
+          npx wrangler deploy --minify --keep-vars --config wrangler.generated.jsonc 2>&1 | tee deploy-output.txt
+          API_URL=$(sed -n 's/.*\(https:\/\/[^[:space:]]*\.workers\.dev\).*/\1/p' deploy-output.txt | tail -1)
+          test -n "$API_URL"
+          echo "api_url=$API_URL" >> "$GITHUB_OUTPUT"
+      - name: Verify Europe API and daily agenda
+        if: steps.release_gate.outputs.ready == 'true'
+        env:
+          API_BASE: ${{ steps.deploy.outputs.api_url }}
+          VERIFY_SCOPE: tennis-europe
+        working-directory: .
+        run: node src/v3/verify-cloudflare-api-parity.mjs
+      - uses: actions/upload-artifact@v4
+        if: steps.release_gate.outputs.ready == 'true' && (always())
+        with:
+          name: tennis-europe-draw-walkover-audit
+          path: |
+            cloudflare/app-api/designation-projection-report.json
+            cloudflare/app-api/seed-tennis-europe-oop/draw-walkover-audit.json
+            cloudflare/app-api/seed-tennis-europe-oop/delta/import-report.json
+            cloudflare/app-api/seed-tennis-europe-oop/receipts/import-report.json
+            cloudflare/app-api/seed-tennis-europe-oop/delta-plan.json
+          if-no-files-found: warn
+          retention-days: 14
+
+  release-safety-retry-3:
+    needs: import-verify-deploy-retry-2
+    if: ${{ !cancelled() && needs.import-verify-deploy-retry-2.result == 'success' && needs.import-verify-deploy-retry-2.outputs.retry_source_sha != '' }}
+    uses: ./.github/workflows/courtwatch-release-safety.yml
+    with:
+      source_sha: ${{ needs.import-verify-deploy-retry-2.outputs.retry_source_sha }}
+    secrets:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+      R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+      R2_BUCKET: ${{ secrets.R2_BUCKET }}
+      R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+      R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+  import-verify-deploy-retry-3:
+    needs: [check-source, release-safety-retry-3, import-verify-deploy-retry-2]
+    if: ${{ !cancelled() && needs.release-safety-retry-3.result == 'success' && needs.import-verify-deploy-retry-2.result == 'success' && needs.import-verify-deploy-retry-2.outputs.retry_source_sha != '' }}
+    outputs:
+      retry_source_sha: ${{ steps.release_gate.outputs.retry_source_sha }}
+    concurrency:
+      group: courtwatch-d1-writes
+      cancel-in-progress: false
+      queue: max
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: cloudflare/app-api
+    env:
+      GITHUB_TOKEN: ${{ github.token }}
+      # Historical merge considers the full source locally; D1 receives only the delta.
+      TE_INCREMENTAL: '1'
+      TE_DELTA_FULL_CHECK: ${{ github.event_name == 'workflow_dispatch' && inputs.full_archive && '1' || '0' }}
+      TE_SYNC_HISTORICAL: ${{ ((github.event_name == 'workflow_run' && github.event.workflow_run.name == 'Court Watch Tennis Europe OOP historical merge') || (github.event_name == 'workflow_dispatch' && inputs.full_archive)) && '1' || '0' }}
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+      R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+      R2_BUCKET: ${{ secrets.R2_BUCKET }}
+    steps:
+      - uses: actions/checkout@v4
+        with: {ref: main, fetch-depth: 2}
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - name: Fingerprint code selected after the writer queue
+        id: queued_code
+        working-directory: .
+        run: node tools/release-code-fingerprint.mjs --github-output
+      - name: Restore exact current code approval after queue wait
+        if: steps.queued_code.outputs.code_fingerprint != needs.release-safety-retry-3.outputs.code_fingerprint
+        uses: actions/cache/restore@v4
+        with:
+          path: .courtwatch/release-safety-cache
+          key: courtwatch-code-safety-v1-${{ steps.queued_code.outputs.code_fingerprint }}
+      - name: Block deployment unless exact code passed required safety
+        id: release_gate
+        working-directory: .
+        run: node tools/ensure-release-safety.mjs --expect "${{ needs.release-safety-retry-3.outputs.code_fingerprint }}" --certificate .courtwatch/release-safety-cache --queue-only
+      - name: Configure Tennis Europe R2 reads
+        if: steps.release_gate.outputs.ready == 'true'
+        env:
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+        run: |
+          test -n "$R2_ACCOUNT_ID" && test -n "$R2_ACCESS_KEY_ID" && test -n "$R2_SECRET_ACCESS_KEY" && test -n "$R2_BUCKET"
+          echo "AWS_ACCESS_KEY_ID=$R2_ACCESS_KEY_ID" >> "$GITHUB_ENV"
+          echo "AWS_SECRET_ACCESS_KEY=$R2_SECRET_ACCESS_KEY" >> "$GITHUB_ENV"
+          echo "AWS_DEFAULT_REGION=auto" >> "$GITHUB_ENV"
+          python -m pip install --disable-pip-version-check --quiet awscli
+      - run: npm install
+        if: steps.release_gate.outputs.ready == 'true'
+      - name: Check Tennis Europe sources
+        if: steps.release_gate.outputs.ready == 'true'
+        run: |
+          node --test test/tennis-europe-query-import.test.mjs test/tennis-europe-historical-sync.test.mjs ../../src/v3/tennis-europe-agenda-labels.test.mjs
+          node --check scripts/generate-tennis-europe-oop-seed.mjs
+          node --check scripts/generate-tennis-europe-app-candidates.mjs
+          node --check scripts/verify-tennis-europe-agenda-d1.mjs
+      - name: Create or reuse Court Watch D1
+        if: steps.release_gate.outputs.ready == 'true'
+        run: node scripts/configure-d1.mjs
+      - name: Apply shared schema migrations
+        if: steps.release_gate.outputs.ready == 'true' && (github.event_name != 'workflow_run')
+        run: npx wrangler d1 migrations apply courtwatch-app --remote --config wrangler.generated.jsonc
+      - name: Restore verified Tennis Europe archives only
+        if: steps.release_gate.outputs.ready == 'true'
+        run: bash scripts/restore-tennis-europe-oop.sh
+      - name: Build Tennis Europe relational and agenda seeds
+        if: steps.release_gate.outputs.ready == 'true'
+        run: |
+          node scripts/prepare-tennis-europe-designation-projection.mjs
+          node scripts/generate-tennis-europe-oop-seed.mjs
+          node scripts/generate-tennis-europe-app-candidates.mjs
+          node scripts/generate-tennis-europe-import-hash.mjs
+      - name: Select new, modified or incomplete Tennis Europe data
+        if: steps.release_gate.outputs.ready == 'true'
+        id: delta
+        run: node scripts/prepare-tennis-europe-delta.mjs plan
+      - name: Import Tennis Europe rows only
+        if: steps.release_gate.outputs.ready == 'true' && (steps.delta.outputs.changed == 'true')
+        run: |
+          MATCH_DATA_R2_PREPARE_ONLY=1 node scripts/guard-d1-import.mjs seed-tennis-europe-oop/delta/*.sql
+          node scripts/prepare-tennis-europe-delta.mjs import
+      - name: Verify Tennis Europe D1 parity
+        if: steps.release_gate.outputs.ready == 'true' && (steps.delta.outputs.verification_needed == 'true')
+        run: node scripts/verify-tennis-europe-agenda-d1.mjs
+      - name: Confirm verified Tennis Europe import hash
+        if: steps.release_gate.outputs.ready == 'true' && (steps.delta.outputs.verification_needed == 'true')
+        run: |
+          node scripts/prepare-tennis-europe-delta.mjs confirm
+          LOCAL_IMPORT_HASH=$(tr -d '\r\n' < seed-tennis-europe-oop/import-hash.txt)
+          test "${#LOCAL_IMPORT_HASH}" -eq 64
+          npx wrangler d1 execute courtwatch-app --remote --config wrangler.generated.jsonc \
+            --command "UPDATE generations SET counts_json=json_set(COALESCE(counts_json,'{}'),'$.teImportHash','$LOCAL_IMPORT_HASH') WHERE id='current'"
+      - name: Verify fresh D1 runtime release before deployment
+        if: steps.release_gate.outputs.ready == 'true'
+        run: node scripts/sync-runtime-documents-d1.mjs
+      - name: Validate Worker API
+        if: steps.release_gate.outputs.ready == 'true'
+        run: npx wrangler deploy --dry-run --config wrangler.generated.jsonc
+      - name: Deploy Worker API
+        if: steps.release_gate.outputs.ready == 'true'
+        id: deploy
+        run: |
+          npx wrangler deploy --minify --keep-vars --config wrangler.generated.jsonc 2>&1 | tee deploy-output.txt
+          API_URL=$(sed -n 's/.*\(https:\/\/[^[:space:]]*\.workers\.dev\).*/\1/p' deploy-output.txt | tail -1)
+          test -n "$API_URL"
+          echo "api_url=$API_URL" >> "$GITHUB_OUTPUT"
+      - name: Verify Europe API and daily agenda
+        if: steps.release_gate.outputs.ready == 'true'
+        env:
+          API_BASE: ${{ steps.deploy.outputs.api_url }}
+          VERIFY_SCOPE: tennis-europe
+        working-directory: .
+        run: node src/v3/verify-cloudflare-api-parity.mjs
+      - uses: actions/upload-artifact@v4
+        if: steps.release_gate.outputs.ready == 'true' && (always())
+        with:
+          name: tennis-europe-draw-walkover-audit
+          path: |
+            cloudflare/app-api/designation-projection-report.json
+            cloudflare/app-api/seed-tennis-europe-oop/draw-walkover-audit.json
+            cloudflare/app-api/seed-tennis-europe-oop/delta/import-report.json
+            cloudflare/app-api/seed-tennis-europe-oop/receipts/import-report.json
+            cloudflare/app-api/seed-tennis-europe-oop/delta-plan.json
+          if-no-files-found: warn
+          retention-days: 14
+
+  require-publication:
+    needs: import-verify-deploy-retry-3
+    if: ${{ !cancelled() && needs.import-verify-deploy-retry-3.result == 'success' && needs.import-verify-deploy-retry-3.outputs.retry_source_sha != '' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    steps:
+      - name: Stop visibly if code kept changing through all three attempts
+        run: |
+          echo '::error::Publication not performed: code changed through three queue attempts. No unchecked or older code was deployed. Run again after code updates settle.'
+          exit 1

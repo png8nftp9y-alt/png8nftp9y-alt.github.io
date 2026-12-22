@@ -55,7 +55,7 @@ test('generator SQL preserves aliases, imports all three circuits, and identical
   assert.deepEqual(await fs.readdir(path.join(dir,'seed-opponent-entries')),['hash.txt']);
   // Execute the real workflow block: matching hash must never export profiles.
   const workflow=await fs.readFile(new URL('../../../.github/workflows/courtwatch-cloudflare-app-api.yml',import.meta.url),'utf8');
-  const step=workflow.split('      - name: Build and import opponent tournament entries\n        run: |\n')[1].split('      - name:')[0].split('\n').map(line=>line.startsWith('          ')?line.slice(10):line).join('\n');
+  const step=workflow.match(/      - name: Build and import opponent tournament entries\n[\s\S]*?        run: \|\n([\s\S]*?)(?=      - )/)[1].split('\n').map(line=>line.startsWith('          ')?line.slice(10):line).join('\n');
   await fs.symlink(path.dirname(script),path.join(dir,'scripts'),'dir');
   const bin=path.join(dir,'bin');await fs.mkdir(bin);
   await fs.writeFile(path.join(bin,'npx'),`#!/usr/bin/env node\nconst fs=require('fs');const sql=process.argv.at(-1);if(sql!=="SELECT value FROM app_state WHERE key='opponentEntryHash'")throw Error('Unexpected D1 query: '+sql);process.stdout.write(JSON.stringify([{results:[{value:fs.readFileSync('seed-opponent-entries/hash.txt','utf8').trim()}]}]));\n`,{mode:0o755});

@@ -3,7 +3,7 @@ name: Court Watch Others real snapshot browser
 on:
   push:
     branches: [main]
-    paths: ['cloudflare/app-api/lib/match-data-r2-hydration.mjs', 'cloudflare/app-api/lib/match-data-r2-reader.mjs', 'cloudflare/app-api/test/match-data-r2-hydration.test.mjs', 'cloudflare/app-api/test/match-data-r2-reader.test.mjs', 'tools/read-only-replay-archive.mjs', 'tools/prepare-ci-browser-apt.py', 'tools/tests/prepare-ci-browser-apt.test.py', 'src/v3/calendar-selection-refresh.test.mjs', 'tools/verify-calendar-refresh-selection-browser.mjs', 'src/v3/opponent-navigation-storage.test.mjs', 'src/v3/others-independent-loader.test.mjs', 'src/v3/agenda-court-label.test.mjs', 'v3.css', 'tools/verify-agenda-layout-browser.mjs', 'tools/verify-tournament-search-browser.mjs', 'tools/verify-fitp-observed-draws-browser.mjs', 'tools/verify-europe-draw-scope-browser.mjs', 'tools/verify-tournament-draw-wrap-browser.mjs', 'v3.html', 'tools/replay-others-real-snapshot.mjs', 'tools/read-only-replay-db.mjs', 'tools/tests/read-only-replay-db.test.mjs', 'cloudflare/app-api/lib/courtwatch-player-additions.mjs', 'cloudflare/app-api/lib/d1-read-retry.mjs', 'cloudflare/app-api/test/personal-player-read-retry.test.mjs', 'cloudflare/app-api/test/replay-others-real-snapshot.test.mjs', 'tools/verify-shared-match-refresh-browser.mjs', 'tools/verify-others-real-snapshot-browser.mjs', 'v3.js', 'cloudflare/app-api/src/index.js', 'cloudflare/app-api/lib/personal-*.mjs', 'cloudflare/app-api/lib/app-snapshot-membership.mjs', '.github/workflows/courtwatch-others-real-snapshot-browser.yml']
+    paths: ['cloudflare/app-api/lib/match-data-r2-hydration.mjs', 'cloudflare/app-api/lib/match-data-r2-reader.mjs', 'cloudflare/app-api/test/match-data-r2-hydration.test.mjs', 'cloudflare/app-api/test/match-data-r2-reader.test.mjs', 'tools/read-only-replay-archive.mjs', 'tools/lib/immutable-replay-cache.mjs', 'tools/tests/immutable-replay-cache.test.mjs', 'tools/prepare-ci-browser-apt.py', 'tools/tests/prepare-ci-browser-apt.test.py', 'src/v3/calendar-selection-refresh.test.mjs', 'tools/verify-calendar-refresh-selection-browser.mjs', 'src/v3/opponent-navigation-storage.test.mjs', 'src/v3/others-independent-loader.test.mjs', 'src/v3/agenda-court-label.test.mjs', 'v3.css', 'tools/verify-agenda-layout-browser.mjs', 'tools/verify-tournament-search-browser.mjs', 'tools/verify-fitp-observed-draws-browser.mjs', 'tools/verify-europe-draw-scope-browser.mjs', 'tools/verify-tournament-draw-wrap-browser.mjs', 'v3.html', 'tools/replay-others-real-snapshot.mjs', 'tools/read-only-replay-db.mjs', 'tools/tests/read-only-replay-db.test.mjs', 'cloudflare/app-api/lib/courtwatch-player-additions.mjs', 'cloudflare/app-api/lib/d1-read-retry.mjs', 'cloudflare/app-api/test/personal-player-read-retry.test.mjs', 'cloudflare/app-api/test/replay-others-real-snapshot.test.mjs', 'tools/verify-shared-match-refresh-browser.mjs', 'tools/verify-others-real-snapshot-browser.mjs', 'v3.js', 'cloudflare/app-api/src/index.js', 'cloudflare/app-api/lib/personal-*.mjs', 'cloudflare/app-api/lib/app-snapshot-membership.mjs', '.github/workflows/courtwatch-others-real-snapshot-browser.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -12,6 +12,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     env:
+      COURTWATCH_R2_REPLAY_CACHE_DIR: ${{ runner.temp }}/courtwatch-r2-immutable
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
       R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
@@ -46,7 +47,22 @@ jobs:
       - run: node tools/verify-tournament-draw-wrap-browser.mjs
       - run: node tools/verify-agenda-layout-browser.mjs
       - run: node tools/verify-shared-match-refresh-browser.mjs
+      - name: Restore encrypted immutable R2 read cache
+        if: success()
+        uses: actions/cache/restore@v4
+        with:
+          path: ${{ runner.temp }}/courtwatch-r2-immutable
+          key: courtwatch-r2-private-v1-${{ runner.os }}-${{ github.run_id }}-${{ github.job }}-${{ github.run_attempt }}
+          restore-keys: courtwatch-r2-private-v1-${{ runner.os }}-
+      - name: Verify immutable R2 read cache
+        run: node --test tools/tests/immutable-replay-cache.test.mjs
       - run: node tools/replay-others-real-snapshot.mjs
+      - name: Retain encrypted immutable R2 read cache
+        if: success()
+        uses: actions/cache/save@v4
+        with:
+          path: ${{ runner.temp }}/courtwatch-r2-immutable
+          key: courtwatch-r2-private-v1-${{ runner.os }}-${{ github.run_id }}-${{ github.job }}-${{ github.run_attempt }}
       - run: node --test tools/tests/snapshot-match-coverage.test.mjs
       - run: node tools/verify-others-real-snapshot-browser.mjs
 

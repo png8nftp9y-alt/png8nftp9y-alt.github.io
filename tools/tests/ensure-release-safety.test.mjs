@@ -38,3 +38,36 @@ test('advanced code reuses only a valid certificate for its exact fingerprint',a
   assert.throws(()=>ensureReleaseSafety(approved,{approvedCertificate:directory,fingerprint:()=>reads++?approved:advanced}),/changed_during_required_checks/);
  }finally{fs.rmSync(directory,{recursive:true,force:true})}
 });
+
+test('queue-only mismatch yields without any install, test, source read or publication',()=>{
+ const result=ensureReleaseSafety(approved,{queueOnly:true,fingerprint:()=>advanced,run:()=>assert.fail('queue must not run checks'),verify:()=>assert.fail('queue must not read live snapshots')});
+ assert.deepEqual(result,{rechecked:false,codeFingerprint:advanced,retryRequired:true});
+ const ready=ensureReleaseSafety(approved,{queueOnly:true,fingerprint:()=>approved,run:()=>assert.fail('no reinstall')});assert.equal(ready.retryRequired,undefined);
+});
+test('queue-only reuses exact certification and fails closed on a malformed certificate',async()=>{
+ const fs=await import('node:fs'),os=await import('node:os'),path=await import('node:path');const directory=fs.mkdtempSync(path.join(os.tmpdir(),'cw-queue-only-'));
+ try{
+  fs.writeFileSync(path.join(directory,'verified.json'),JSON.stringify({version:1,passed:true,fingerprint:advanced}));
+  const options={queueOnly:true,approvedCertificate:directory,fingerprint:()=>advanced,run:()=>assert.fail('no execution'),verify:()=>assert.fail('no replay')};
+  assert.equal(ensureReleaseSafety(approved,options).reusedCertificate,true);
+  fs.writeFileSync(path.join(directory,'verified.json'),JSON.stringify({version:1,passed:true,fingerprint:approved}));
+  assert.throws(()=>ensureReleaseSafety(approved,options),/certificate_invalid/);
+ }finally{fs.rmSync(directory,{recursive:true,force:true})}
+});
+
+test('queue CLI emits a retry revision without creating approval or enabling writes',async()=>{
+ const fs=await import('node:fs'),os=await import('node:os'),path=await import('node:path'),{execFileSync}=await import('node:child_process');
+ const directory=fs.mkdtempSync(path.join(os.tmpdir(),'cw-queue-cli-'));
+ try{
+  fs.mkdirSync(path.join(directory,'cloudflare/app-api/src'),{recursive:true});fs.writeFileSync(path.join(directory,'v3.js'),'app');fs.writeFileSync(path.join(directory,'cloudflare/app-api/src/index.js'),'worker');
+  execFileSync('git',['init','-q'],{cwd:directory});execFileSync('git',['add','.'],{cwd:directory});execFileSync('git',['-c','user.name=Test','-c','user.email=test@example.invalid','commit','-qm','fixture'],{cwd:directory});
+  const sha=execFileSync('git',['rev-parse','HEAD'],{cwd:directory,encoding:'utf8'}).trim();
+  const output=path.join(directory,'output'),environment=path.join(directory,'environment'),certificate=path.join(directory,'cert');
+  const cli=path.resolve('tools/ensure-release-safety.mjs');
+  execFileSync(process.execPath,[cli,'--expect',approved,'--certificate',certificate,'--queue-only'],{cwd:directory,env:{...process.env,GITHUB_OUTPUT:output,GITHUB_ENV:environment},encoding:'utf8'});
+  assert.equal(fs.readFileSync(output,'utf8'),'ready=false\nretry_source_sha='+sha+'\n');assert.equal(fs.existsSync(environment),false);assert.equal(fs.existsSync(certificate),false);
+  const {releaseCodeFingerprint}=await import('../release-code-fingerprint.mjs');fs.writeFileSync(output,'');
+  execFileSync(process.execPath,[cli,'--expect',releaseCodeFingerprint(directory),'--queue-only'],{cwd:directory,env:{...process.env,GITHUB_OUTPUT:output,GITHUB_ENV:environment},encoding:'utf8'});
+  assert.equal(fs.readFileSync(output,'utf8'),'ready=true\nretry_source_sha=\n');assert.match(fs.readFileSync(environment,'utf8'),/^COURTWATCH_APPROVED_FINGERPRINT=[a-f0-9]{64}\n$/);
+ }finally{fs.rmSync(directory,{recursive:true,force:true})}
+});

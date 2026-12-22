@@ -37,11 +37,6 @@ jobs:
         with: {ref: main, fetch-depth: 1}
       - id: source
         run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
-      - uses: actions/setup-node@v4
-        with: {node-version: '22'}
-      - name: Check source outside the D1 writer queue
-        working-directory: cloudflare/app-api
-        run: npm run check
   release-safety:
     needs: check-source
     uses: ./.github/workflows/courtwatch-release-safety.yml
@@ -56,6 +51,8 @@ jobs:
       R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
   sync:
     needs: [check-source, release-safety]
+    outputs:
+      retry_source_sha: ${{ steps.release_gate.outputs.retry_source_sha }}
     concurrency:
       group: courtwatch-d1-writes
       cancel-in-progress: false
@@ -75,32 +72,34 @@ jobs:
         with: {ref: main, fetch-depth: 2}
       - uses: actions/setup-node@v4
         with: {node-version: '22'}
-      - name: Block deployment unless exact code passed required safety
+      - name: Fingerprint code selected after the writer queue
+        id: queued_code
         working-directory: .
-        env:
-          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
-          R2_BUCKET: ${{ secrets.R2_BUCKET }}
-          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
-          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
-        run: node tools/ensure-release-safety.mjs --expect "${{ needs.release-safety.outputs.code_fingerprint }}"
+        run: node tools/release-code-fingerprint.mjs --github-output
+      - name: Restore exact current code approval after queue wait
+        if: steps.queued_code.outputs.code_fingerprint != needs.release-safety.outputs.code_fingerprint
+        uses: actions/cache/restore@v4
+        with:
+          path: .courtwatch/release-safety-cache
+          key: courtwatch-code-safety-v1-${{ steps.queued_code.outputs.code_fingerprint }}
+      - name: Block deployment unless exact code passed required safety
+        id: release_gate
+        working-directory: .
+        run: node tools/ensure-release-safety.mjs --expect "${{ needs.release-safety.outputs.code_fingerprint }}" --certificate .courtwatch/release-safety-cache --queue-only
       - run: npm install
-      - name: Recheck source only when code advanced during the wait
-        if: env.COURTWATCH_RELEASE_RECHECKED != 'true'
-        env:
-          CHECKED_SHA: ${{ needs.check-source.outputs.source_sha }}
-        run: |
-          git -C "$GITHUB_WORKSPACE" fetch --no-tags --depth=1 origin "$CHECKED_SHA"
-          if ! git -C "$GITHUB_WORKSPACE" diff --quiet "$CHECKED_SHA" HEAD -- cloudflare/app-api src/v3 tools/tests v3.js v3.html v3.css .github/workflows; then
-            npm run check
-          fi
+        if: steps.release_gate.outputs.ready == 'true'
       - run: node scripts/configure-d1.mjs
+        if: steps.release_gate.outputs.ready == 'true'
       - name: Read all selected app players and their Tennis Europe matches
+        if: steps.release_gate.outputs.ready == 'true'
         run: node scripts/export-all-app-ranking-input.mjs
       - name: Acquire official rankings
+        if: steps.release_gate.outputs.ready == 'true'
         env:
           TE_REQUIRE_APP_EXPORT: '1'
         run: node scripts/sync-tennis-europe-rankings.mjs
       - name: Import history and immutable match rankings
+        if: steps.release_gate.outputs.ready == 'true'
         run: |
           node scripts/guard-d1-import.mjs seed-tennis-europe-rankings/rankings-*.sql
           for sql_file in seed-tennis-europe-rankings/rankings-*.sql; do
@@ -115,16 +114,225 @@ jobs:
             test "$imported" -eq 1
           done
       - name: Verify rankings really reached D1
+        if: steps.release_gate.outputs.ready == 'true'
         run: |
           npx wrangler d1 execute courtwatch-app --remote --config wrangler.generated.jsonc --command "SELECT category, COUNT(*) AS ranking_count FROM tennis_europe_ranking_history WHERE publication_id=(SELECT publication_id FROM tennis_europe_ranking_history ORDER BY ranking_date DESC, captured_at DESC LIMIT 1) GROUP BY category ORDER BY category; SELECT COUNT(*) AS match_snapshot_count FROM tennis_europe_match_ranking_snapshots" --json > te-ranking-verification.json
           node -e "const fs=require('fs');const data=JSON.parse(fs.readFileSync('te-ranking-verification.json','utf8'));const blocks=data?.[0]?.results?data:(data?.result||[]),counts=Object.fromEntries((blocks[0]?.results||[]).map(row=>[row.category,Number(row.ranking_count)])),snapshots=Number(blocks[1]?.results?.[0]?.match_snapshot_count||0);console.log(JSON.stringify({rankingCounts:counts,matchSnapshotCount:snapshots}));if(['B14','G14','B16','G16'].some(category=>!Number.isInteger(counts[category])||counts[category]<=100)||!Number.isInteger(snapshots)||snapshots<1)process.exit(1)"
       - name: Verify fresh D1 runtime release before deployment
+        if: steps.release_gate.outputs.ready == 'true'
         run: node scripts/sync-runtime-documents-d1.mjs
       - name: Deploy ranking-aware API
+        if: steps.release_gate.outputs.ready == 'true'
         run: |
           npx wrangler deploy --minify --keep-vars --config wrangler.generated.jsonc
 
       - name: Verify actual Agenda ranking links after import
+        if: steps.release_gate.outputs.ready == 'true'
         env:
           CW_REQUIRE_COMPLETE: '1'
         run: node scripts/inspect-agenda-ranking-link.mjs
+
+  release-safety-retry-2:
+    needs: sync
+    if: ${{ !cancelled() && needs.sync.result == 'success' && needs.sync.outputs.retry_source_sha != '' }}
+    uses: ./.github/workflows/courtwatch-release-safety.yml
+    with:
+      source_sha: ${{ needs.sync.outputs.retry_source_sha }}
+    secrets:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+      R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+      R2_BUCKET: ${{ secrets.R2_BUCKET }}
+      R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+      R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+  sync-retry-2:
+    needs: [check-source, release-safety-retry-2, sync]
+    if: ${{ !cancelled() && needs.release-safety-retry-2.result == 'success' && needs.sync.result == 'success' && needs.sync.outputs.retry_source_sha != '' }}
+    outputs:
+      retry_source_sha: ${{ steps.release_gate.outputs.retry_source_sha }}
+    concurrency:
+      group: courtwatch-d1-writes
+      cancel-in-progress: false
+      queue: max
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: cloudflare/app-api
+    env:
+      GITHUB_TOKEN: ${{ github.token }}
+      R2_BUCKET: ${{ secrets.R2_BUCKET }}
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+        with: {ref: main, fetch-depth: 2}
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - name: Fingerprint code selected after the writer queue
+        id: queued_code
+        working-directory: .
+        run: node tools/release-code-fingerprint.mjs --github-output
+      - name: Restore exact current code approval after queue wait
+        if: steps.queued_code.outputs.code_fingerprint != needs.release-safety-retry-2.outputs.code_fingerprint
+        uses: actions/cache/restore@v4
+        with:
+          path: .courtwatch/release-safety-cache
+          key: courtwatch-code-safety-v1-${{ steps.queued_code.outputs.code_fingerprint }}
+      - name: Block deployment unless exact code passed required safety
+        id: release_gate
+        working-directory: .
+        run: node tools/ensure-release-safety.mjs --expect "${{ needs.release-safety-retry-2.outputs.code_fingerprint }}" --certificate .courtwatch/release-safety-cache --queue-only
+      - run: npm install
+        if: steps.release_gate.outputs.ready == 'true'
+      - run: node scripts/configure-d1.mjs
+        if: steps.release_gate.outputs.ready == 'true'
+      - name: Read all selected app players and their Tennis Europe matches
+        if: steps.release_gate.outputs.ready == 'true'
+        run: node scripts/export-all-app-ranking-input.mjs
+      - name: Acquire official rankings
+        if: steps.release_gate.outputs.ready == 'true'
+        env:
+          TE_REQUIRE_APP_EXPORT: '1'
+        run: node scripts/sync-tennis-europe-rankings.mjs
+      - name: Import history and immutable match rankings
+        if: steps.release_gate.outputs.ready == 'true'
+        run: |
+          node scripts/guard-d1-import.mjs seed-tennis-europe-rankings/rankings-*.sql
+          for sql_file in seed-tennis-europe-rankings/rankings-*.sql; do
+            imported=0
+            for attempt in 1 2 3 4 5; do
+              if npx wrangler d1 execute courtwatch-app --remote --config wrangler.generated.jsonc --file "$sql_file"; then
+                imported=1
+                break
+              fi
+              sleep $((attempt * 10))
+            done
+            test "$imported" -eq 1
+          done
+      - name: Verify rankings really reached D1
+        if: steps.release_gate.outputs.ready == 'true'
+        run: |
+          npx wrangler d1 execute courtwatch-app --remote --config wrangler.generated.jsonc --command "SELECT category, COUNT(*) AS ranking_count FROM tennis_europe_ranking_history WHERE publication_id=(SELECT publication_id FROM tennis_europe_ranking_history ORDER BY ranking_date DESC, captured_at DESC LIMIT 1) GROUP BY category ORDER BY category; SELECT COUNT(*) AS match_snapshot_count FROM tennis_europe_match_ranking_snapshots" --json > te-ranking-verification.json
+          node -e "const fs=require('fs');const data=JSON.parse(fs.readFileSync('te-ranking-verification.json','utf8'));const blocks=data?.[0]?.results?data:(data?.result||[]),counts=Object.fromEntries((blocks[0]?.results||[]).map(row=>[row.category,Number(row.ranking_count)])),snapshots=Number(blocks[1]?.results?.[0]?.match_snapshot_count||0);console.log(JSON.stringify({rankingCounts:counts,matchSnapshotCount:snapshots}));if(['B14','G14','B16','G16'].some(category=>!Number.isInteger(counts[category])||counts[category]<=100)||!Number.isInteger(snapshots)||snapshots<1)process.exit(1)"
+      - name: Verify fresh D1 runtime release before deployment
+        if: steps.release_gate.outputs.ready == 'true'
+        run: node scripts/sync-runtime-documents-d1.mjs
+      - name: Deploy ranking-aware API
+        if: steps.release_gate.outputs.ready == 'true'
+        run: |
+          npx wrangler deploy --minify --keep-vars --config wrangler.generated.jsonc
+
+      - name: Verify actual Agenda ranking links after import
+        if: steps.release_gate.outputs.ready == 'true'
+        env:
+          CW_REQUIRE_COMPLETE: '1'
+        run: node scripts/inspect-agenda-ranking-link.mjs
+
+  release-safety-retry-3:
+    needs: sync-retry-2
+    if: ${{ !cancelled() && needs.sync-retry-2.result == 'success' && needs.sync-retry-2.outputs.retry_source_sha != '' }}
+    uses: ./.github/workflows/courtwatch-release-safety.yml
+    with:
+      source_sha: ${{ needs.sync-retry-2.outputs.retry_source_sha }}
+    secrets:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+      R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+      R2_BUCKET: ${{ secrets.R2_BUCKET }}
+      R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+      R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+  sync-retry-3:
+    needs: [check-source, release-safety-retry-3, sync-retry-2]
+    if: ${{ !cancelled() && needs.release-safety-retry-3.result == 'success' && needs.sync-retry-2.result == 'success' && needs.sync-retry-2.outputs.retry_source_sha != '' }}
+    outputs:
+      retry_source_sha: ${{ steps.release_gate.outputs.retry_source_sha }}
+    concurrency:
+      group: courtwatch-d1-writes
+      cancel-in-progress: false
+      queue: max
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: cloudflare/app-api
+    env:
+      GITHUB_TOKEN: ${{ github.token }}
+      R2_BUCKET: ${{ secrets.R2_BUCKET }}
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+        with: {ref: main, fetch-depth: 2}
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - name: Fingerprint code selected after the writer queue
+        id: queued_code
+        working-directory: .
+        run: node tools/release-code-fingerprint.mjs --github-output
+      - name: Restore exact current code approval after queue wait
+        if: steps.queued_code.outputs.code_fingerprint != needs.release-safety-retry-3.outputs.code_fingerprint
+        uses: actions/cache/restore@v4
+        with:
+          path: .courtwatch/release-safety-cache
+          key: courtwatch-code-safety-v1-${{ steps.queued_code.outputs.code_fingerprint }}
+      - name: Block deployment unless exact code passed required safety
+        id: release_gate
+        working-directory: .
+        run: node tools/ensure-release-safety.mjs --expect "${{ needs.release-safety-retry-3.outputs.code_fingerprint }}" --certificate .courtwatch/release-safety-cache --queue-only
+      - run: npm install
+        if: steps.release_gate.outputs.ready == 'true'
+      - run: node scripts/configure-d1.mjs
+        if: steps.release_gate.outputs.ready == 'true'
+      - name: Read all selected app players and their Tennis Europe matches
+        if: steps.release_gate.outputs.ready == 'true'
+        run: node scripts/export-all-app-ranking-input.mjs
+      - name: Acquire official rankings
+        if: steps.release_gate.outputs.ready == 'true'
+        env:
+          TE_REQUIRE_APP_EXPORT: '1'
+        run: node scripts/sync-tennis-europe-rankings.mjs
+      - name: Import history and immutable match rankings
+        if: steps.release_gate.outputs.ready == 'true'
+        run: |
+          node scripts/guard-d1-import.mjs seed-tennis-europe-rankings/rankings-*.sql
+          for sql_file in seed-tennis-europe-rankings/rankings-*.sql; do
+            imported=0
+            for attempt in 1 2 3 4 5; do
+              if npx wrangler d1 execute courtwatch-app --remote --config wrangler.generated.jsonc --file "$sql_file"; then
+                imported=1
+                break
+              fi
+              sleep $((attempt * 10))
+            done
+            test "$imported" -eq 1
+          done
+      - name: Verify rankings really reached D1
+        if: steps.release_gate.outputs.ready == 'true'
+        run: |
+          npx wrangler d1 execute courtwatch-app --remote --config wrangler.generated.jsonc --command "SELECT category, COUNT(*) AS ranking_count FROM tennis_europe_ranking_history WHERE publication_id=(SELECT publication_id FROM tennis_europe_ranking_history ORDER BY ranking_date DESC, captured_at DESC LIMIT 1) GROUP BY category ORDER BY category; SELECT COUNT(*) AS match_snapshot_count FROM tennis_europe_match_ranking_snapshots" --json > te-ranking-verification.json
+          node -e "const fs=require('fs');const data=JSON.parse(fs.readFileSync('te-ranking-verification.json','utf8'));const blocks=data?.[0]?.results?data:(data?.result||[]),counts=Object.fromEntries((blocks[0]?.results||[]).map(row=>[row.category,Number(row.ranking_count)])),snapshots=Number(blocks[1]?.results?.[0]?.match_snapshot_count||0);console.log(JSON.stringify({rankingCounts:counts,matchSnapshotCount:snapshots}));if(['B14','G14','B16','G16'].some(category=>!Number.isInteger(counts[category])||counts[category]<=100)||!Number.isInteger(snapshots)||snapshots<1)process.exit(1)"
+      - name: Verify fresh D1 runtime release before deployment
+        if: steps.release_gate.outputs.ready == 'true'
+        run: node scripts/sync-runtime-documents-d1.mjs
+      - name: Deploy ranking-aware API
+        if: steps.release_gate.outputs.ready == 'true'
+        run: |
+          npx wrangler deploy --minify --keep-vars --config wrangler.generated.jsonc
+
+      - name: Verify actual Agenda ranking links after import
+        if: steps.release_gate.outputs.ready == 'true'
+        env:
+          CW_REQUIRE_COMPLETE: '1'
+        run: node scripts/inspect-agenda-ranking-link.mjs
+
+  require-publication:
+    needs: sync-retry-3
+    if: ${{ !cancelled() && needs.sync-retry-3.result == 'success' && needs.sync-retry-3.outputs.retry_source_sha != '' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    steps:
+      - name: Stop visibly if code kept changing through all three attempts
+        run: |
+          echo '::error::Publication not performed: code changed through three queue attempts. No unchecked or older code was deployed. Run again after code updates settle.'
+          exit 1

@@ -26,6 +26,6 @@ for(const scenario of ['success','missing','corrupt','http'])test('ranking expor
 });
 test('ranking jobs stay on the supported Ubuntu version and inherit R2 secrets',async()=>{
  const workflow=await readFile(new URL('../../../.github/workflows/courtwatch-tennis-europe-rankings.yml',import.meta.url),'utf8');
- assert.doesNotMatch(workflow,/runs-on: ubuntu-latest/);assert.equal((workflow.match(/runs-on: ubuntu-24.04/g)||[]).length,2);
+ assert.doesNotMatch(workflow,/runs-on: ubuntu-latest/);assert.ok((workflow.match(/runs-on: ubuntu-24.04/g)||[]).length>=2);assert.doesNotMatch(workflow,/runs-on: (?!ubuntu-24.04)/);
  const globalEnv=workflow.split('\nenv:\n')[1].split('\njobs:')[0];for(const key of ['R2_ACCOUNT_ID','R2_BUCKET','R2_ACCESS_KEY_ID','R2_SECRET_ACCESS_KEY'])assert.ok(globalEnv.includes(key+': ${{ secrets.'+key+' }}'));
 });

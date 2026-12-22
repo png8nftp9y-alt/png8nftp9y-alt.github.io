@@ -62,6 +62,7 @@ publish_generation() {
   aws_r2 s3 cp "s3://${R2_BUCKET}/${R2_PREFIX}/generations/${generation}/${INDEX_FILE}" "$work/verify-index.gz" --only-show-errors
   test "$(sha256sum "$work/verify-cache.gz" | cut -d' ' -f1)" = "$cache_sha"
   test "$(sha256sum "$work/verify-index.gz" | cut -d' ' -f1)" = "$index_sha"
+  read_pointer backup-2 "$work/old-backup-2.json" || true
   read_pointer backup-1 "$work/backup-1.json" || true
   if test -s "$work/backup-1.json"; then
     aws_r2 s3 cp "$work/backup-1.json" "s3://${R2_BUCKET}/${R2_PREFIX}/pointers/backup-2.json" --only-show-errors
@@ -70,14 +71,29 @@ publish_generation() {
     aws_r2 s3 cp "$work/current.json" "s3://${R2_BUCKET}/${R2_PREFIX}/pointers/backup-1.json" --only-show-errors
   fi
   aws_r2 s3 cp "$pointer" "s3://${R2_BUCKET}/${R2_PREFIX}/pointers/current.json" --only-show-errors
-  for slot in current backup-1 backup-2; do read_pointer "$slot" "$work/final-${slot}.json" || true; done
-  aws_r2 s3api list-objects-v2 --bucket "$R2_BUCKET" --prefix "${R2_PREFIX}/generations/" --output json \
-    | jq -r '.Contents[]?.Key' | cut -d/ -f4 | sort -u > "$work/all-generations.txt"
-  jq -r '.generation' "$work"/final-*.json 2>/dev/null | sort -u > "$work/kept-generations.txt"
-  comm -23 "$work/all-generations.txt" "$work/kept-generations.txt" | while read -r old_generation; do
-    test -n "$old_generation" || continue
-    aws_r2 s3 rm "s3://${R2_BUCKET}/${R2_PREFIX}/generations/${old_generation}/" --recursive --only-show-errors
+  # Ordinary publishes already know exactly which backup was displaced.
+  # Keep a full orphan sweep on the existing weekly scheduled run only.
+  local pointers_ok=1 old_generation
+  for slot in current backup-1 backup-2; do
+    if ! read_pointer "$slot" "$work/final-${slot}.json"; then pointers_ok=0; fi
   done
+  jq -r '.generation' "$work"/final-*.json 2>/dev/null | sort -u > "$work/kept-generations.txt"
+  if test "$pointers_ok" = 1; then
+    if test "${GITHUB_EVENT_NAME:-}" = schedule || test "${FITP_R2_FULL_GC:-0}" = 1; then
+      aws_r2 s3api list-objects-v2 --bucket "$R2_BUCKET" --prefix "${R2_PREFIX}/generations/" --output json \
+        | jq -r '.Contents[]?.Key' | cut -d/ -f4 | sort -u > "$work/all-generations.txt"
+      comm -23 "$work/all-generations.txt" "$work/kept-generations.txt" | while read -r old_generation; do
+        test -n "$old_generation" || continue
+        aws_r2 s3 rm "s3://${R2_BUCKET}/${R2_PREFIX}/generations/${old_generation}/" --recursive --only-show-errors
+      done
+    elif test -s "$work/old-backup-2.json"; then
+      old_generation="$(jq -er '.generation' "$work/old-backup-2.json")"
+      if [[ "$old_generation" =~ ^[a-f0-9]{64}$ ]] && ! grep -Fxq "$old_generation" "$work/kept-generations.txt"; then
+        aws_r2 s3api delete-object --bucket "$R2_BUCKET" --key "${R2_PREFIX}/generations/${old_generation}/${CACHE_FILE}" >/dev/null
+        aws_r2 s3api delete-object --bucket "$R2_BUCKET" --key "${R2_PREFIX}/generations/${old_generation}/${INDEX_FILE}" >/dev/null
+      fi
+    fi
+  fi
   echo "Published and verified FITP cache generation ${generation}; retained current plus two backups."
 }
 
