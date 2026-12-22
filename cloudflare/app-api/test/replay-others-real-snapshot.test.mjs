@@ -12,6 +12,7 @@ const source=await readFile(new URL('../../../tools/replay-others-real-snapshot.
 async function prepareEvidenceModules(directory){
  for(const [target,source] of [
   ['tools/read-only-replay-archive.mjs','../../../tools/read-only-replay-archive.mjs'],
+  ['tools/lib/immutable-replay-cache.mjs','../../../tools/lib/immutable-replay-cache.mjs'],
   ['cloudflare/app-api/lib/private-r2-client.mjs','../lib/private-r2-client.mjs'],
   ['cloudflare/app-api/lib/runtime-document-reader.mjs','../lib/runtime-document-reader.mjs'],
   ['cloudflare/app-api/lib/runtime-r2-format.mjs','../lib/runtime-r2-format.mjs'],

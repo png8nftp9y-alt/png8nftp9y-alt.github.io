@@ -30,7 +30,7 @@ test('the general publishing owner retains runtime verification and compatible W
  assert.match(common,/Deploy read-compatible Worker before database maintenance/);
  assert.match(common,/Verify fresh D1 runtime release before deployment/);
  assert.match(common,/Verify live API and legacy app parity/);
- const final=common.slice(common.indexOf('      - name: Verify fresh D1 runtime release before deployment\n')).split(/\n      - /)[0];assert.doesNotMatch(final,/\n        if:/);assert.match(final,/sync-runtime-documents-d1.mjs/);
+ const finals=[...common.matchAll(/      - name: Verify fresh D1 runtime release before deployment\n([\s\S]*?)(?=      - )/g)];assert.equal(finals.length,3);for(const [,final] of finals){const conditions=final.split('\n').filter(line=>line.startsWith('        if:'));assert.deepEqual(conditions,["        if: steps.release_gate.outputs.ready == 'true'"]);assert.match(final,/sync-runtime-documents-d1.mjs/);assert.doesNotMatch(final,/steps\.import\.outputs\.changed/);}
 });
 test('identity and search tests run before their writer lease and changed code is still rechecked against fresh main',()=>{
  for(const [file,job] of [['courtwatch-acquired-player-search.yml','index'],['courtwatch-acceptance-player-profiles.yml','profiles']]){
