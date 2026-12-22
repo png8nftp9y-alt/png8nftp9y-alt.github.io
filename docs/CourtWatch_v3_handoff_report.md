@@ -13016,3 +13016,5 @@ Verificato direttamente il dettaglio ufficiale dei tornei segnalati: il controll
 Il selettore ongoing include ora tornei degli osservati con inizio entro oggi+3 giorni e fine non trascorsa, usando giorni di calendario Europe/Rome. Lo storico resta limitato ai conclusi. Nessuna modifica al recupero o alla persistenza dei link, alle prove tabelloni, al riuso dei tabelloni gia acquisiti o alla frequenza del run. Adeguata aspettativa del test scope e aggiunti test di confine a -3/-4 giorni, fine torneo, mezzanotte italiana e cambio anno. Il workflow live gia usa la modalita ongoing e si attiva al push di fitp-draw-links*.mjs.
 
 ITF discovery 2026-12-22T08:38:49.758Z: 6 newly discovered future tournaments; Meta ordinary only for new IDs; incomplete queue preserved.
+
+ITF Meta ordinary 2026-12-22T08:40:04.225Z: attempted 6, acquired 6, ordinary 0, extraordinary 1. Partial metadata preserved; official D1 sync follows.
