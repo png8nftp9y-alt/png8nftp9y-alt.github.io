@@ -47,7 +47,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     env:
-      COURTWATCH_R2_REPLAY_CACHE_DIR: ${{ runner.temp }}/courtwatch-r2-immutable
+      COURTWATCH_R2_REPLAY_CACHE_DIR: ${{ github.workspace }}/.courtwatch/r2-immutable
     steps:
       - uses: actions/checkout@v4
         with:
@@ -89,7 +89,7 @@ jobs:
         if: steps.approved.outputs.cache-hit != 'true'
         uses: actions/cache/restore@v4
         with:
-          path: ${{ runner.temp }}/courtwatch-r2-immutable
+          path: ${{ github.workspace }}/.courtwatch/r2-immutable
           key: courtwatch-r2-private-v1-${{ runner.os }}-${{ github.run_id }}-${{ github.job }}-${{ github.run_attempt }}
           restore-keys: courtwatch-r2-private-v1-${{ runner.os }}-
       - name: Required read-only real TCL and Others snapshots
@@ -106,7 +106,7 @@ jobs:
         if: steps.approved.outputs.cache-hit != 'true'
         uses: actions/cache/save@v4
         with:
-          path: ${{ runner.temp }}/courtwatch-r2-immutable
+          path: ${{ github.workspace }}/.courtwatch/r2-immutable
           key: courtwatch-r2-private-v1-${{ runner.os }}-${{ github.run_id }}-${{ github.job }}-${{ github.run_attempt }}
       - name: Certify only after all required tests succeeded
         if: steps.approved.outputs.cache-hit != 'true'

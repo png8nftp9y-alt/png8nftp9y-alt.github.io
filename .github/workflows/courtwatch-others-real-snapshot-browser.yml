@@ -12,7 +12,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     env:
-      COURTWATCH_R2_REPLAY_CACHE_DIR: ${{ runner.temp }}/courtwatch-r2-immutable
+      COURTWATCH_R2_REPLAY_CACHE_DIR: ${{ github.workspace }}/.courtwatch/r2-immutable
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
       R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
@@ -51,7 +51,7 @@ jobs:
         if: success()
         uses: actions/cache/restore@v4
         with:
-          path: ${{ runner.temp }}/courtwatch-r2-immutable
+          path: ${{ github.workspace }}/.courtwatch/r2-immutable
           key: courtwatch-r2-private-v1-${{ runner.os }}-${{ github.run_id }}-${{ github.job }}-${{ github.run_attempt }}
           restore-keys: courtwatch-r2-private-v1-${{ runner.os }}-
       - name: Verify immutable R2 read cache
@@ -61,7 +61,7 @@ jobs:
         if: success()
         uses: actions/cache/save@v4
         with:
-          path: ${{ runner.temp }}/courtwatch-r2-immutable
+          path: ${{ github.workspace }}/.courtwatch/r2-immutable
           key: courtwatch-r2-private-v1-${{ runner.os }}-${{ github.run_id }}-${{ github.job }}-${{ github.run_attempt }}
       - run: node --test tools/tests/snapshot-match-coverage.test.mjs
       - run: node tools/verify-others-real-snapshot-browser.mjs

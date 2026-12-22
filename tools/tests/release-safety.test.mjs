@@ -7,6 +7,15 @@ import path from 'node:path';
 import {execFileSync} from 'node:child_process';
 import {releaseCodeFingerprint,verifyCertificate} from '../release-code-fingerprint.mjs';
 const root=new URL('../../',import.meta.url);
+test('R2 cache uses a context allowed at job env and the same absolute restore/save directory',()=>{
+ for(const name of ['courtwatch-release-safety.yml','courtwatch-others-real-snapshot-browser.yml']){
+  const workflow=fs.readFileSync(new URL('.github/workflows/'+name,root),'utf8');
+  const directory='${{ github.workspace }}/.courtwatch/r2-immutable';
+  assert.ok(workflow.includes('COURTWATCH_R2_REPLAY_CACHE_DIR: '+directory));
+  assert.equal((workflow.match(/path: \$\{\{ github.workspace \}\}\/\.courtwatch\/r2-immutable/g)||[]).length,2);
+  assert.doesNotMatch(workflow,/runner\.temp/);
+ }
+});
 test('only exact tested code may reuse approval; ordinary data updates retain it',()=>{
  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'cw-safety-'));
  try{
