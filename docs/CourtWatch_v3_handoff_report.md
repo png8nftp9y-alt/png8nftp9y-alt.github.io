@@ -13040,3 +13040,5 @@ Il job Hotfix 158131767073 del run 51197391290 ha superato i test precedentement
 Aggiunti 11 test che eseguono il validatore reale sui file reali in un contesto Node privo di scritture: una prova verde e dieci prove negative, rimuovendo a turno i cinque vincoli o sostituendo AND con OR. Ogni allentamento resta rosso. La suite e nel percorso app-api/test ed e eseguita dalla normale verifica sorgenti. Validazione locale: 37 test completi comprensivi di replay isolato, cache e contratto preflight D1 superati; policy d1-cost-invariants verde con 20 checks; preflight e ripetibilita delle due patch verificati. L'installer riesegue suite e policy prima di commit/push. Nessun deploy o acquisizione dati reale certificato da questi test.
 
 ITF discovery 2026-12-23T08:40:00.758Z: 2 newly discovered future tournaments; Meta ordinary only for new IDs; incomplete queue preserved.
+
+ITF Meta ordinary 2026-12-23T08:40:58.140Z: attempted 2, acquired 2, ordinary 0, extraordinary 1. Partial metadata preserved; official D1 sync follows.
