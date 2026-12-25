@@ -1,10 +1,10 @@
 {
   "version": 5,
-  "generatedAt": "2026-12-25T22:46:16.565Z",
-  "today": "2026-12-25",
-  "windowEnd": "2026-12-28",
+  "generatedAt": "2026-12-25T23:02:34.031Z",
+  "today": "2026-12-26",
+  "windowEnd": "2026-12-29",
   "criterion": "Artefatto acquisito e non vuoto, senza controllo righe/BYE; tutti i gironi RR dichiarati acquisiti; singolare main draw KO escluso nella stessa famiglia RR.",
-  "readyForT1": true,
+  "readyForT1": false,
   "activation": "prepared_only",
   "coverage": {
     "catalogChecked": 1345,
@@ -16,12 +16,12 @@
     "declaredDraws": 6082,
     "acquiredDraws": 6082,
     "missingDraws": 0,
-    "actionableUnverifiable": 0,
-    "futureUnverifiable": 266,
+    "actionableUnverifiable": 2,
+    "futureUnverifiable": 264,
     "ordinary": {
-      "total": 0,
+      "total": 2,
       "missingDraws": 0,
-      "inventoryRequired": 0
+      "inventoryRequired": 2
     },
     "extraordinaryA": {
       "total": 0,
@@ -34,9 +34,9 @@
       "inventoryRequired": 0
     },
     "waiting": {
-      "total": 266,
+      "total": 264,
       "missingDraws": 0,
-      "inventoryRequired": 266
+      "inventoryRequired": 264
     },
     "blocked": {
       "total": 0,
@@ -45,22 +45,6 @@
     }
   },
   "ordinary": {
-    "tournaments": [],
-    "total": 0,
-    "missingDraws": 0,
-    "acquiredDraws": 0,
-    "missingByReason": {},
-    "byStatus": {}
-  },
-  "extraordinary": {
-    "tournaments": [],
-    "total": 0,
-    "missingDraws": 0,
-    "acquiredDraws": 0,
-    "missingByReason": {},
-    "byStatus": {}
-  },
-  "waiting": {
     "tournaments": [
       {
         "competitionId": "J-J60-BEL-2026-004",
@@ -83,17 +67,37 @@
         "tournamentName": "J60 Arlon",
         "startDate": "2026-12-29",
         "endDate": "2027-01-03",
-        "status": "inventory_required",
-        "inventoryError": null,
+        "status": "inventory_empty",
+        "inventoryError": "empty_inventory",
         "knownDraws": null,
         "acquiredDraws": null,
         "missingDraws": null,
         "missingEvents": [],
         "resolvedEvents": [],
         "needsInventory": true,
-        "checkedAt": "2026-10-01T21:21:46.918Z",
+        "checkedAt": "2026-12-25T23:01:02.582Z",
         "eligibleFrom": "2026-12-28"
-      },
+      }
+    ],
+    "total": 2,
+    "missingDraws": 0,
+    "acquiredDraws": 0,
+    "missingByReason": {},
+    "byStatus": {
+      "inventory_required": 1,
+      "inventory_empty": 1
+    }
+  },
+  "extraordinary": {
+    "tournaments": [],
+    "total": 0,
+    "missingDraws": 0,
+    "acquiredDraws": 0,
+    "missingByReason": {},
+    "byStatus": {}
+  },
+  "waiting": {
+    "tournaments": [
       {
         "competitionId": "J-J100-TUR-2027-001",
         "tournamentName": "J100 Istanbul",
@@ -4319,19 +4323,19 @@
         "eligibleFrom": "2027-10-24"
       }
     ],
-    "total": 266,
+    "total": 264,
     "missingDraws": 0,
     "acquiredDraws": 0,
     "missingByReason": {},
     "byStatus": {
-      "inventory_required": 266
+      "inventory_required": 264
     }
   },
   "audit": {
-    "urgentUnverifiable": 0,
+    "urgentUnverifiable": 2,
     "concludedUnverifiable": 0,
-    "actionableUnverifiable": 0,
-    "futureUnverifiable": 266,
+    "actionableUnverifiable": 2,
+    "futureUnverifiable": 264,
     "blocked": 0
   }
 }
