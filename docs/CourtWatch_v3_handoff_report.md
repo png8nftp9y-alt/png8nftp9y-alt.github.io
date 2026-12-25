@@ -13044,3 +13044,5 @@ ITF discovery 2026-12-23T08:40:00.758Z: 2 newly discovered future tournaments; M
 ITF Meta ordinary 2026-12-23T08:40:58.140Z: attempted 2, acquired 2, ordinary 0, extraordinary 1. Partial metadata preserved; official D1 sync follows.
 
 ITF discovery 2026-12-25T08:39:19.634Z: 4 newly discovered future tournaments; Meta ordinary only for new IDs; incomplete queue preserved.
+
+ITF Meta ordinary 2026-12-25T08:40:17.307Z: attempted 4, acquired 4, ordinary 0, extraordinary 3. Partial metadata preserved; official D1 sync follows.
