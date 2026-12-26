@@ -1,0 +1,8 @@
+import test from 'node:test';import assert from 'node:assert/strict';import fs from 'node:fs';
+import {verifyLiveSnapshot} from './tennis-europe-oop-r2-content.mjs';
+const fixture=()=>({status:'green',evaluatedOn:'2026-12-26',generatedAt:'2026-12-26T12:00:00Z',counts:{queued:1,processed:1,matches:0,failures:0,winnerUnresolved:0},tournaments:[{competitionId:'future',startDate:'2026-12-27'}],players:[],matches:[],failures:[]});
+test('future tournament without matches is valid',()=>assert.equal(verifyLiveSnapshot(fixture()).mode,'future_without_published_matches'));
+for(const value of ['2026-12-26','2026-12-25',undefined,'2026-02-30'])test('empty ongoing or unknown-date tournament remains rejected: '+value,()=>{const x=fixture();x.tournaments[0].startDate=value;assert.throws(()=>verifyLiveSnapshot(x));});
+test('future status cannot hide failures or incomplete processing',()=>{for(const mutate of [x=>x.counts.failures=1,x=>x.counts.processed=0,x=>x.failures.push({error:'failed'}),x=>x.tournaments=[]]){const x=fixture();mutate(x);assert.throws(()=>verifyLiveSnapshot(x));}});
+test('zero-tournament complete inventory is still valid',()=>{const x=fixture();x.counts.queued=x.counts.processed=0;x.tournaments=[];assert.equal(verifyLiveSnapshot(x).mode,'empty_live');});
+test('withdrawn Arlon ID is excluded independently of runtime selectors; functioning edition stays distinct',()=>{const s=fs.readFileSync(new URL('./build-itf-t1-tournament-matrix.mjs',import.meta.url),'utf8');assert.ok(s.includes("excluded=new Set(['J-J60-BEL-2026-004',"));assert.ok(s.includes('!excluded.has(t.competitionId)'));assert.ok(!s.includes("excluded=new Set(['J-J60-BEL-2027-001'"));});

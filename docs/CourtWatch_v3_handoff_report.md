@@ -13050,3 +13050,7 @@ ITF Meta ordinary 2026-12-25T08:40:17.307Z: attempted 4, acquired 4, ordinary 0,
 ITF discovery 2026-12-26T08:40:13.171Z: 0 newly discovered future tournaments; Meta ordinary only for new IDs; incomplete queue preserved.
 
 ITF Meta extraordinary 2026-12-26T11:45:47.708Z: attempted 1, acquired 0, ordinary 0, extraordinary 3. Partial metadata preserved; official D1 sync follows.
+
+
+## Europe future empty OOP and removed Arlon 2026 — 2026-12-26
+Empty OOP accepted only for a complete queue of strictly future tournaments with explicit valid start dates, no players, matches or failures. Ongoing, unknown-date, partial or failed snapshots remain rejected. User requested removal of native ID J-J60-BEL-2026-004: current metadata/catalogue records removed and T-1 permanently excludes this exact ID; J-J60-BEL-2027-001 retained. Immutable archived objects are not deleted. D1/app propagation requires the regular publishers after this source correction.
