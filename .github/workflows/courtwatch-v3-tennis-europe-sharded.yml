@@ -12,6 +12,7 @@ on:
     paths:
       - 'src/v3/discover-tennis-europe-tournaments-shard.mjs'
       - 'src/v3/tennis-europe-metadata.mjs'
+      - 'src/v3/tennis-europe-search-window.mjs'
       - 'src/v3/merge-tennis-europe-tournament-shards.mjs'
       - '.github/workflows/courtwatch-v3-tennis-europe-sharded.yml'
 permissions:
@@ -59,7 +60,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: "${{ needs.engine-source.outputs.sha }}"
-          fetch-depth: 0
+          fetch-depth: 1
       - uses: actions/setup-node@v4
         with: { node-version: '22' }
       - uses: actions/download-artifact@v4
@@ -76,7 +77,7 @@ jobs:
           cp dist/v3/source_tennis_europe_tournaments_sharded.json /tmp/te-map.json
           cp dist/v3/source_tennis_europe_tournaments_sharded_audit.json /tmp/te-map-audit.json
           for attempt in 1 2 3; do
-            git fetch origin main
+            git fetch --no-tags --depth=1 origin main
             git reset --hard origin/main
             cp /tmp/te-map.json dist/v3/source_tennis_europe_tournaments_sharded.json
             cp /tmp/te-map-audit.json dist/v3/source_tennis_europe_tournaments_sharded_audit.json

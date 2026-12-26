@@ -13070,3 +13070,7 @@ Run 51963918543 stopped after D1 sync at the Kirkouskaya scope check. Read the s
 
 ## Arlon T-1 admin diagnostics
 Exclude withdrawn J-J60-BEL-2026-004 from the validated queue projection and legacy admin path. Recompute pending counts and system status from the current snapshot, preserving audit evidence and the legitimate J-J60-BEL-2027-001 entry. Tests cover waiting, ordinary and extraordinary lanes. Runtime publication still required.
+
+
+## Europe rolling search and manual red — 2026-12-26
+Ordinary tournament discovery recalculates Rome calendar day each run, from minus two calendar months to plus twelve; month ends clamp to a valid date. Independent inventory retains its wider historical search. Merge coverage guard aligned with the ordinary window. Permanent historical catalogue and player history are untouched. Publishing fetches one revision instead of complete Git history; source continuity and last-good safeguards retained. Restored red alongside purple in manual calendar form; frontend cache increased.

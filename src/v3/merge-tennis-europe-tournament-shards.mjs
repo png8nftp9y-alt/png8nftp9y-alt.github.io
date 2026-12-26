@@ -1,6 +1,7 @@
+import {searchWindow as calendarSearchWindow} from './tennis-europe-search-window.mjs';
 import fs from 'node:fs/promises';
 const NOW=new Date().toISOString();
-const TODAY=NOW.slice(0,10);
+const TODAY=new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Rome'}).format(new Date(NOW));
 async function readJson(p,f){try{return JSON.parse(await fs.readFile(p,'utf8'))}catch{return f}} async function writeJson(p,v){await fs.mkdir(p.split('/').slice(0,-1).join('/'),{recursive:true});await fs.writeFile(p,JSON.stringify(v,null,2)+'\n')}
 function goodTitle(v){const x=String(v||'').trim();return x&&!/^(tennis europe|tournamentsoftware|tournament|events|acceptance list)$/i.test(x)}
 const dir='dist/v3/shards/tennis-europe';let files=[];try{files=(await fs.readdir(dir)).filter(f=>/^tournaments-.+\.json$/.test(f))}catch{}
@@ -21,8 +22,8 @@ const currentIds=new Set(tournaments.map(t=>t.competitionId));
 const retained=previousComparable.filter(t=>currentIds.has(t.competitionId));
 const missing=previousComparable.filter(t=>!currentIds.has(t.competitionId));
 const retentionRate=previousComparable.length?retained.length/previousComparable.length:1;
-const expectedFrom=new Date(Date.parse(TODAY+'T00:00:00Z')-240*864e5).toISOString().slice(0,10);
-const expectedUntil=new Date(Date.parse(TODAY+'T00:00:00Z')+730*864e5).toISOString().slice(0,10);
+const expectedFrom=calendarSearchWindow(TODAY).from;
+const expectedUntil=calendarSearchWindow(TODAY).until;
 const rollingWindowAdvanced=FROM<=expectedFrom&&UNTIL>=expectedUntil;
 const continuityComparable=previousMap.status==='tennis_europe_sharded_tournament_map_complete'&&(previousMap.tournaments||[]).length>=100;
 if(continuityComparable&&retentionRate<0.9&&missing.length>10)errors.push({type:'map_continuity_regression',previousComparable:previousComparable.length,retained:retained.length,missing:missing.length,retentionRate});
