@@ -13061,3 +13061,6 @@ Il run 51958743565 falliva prima dell acquisizione: la formattazione della data 
 
 ## ITF 2027 Prato and Milan
 Restore missing venue addresses using club and event contact pages referenced by addressSourceUrl. Update both catalogue entries and their metadata queues. Restrict D1 updates to existing matching tournament IDs with guarded payload comparison and readback. Tested on saved catalogue and local fixtures. No global change to the ITF parser. Production readback remains required.
+
+## December 26 identity decisions and birth years
+Record six owner decisions using exact native IDs only. Keep other Russo, Saponaro, De Luca and Kocis identities separate. Link Kirkouskaya and Gezenko across circuits without nationality overrides. Add owner-confirmed years for Somoza (2011) and Palumbo (2009). SQLite tests check partitions, source preservation, case closure and replay. Production verification via the dedicated identity workflow and observed birth workflow remains required.
