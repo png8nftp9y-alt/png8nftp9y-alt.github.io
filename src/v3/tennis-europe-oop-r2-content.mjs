@@ -28,7 +28,8 @@ export function verifyLiveSnapshot(snapshot){
     if(!Number.isSafeInteger(c.queued)||c.queued<0||c.processed!==c.queued)fail('incomplete_queue');
   }
   if(c.matches===0){
-    const day=snapshot.evaluatedOn||new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Rome'}).format(new Date(snapshot.generatedAt));
+    const checkedAt=Date.parse(snapshot.generatedAt);
+    const day=snapshot.evaluatedOn||(Number.isFinite(checkedAt)?new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Rome'}).format(new Date(checkedAt)):'');
     const date=value=>/^\d{4}-\d{2}-\d{2}$/.test(value||'')&&Number.isFinite(Date.parse(value+'T00:00:00Z'))&&new Date(value+'T00:00:00Z').toISOString().slice(0,10)===value;
     const futureOnly=date(day)&&Number.isSafeInteger(c.queued)&&c.queued>0&&c.processed===c.queued&&Array.isArray(snapshot.tournaments)&&snapshot.tournaments.length===c.queued&&snapshot.tournaments.every(t=>date(t.startDate)&&t.startDate>day)&&Array.isArray(snapshot.players)&&snapshot.players.length===0&&Array.isArray(snapshot.failures)&&snapshot.failures.length===0;
     if(futureOnly)return {status:'verified',mode:'future_without_published_matches',counts:c};

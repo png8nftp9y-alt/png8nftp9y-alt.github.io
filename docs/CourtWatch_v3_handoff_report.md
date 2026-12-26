@@ -13054,3 +13054,7 @@ ITF Meta extraordinary 2026-12-26T11:45:47.708Z: attempted 1, acquired 0, ordina
 
 ## Europe future empty OOP and removed Arlon 2026 — 2026-12-26
 Empty OOP accepted only for a complete queue of strictly future tournaments with explicit valid start dates, no players, matches or failures. Ongoing, unknown-date, partial or failed snapshots remain rejected. User requested removal of native ID J-J60-BEL-2026-004: current metadata/catalogue records removed and T-1 permanently excludes this exact ID; J-J60-BEL-2027-001 retained. Immutable archived objects are not deleted. D1/app propagation requires the regular publishers after this source correction.
+
+
+## Europe OOP: invalid timestamp remains a validation error — 2026-12-26
+Il run 51958743565 falliva prima dell acquisizione: la formattazione della data generava RangeError quando evaluatedOn e generatedAt mancavano nel test negativo. Il fallback ora usa generatedAt solo se Date.parse e finito; altrimenti il validatore mantiene il normale errore di validazione. Non modifica le condizioni sui tornei futuri, i dati o la rimozione Arlon. Eseguiti tutti i 13 test delle due suite, incluso il publisher/ripristino shell reale con R2 simulato; zero test saltati.
