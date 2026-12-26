@@ -13067,3 +13067,6 @@ Record six owner decisions using exact native IDs only. Keep other Russo, Sapona
 
 ## December 26 identity readback recovery
 Run 51963918543 stopped after D1 sync at the Kirkouskaya scope check. Read the six groups by their reviewed native IDs as well as by name, apply the queue's ID format checks and preserve raw names. Check all seven saved rules and all partitions before scheduling work again. Stop on unknown valid IDs, missing profiles or unsafe merges. SQLite coverage includes a replay after partial completion with a different name key. Production readback is still required. The earlier log does not identify which ID differed.
+
+## Arlon T-1 admin diagnostics
+Exclude withdrawn J-J60-BEL-2026-004 from the validated queue projection and legacy admin path. Recompute pending counts and system status from the current snapshot, preserving audit evidence and the legitimate J-J60-BEL-2027-001 entry. Tests cover waiting, ordinary and extraordinary lanes. Runtime publication still required.

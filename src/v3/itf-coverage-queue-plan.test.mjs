@@ -42,3 +42,14 @@ test('duplicate scope, contradictory acquisition counts and missing event proofs
 test('unusable dates block readiness instead of silently dropping a missing tournament',()=>{
  const f=fixture();missing(f,13,'','2026-10-08');const plan=buildCoverageQueuePlan(f.audit,f.baseline,'2026-10-01');assert.equal(plan.readyForT1,false);assert.equal(plan.queues.blocked.length,1);assert.equal(plan.tasks.length,0);
 });
+test('Arlon withdrawn ID stays out of current and historical admin totals without removing official evidence',()=>{
+ const {audit,baseline}=fixture();
+ audit.incrementalCatalogIds=['J-J60-BEL-2026-004','J-J60-BEL-2027-001'];
+ for(const competitionId of audit.incrementalCatalogIds)audit.tournaments.push({competitionId,tournamentName:'J60 Arlon',classification:'unverifiable',startDate:'2026-12-29',endDate:'2027-01-03',events:[],checks:[],missingEvents:[],declaredDraws:null,acquiredDraws:null,missingDraws:null});
+ for(const [date,group] of [['2026-12-20','waiting'],['2026-12-26','ordinary'],['2027-01-04','extraordinary']]){
+  const q=coverageDiagnostic(buildCoverageQueuePlan(audit,baseline,date));
+  assert.deepEqual(q[group].tournaments.map(t=>t.competitionId),['J-J60-BEL-2027-001']);
+  assert.equal(q.coverage.catalogChecked,1032);assert.equal(q.coverage.unverifiable,1);
+  assert.equal(audit.tournaments.length,1033);
+ }
+});

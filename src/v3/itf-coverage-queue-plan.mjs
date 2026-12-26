@@ -12,6 +12,8 @@ export function buildCoverageQueuePlan(audit,baseline,today=new Intl.DateTimeFor
  const ids=new Set((baseline?.tournaments||[]).map(t=>t.competitionId));
  const auditIds=new Set(audit.tournaments.map(t=>t.competitionId)),additions=new Set(audit.incrementalCatalogIds||[]);
  if(baseline.tournaments?.length!==1031||ids.size!==1031||auditIds.size!==audit.tournaments.length||[...ids].some(id=>!auditIds.has(id))||audit.tournaments.some(t=>!ids.has(t.competitionId)&&!additions.has(t.competitionId))||[...additions].some(id=>ids.has(id)||!auditIds.has(id)))throw new Error('ITF_coverage_scope_changed');
+ // Validate the entire audit first. Retain its evidence, excluding only the withdrawn ID from the projection.
+ audit={...audit,tournaments:audit.tournaments.filter(t=>t.competitionId!=='J-J60-BEL-2026-004')};
  const windowEnd=new Date(Date.parse(today+'T00:00:00Z')+3*864e5).toISOString().slice(0,10);
  const queues={ordinary:[],extraordinaryA:[],extraordinaryB:[],waiting:[],blocked:[]},resolved=[],missing=[],unknown=[];
  const sum=(rows,key)=>rows.reduce((n,t)=>n+Number(t[key]||0),0);
