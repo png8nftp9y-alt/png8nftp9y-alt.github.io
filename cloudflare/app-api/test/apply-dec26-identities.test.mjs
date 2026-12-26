@@ -34,3 +34,15 @@ test('D1_TEST_INITIAL_IMPORT D1_TEST_REAL_DELTAS_ONLY D1_TEST_IDENTICAL_ZERO_WRI
 test('D1_TEST_INCOMPLETE_SOURCE_GUARD: missing approved native identity prevents all writes',async()=>{
  const d=database({identityMapping:true});try{seed(d);d.execute("DELETE FROM observed_players WHERE official_id='800741290'");const before=d.writes();await assert.rejects(applyDec26Reviews(d.query),/original_source_missing/);assert.equal(d.writes(),before);}finally{d.close();}
 });
+test('resume partial write by official IDs despite different spelling',async()=>{
+ const d=database({identityMapping:true});try{
+  seed(d);await applyDec26Reviews(d.query);
+  d.execute("DELETE FROM app_state WHERE key LIKE 'approvedDec26Reviews:%'");
+  d.execute("UPDATE player_circuit_identities SET name_key='MARYKA KIRKOUSKAYA' WHERE official_id='800780956'");
+  const before=d.execute('SELECT * FROM player_circuit_identities ORDER BY source_key');
+  const result=await applyDec26Reviews(d.query);
+  assert.equal(result.summary.resumedWithoutRemapping,true);
+  assert.equal(result.summary.closedCases,6);
+  assert.deepEqual(d.execute('SELECT * FROM player_circuit_identities ORDER BY source_key'),before);
+ }finally{d.close();}
+});

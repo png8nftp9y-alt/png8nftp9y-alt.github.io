@@ -13064,3 +13064,6 @@ Restore missing venue addresses using club and event contact pages referenced by
 
 ## December 26 identity decisions and birth years
 Record six owner decisions using exact native IDs only. Keep other Russo, Saponaro, De Luca and Kocis identities separate. Link Kirkouskaya and Gezenko across circuits without nationality overrides. Add owner-confirmed years for Somoza (2011) and Palumbo (2009). SQLite tests check partitions, source preservation, case closure and replay. Production verification via the dedicated identity workflow and observed birth workflow remains required.
+
+## December 26 identity readback recovery
+Run 51963918543 stopped after D1 sync at the Kirkouskaya scope check. Read the six groups by their reviewed native IDs as well as by name, apply the queue's ID format checks and preserve raw names. Check all seven saved rules and all partitions before scheduling work again. Stop on unknown valid IDs, missing profiles or unsafe merges. SQLite coverage includes a replay after partial completion with a different name key. Production readback is still required. The earlier log does not identify which ID differed.
