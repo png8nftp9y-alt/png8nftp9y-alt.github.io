@@ -13058,3 +13058,6 @@ Empty OOP accepted only for a complete queue of strictly future tournaments with
 
 ## Europe OOP: invalid timestamp remains a validation error — 2026-12-26
 Il run 51958743565 falliva prima dell acquisizione: la formattazione della data generava RangeError quando evaluatedOn e generatedAt mancavano nel test negativo. Il fallback ora usa generatedAt solo se Date.parse e finito; altrimenti il validatore mantiene il normale errore di validazione. Non modifica le condizioni sui tornei futuri, i dati o la rimozione Arlon. Eseguiti tutti i 13 test delle due suite, incluso il publisher/ripristino shell reale con R2 simulato; zero test saltati.
+
+## ITF 2027 Prato and Milan
+Restore missing venue addresses using club and event contact pages referenced by addressSourceUrl. Update both catalogue entries and their metadata queues. Restrict D1 updates to existing matching tournament IDs with guarded payload comparison and readback. Tested on saved catalogue and local fixtures. No global change to the ITF parser. Production readback remains required.
