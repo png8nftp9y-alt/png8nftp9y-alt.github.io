@@ -58,5 +58,5 @@ export function mergeItfOopMatches(existing,incoming){
   const replacement=incoming.find(n=>n.playerId===m.playerId&&String(n.competitionId).toUpperCase()===String(m.competitionId).toUpperCase()&&String(m.matchId||m.id||'').endsWith('_'+n.sourceMatchId));
   if(replacement)replacements.set(replacement,m);return !replacement;
  });
- return [...kept,...incoming.map(row=>{const previous=replacements.get(row);return previous?{...previous,...row,id:previous.id,matchId:previous.matchId||previous.id}:row;})];
+ return [...kept,...incoming.map(row=>{const previous=replacements.get(row);return previous?{...previous,...row,...(!row.roundNumber&&previous.roundNumber?{roundNumber:previous.roundNumber}:{}),...(!row.eventClassificationCode&&previous.eventClassificationCode?{eventClassificationCode:previous.eventClassificationCode}:{}),id:previous.id,matchId:previous.matchId||previous.id}:row;})];
 }

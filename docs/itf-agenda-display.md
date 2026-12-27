@@ -4,7 +4,7 @@
   such as B-S-Q-KO). It is independent of participant entry labels. Explicit
   First/Second Round becomes SQ1/SQ2; full match rows show Qualification round
   1/2. A main-draw player with entry Q remains in the main draw.
-- ITF Agenda event badges are MS/MD/WS/WD, reusing Europe boys/girls colors.
+- ITF Agenda event badges are BS/BD/GS/GD, reusing Europe boys/girls colors.
   Seed/Q/LL/WC are rendered only by Agenda participant labels, not personal
   player or tournament match rows/headings. Archived draw labels are exact-ID,
   event/phase scoped; unavailable evidence does not become an invented label.
@@ -67,3 +67,5 @@ started by the installer. Both inputs empty retain the normal live behavior and
 The Carlos source examples are frozen in src/v3/fixtures/itf-managua-carlos-qualifying.json, with acquisition-repository provenance, so ordinary catalogue/data updates cannot break the regression. Official OOP component inspected: https://itftennis-ep.azureedge.net/media/assets/11.bundle.js (schedule, matchNumber, eventClassificationCode).
 
 2026-12-18. Schedule revision 2 applies to live and history. Manual courtwatch-itf-oop-schedule-repair.yml checks indexed acquired tournaments (two per mode per batch), rereads affected dates, and records unresolved gaps. Continue batches by default. Retry gaps explicitly. Completion requires repairComplete=true for both modes.
+
+2026-12-27. ITF qualification round names use explicit native ordinal or roundNumber, exact acquired draw match evidence when OOP lacks it, and same-competition/same-draw context only when supported. A qualifying Quarter-finals row can be SQ2 or SQ3; main draw QF stays QF. OOP parsing retains a supplied roundNumber, and exact-ID OOP/draw merging preserves an acquired ordinal. No new R2 reads or historical rewrites are needed for presentation.
