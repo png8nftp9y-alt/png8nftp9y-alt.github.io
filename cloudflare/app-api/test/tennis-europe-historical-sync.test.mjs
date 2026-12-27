@@ -138,3 +138,14 @@ test('production prepares archive annotations before both relational and app pro
  assert(prepare>0&&prepare<relational&&relational<app);
  assert(workflow.includes("TE_INCREMENTAL: '1'"));assert(!workflow.includes("github.event_name == 'push' ||"));
 });
+test('push selects only projected historical OOP evidence outside the live snapshot',async t=>{
+ const f=await fixture(t,{GITHUB_EVENT_NAME:'push'},1,(h,l)=>{
+  h.designationProjection={matchedMatches:3};h.verifiedMatchIds=[1,2,200].map(i=>h.matches[i].id);
+  for(const i of [1,2,3,200]){
+   h.matches[i].date=i===2?'20260727':'20260722';
+   Object.assign(h.matches[i].players[0],{seed:2,designationEvidence:{sourcePolicy:i===3?'other':'oop_only'}});
+  }
+ });
+ assert.equal(f.manifest.imported.matches,3);
+ assert.equal(f.manifest.counts.liveMatches,1);
+});

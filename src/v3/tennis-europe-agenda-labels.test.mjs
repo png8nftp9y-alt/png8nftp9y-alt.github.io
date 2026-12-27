@@ -96,3 +96,51 @@ test('archived OOP annotations survive JSON, native historical API projection an
   if(source.players[0].entryType==='Q')assert(!html.includes('>3<'));
  }
 });
+test('historical OOP labels for a dynamic list member absent from static players',async()=>{
+ const f=await historicalFixture();f.registry={players:[],observedTeIds:[String(f.historical.matches[0].players[0].id).toUpperCase()]};
+ const report=await hydrateAgendaDesignationArchive(f);
+ assert.ok(report.matchedMatches>0);assert.equal(f.historical.matches[0].players[0].seed,3);
+});
+test('opposing monitored doubles players share blue result in both directions; ordinary matches retain color',()=>{
+ const c=ui();Object.assign(c,{matchResultText:()=> '6-4 6-3',courtWatchPlayerByName:name=>['Burato','Dumitru'].includes(name)?{name}:null});
+ vm.runInContext(source.slice(source.indexOf('function agendaResultHtml('),source.indexOf('function plainOpponentHtml(')),c);
+ const m={matchType:'doubles',playerName:'Burato',partner:'Nerotti',opponentOptions:['Marinelli','Dumitru'],advances:true};
+ assert.match(c.agendaResultHtml(m,{isDouble:true}),/sharedCourtWatchResult.*Burato \/ Nerotti.*6-4/);
+ assert.match(c.agendaResultHtml({...m,advances:false},{isDouble:true}),/sharedCourtWatchResult.*Marinelli \/ Dumitru/);
+ assert.doesNotMatch(c.agendaResultHtml({...m,opponentOptions:['Marinelli','Other']},{isDouble:true}),/sharedCourtWatchResult/);
+ assert.doesNotMatch(c.agendaResultHtml({...m,advances:undefined},{isDouble:true}),/sharedCourtWatchResult/);
+});
+test('Agenda bolds both shared doubles partners while preserving their normal profile links',async()=>{
+ const c=ui();
+ vm.runInContext(source.slice(source.indexOf('function courtWatchPlayerByName('),source.indexOf('function partnerHtml(')),c);
+ c.state.data.players=[{id:'one',name:'Burato'},{id:'two',name:'Dumitru'}];
+ for(const [a,b,x,y] of [['Burato','Nerotti','Dumitru','Marinelli'],['Dumitru','Marinelli','Burato','Nerotti']]){
+  const m={playerId:'one',playerName:a,partner:b,matchType:'doubles',opponentOptions:[x,y]};
+  const own=c.agendaPlayerTeamLinksHtml(m),other=c.opponentHtml(m,{op:x+'/'+y,isDouble:true},true);
+  assert.match(own,/doublesPartnerLink/);assert.match(other,/agendaSharedPair/);
+  assert.ok(other.includes('data-opponent-name="'+y+'"'));
+  assert.doesNotMatch(c.opponentHtml(m,{op:x+'/'+y,isDouble:true},false),/agendaSharedPair/);
+ }
+ const css=await fs.readFile(new URL('../../v3.css',import.meta.url),'utf8');
+ assert.match(css,/\.agendaSharedPair [^{]+\{[^}]*font-weight:800/);
+ assert.match(css,/\.doublesPartnerLink\{font-weight:800/);
+});
+test('a live-only tournament keeps its verified labels after leaving the live window',async()=>{
+ const f=await historicalFixture(),prefix='tennis-europe/oop-designations/v2';
+ const index=JSON.parse(f.files.get(prefix+'/shards/0.json'));
+ const record=index.tournaments[tournament.competitionId];delete record.status;
+ f.files.set(prefix+'/shards/0.json',Buffer.from('{"tournaments":{}}'));
+ const key=prefix+'/live/tournaments/'+tournament.competitionId+'.json';
+ f.files.set(key,Buffer.from(JSON.stringify({...record,competitionId:tournament.competitionId})));
+ assert.equal((await hydrateAgendaDesignationArchive(f)).verifiedMatchIds.length,3);
+ assert.equal(f.historical.matches[0].players[0].seed,3);
+ f.files.set(key,Buffer.from(JSON.stringify({...record,competitionId:'other'})));
+ await assert.rejects(hydrateAgendaDesignationArchive(f),/id_mismatch/);
+});
+test('dynamic names can select local tournament IDs but cannot transfer labels between participants',async()=>{
+ const f=await historicalFixture();f.registry={players:[],observedTeNames:['Mario Rossi']};
+ f.historical.matches[1].players[0].id='another-player';
+ const report=await hydrateAgendaDesignationArchive(f);
+ assert.equal(report.matchedMatches,2);assert.equal(f.historical.matches[1].players[0].seed,null);
+ assert.equal(f.historical.matches[1].players[0].entryType,'');
+});

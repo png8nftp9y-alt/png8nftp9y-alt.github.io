@@ -1760,24 +1760,36 @@ function opponentHtml(m, x, agenda = false) {
         );
       })
       .join('<span class="teamSeparator">/</span>');
-  return `vs <span class="opponentName">${people}</span><span class="opponentClub">${club}</span>`;
+  const sharedPair = agenda === true && names.length === 2 &&
+    (x.isDouble || m.matchType === "doubles" || m.eventType === "doubles" || m.partner) &&
+    names.some((name,i)=>{
+      const id=(circuit(m)==="itf"?m.opponentItfProfileIds:m.opponentTeProfileIds)?.[i]||m.opponentSourceIds?.[i];
+      if(id && typeof monitoredOpponentPlayer==="function" && monitoredOpponentPlayer(id))return true;
+      if(id && circuit(m)==="itf")return false;
+      const person=courtWatchPlayerByName(name),known=person?.profileSync?.tennisEurope?.profileId;
+      return !!person && !(id && known && circuit(m)==="tennis-europe" && String(id).toLowerCase()!==String(known).toLowerCase());
+    });
+  return `vs <span class="opponentName${sharedPair ? " agendaSharedPair" : ""}">${people}</span><span class="opponentClub">${club}</span>`;
 }
 function agendaResultHtml(m, x) {
   if (!matchResultText(m)) return "";
-  const names = m.opponentOptions?.length
-      ? m.opponentOptions
-      : String(x.op || "").split(/\s*\/\s*|\s+oppure\s+/i),
-    courtWatchOpponent =
-      names.length === 1 ? courtWatchPlayerByName(names[0]) : null,
+  const doubles = !!(x.isDouble || m.matchType === "doubles" || m.eventType === "doubles" || m.partner),
+    names = (m.opponentOptions?.length ? m.opponentOptions : [x.op || ""])
+      .flatMap(n => String(n).split(/\s*\/\s*|\s+oppure\s+/i)).map(n=>n.trim()).filter(Boolean),
+    opponents = names.map((name,i) => {
+      const id = (circuit(m)==="itf" ? m.opponentItfProfileIds : m.opponentTeProfileIds)?.[i] || m.opponentSourceIds?.[i];
+      const byId = id && typeof monitoredOpponentPlayer==="function" ? monitoredOpponentPlayer(id) : null;
+      if (byId || (id && circuit(m)==="itf")) return byId;
+      const byName = courtWatchPlayerByName(name);
+      const known = byName?.profileSync?.tennisEurope?.profileId;
+      return id && known && circuit(m)==="tennis-europe" && String(id).toLowerCase()!==String(known).toLowerCase() ? null : byName;
+    }),
+    shared = names.length === (doubles ? 2 : 1) && opponents.some(Boolean) && !/\boppure\b/i.test(x.op || ""),
     observedWon = typeof m.advances === "boolean" ? m.advances : m.won,
-    winner =
-      courtWatchOpponent && observedWon === true
-        ? readablePerson(m.playerName)
-        : courtWatchOpponent && observedWon === false
-          ? readablePerson(courtWatchOpponent.name)
-          : "";
+    team = observedWon ? [m.playerName,m.partner] : names.map((n,i)=>opponents[i]?.name||n),
+    winner = shared && typeof observedWon==="boolean" ? team.filter(Boolean).map(n=>readablePerson(n)).join(" / ") : "";
   return winner
-    ? `<p class="result sharedCourtWatchResult">Vincitore: ${esc(winner)} · Risultato: ${esc(matchResultText(m))}</p>`
+    ? `<p class="result sharedCourtWatchResult">${doubles ? "Vincitori" : "Vincitore"}: ${esc(winner)} · Risultato: ${esc(matchResultText(m))}</p>`
     : `<p class="result${m.advances === false ? " loss" : m.advances === true ? " win" : ""}">Risultato: ${esc(matchResultText(m))}</p>`;
 }
 function plainOpponentHtml(m, x) {
