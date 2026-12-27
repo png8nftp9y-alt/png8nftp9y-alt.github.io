@@ -132,9 +132,21 @@ test('participant edit replaces selection, retains event identity and metadata, 
   assert.equal((await call(req('PATCH',patch,{auth:false}))).status,401);assert.equal(d.writes(),unchanged);
  }finally{d.close()}
 });
-test('new events accept only federal camps, existing other event types stay readable',async()=>{
+test('red team event saves through API, survives reload and projects red; identical retry writes zero',async()=>{
  const d=fixture();try{
-  const call=r=>worker.fetch(r,{DB:d.db}),before=d.writes();for(const color of ['fitp','tennis-europe','itf','red','gray'])assert.equal((await call(req('POST',{...input,color}))).status,400);
+  const call=r=>worker.fetch(r,{DB:d.db}),body={...input,color:'red',name:'Gara a squadre'};
+  const response=await call(req('POST',body));assert.equal(response.status,200);const {event}=await response.json();assert.equal(event.color,'red');
+  const before=d.writes(),retry=await call(req('POST',body));assert.equal(retry.status,200);assert.equal((await retry.json()).event.id,event.id);assert.equal(d.writes(),before);
+  const events=(await(await call(req('GET'))).json()).events;assert.equal(events.length,1);assert.equal(events[0].color,'red');
+  const projected=calendarEventTournaments(events,new Set([player]));assert.equal(projected[0].eventColor,'red');assert.equal(projected[0].competitionId,event.id);
+  assert.equal((await call(req('POST',{...body,playerIds:['stranger']}))).status,403);assert.equal((await call(req('POST',body,{auth:false}))).status,401);assert.equal((await call(req('POST',body,{origin:'https://evil.test'}))).status,403);assert.equal(d.writes(),before);
+  assert.equal((await call(req('DELETE',null,{id:event.id}))).status,200);assert.deepEqual(await calendarEvents(d.db,owner,'main'),[]);
+ }finally{d.close()}
+});
+
+test('new events accept federal camps and red team events, other event types stay readable',async()=>{
+ const d=fixture();try{
+  const call=r=>worker.fetch(r,{DB:d.db}),before=d.writes();for(const color of ['fitp','tennis-europe','itf','gray'])assert.equal((await call(req('POST',{...input,color}))).status,400);
   assert.equal(d.writes(),before);d.execute('INSERT INTO user_calendar_events VALUES(?,?,?,?,?)',[owner,'main','manual-11111111-2222-3333-4444-555555555555',JSON.stringify({...input,color:'red'}),'2026-11-22']);
   assert.equal((await calendarEvents(d.db,owner,'main'))[0].color,'red');
  }finally{d.close()}

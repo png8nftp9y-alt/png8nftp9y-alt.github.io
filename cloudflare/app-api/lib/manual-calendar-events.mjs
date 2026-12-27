@@ -102,7 +102,7 @@ export async function writeCalendarEvent(request,db,userId,group,membership) {
   return {success:true,event:{...next,id:previous.id}};
  }
  let event,body;try{body=await request.json();event=validateCalendarEvent(body)}catch{return {status:400,error:'invalid_calendar_event'}}
- if(event.color!=='purple')return {status:400,error:'unsupported_calendar_event_type'};
+ if(!['purple','red'].includes(event.color))return {status:400,error:'unsupported_calendar_event_type'};
  if(body.requestId!==undefined&&!/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/.test(body.requestId))return {status:400,error:'invalid_calendar_event'};
  const rows=await db.prepare(`SELECT courtwatch_id FROM ${membership} WHERE user_id=?`).bind(userId).all();
  const ids=new Set((rows.results||[]).map(row=>row.courtwatch_id));
