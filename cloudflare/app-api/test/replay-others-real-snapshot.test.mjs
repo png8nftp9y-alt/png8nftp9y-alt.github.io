@@ -71,7 +71,7 @@ globalThis.fetch=async(url,init={})=>{
  return Response.json({success:true,result:[{name:'courtwatch-app',uuid:'fixture-db'}]});
 };`);
   const snapshot=join(directory,'snapshot.json');await writeFile(snapshot,'{"stale":true}');
-  const result=spawnSync(process.execPath,['--import',join(directory,'fetch.mjs'),join(directory,'tools/replay.mjs')],{cwd:directory,encoding:'utf8',env:{...process.env,COURTWATCH_R2_REPLAY_CACHE_DIR:join(directory,'r2-cache'),COURTWATCH_REPLAY_GROUP:group,COURTWATCH_OTHERS_SNAPSHOT_PATH:snapshot,CLOUDFLARE_ACCOUNT_ID:'a'.repeat(32),CLOUDFLARE_API_TOKEN:'fixture',R2_BUCKET:'courtwatch-archive',R2_ACCOUNT_ID:'a'.repeat(32),R2_ACCESS_KEY_ID:'fixture',R2_SECRET_ACCESS_KEY:'fixture'}});
+  const result=spawnSync(process.execPath,['--import',join(directory,'fetch.mjs'),join(directory,'tools/replay.mjs')],{cwd:directory,encoding:'utf8',env:{...process.env,COURTWATCH_R2_REPLAY_CACHE_DIR:join(directory,'r2-cache'),COURTWATCH_REPLAY_GROUP:group,COURTWATCH_OTHERS_SNAPSHOT_PATH:snapshot,COURTWATCH_R2_REPLAY_CACHE_DIR:join(directory,'r2-replay-cache'),CLOUDFLARE_ACCOUNT_ID:'a'.repeat(32),CLOUDFLARE_API_TOKEN:'fixture',R2_BUCKET:'courtwatch-archive',R2_ACCOUNT_ID:'a'.repeat(32),R2_ACCESS_KEY_ID:'fixture',R2_SECRET_ACCESS_KEY:'fixture'}});
   assert.equal(result.status,outcome==='valid'?0:1,result.stderr+'\n'+result.stdout);
   if(outcome==='valid'){const saved=JSON.parse(await readFile(snapshot,'utf8'));assert.equal(saved.group,group);assert.equal(saved.players[0].id,'r2-player');}
   else {await assert.rejects(access(snapshot),{code:'ENOENT'});assert.match(result.stdout,/diagnostic_failed/);assert.match(result.stdout,outcome==='missing'?/runtime_r2_document_missing/:outcome==='denied'?/GET:http_403/:/runtime_document_corrupt/);}
