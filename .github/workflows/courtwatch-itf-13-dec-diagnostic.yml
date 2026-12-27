@@ -1,0 +1,68 @@
+name: Court Watch ITF 13 December read-only diagnostic
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/courtwatch-itf-13-dec-diagnostic.yml']
+  workflow_dispatch:
+permissions: {contents: read}
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+      R2_BUCKET: ${{ secrets.R2_BUCKET }}
+      AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+      AWS_DEFAULT_REGION: auto
+    steps:
+      - name: Read indexed ITF tournaments and retained OOP rows
+        shell: bash
+        run: |
+          set -euo pipefail
+          node <<'JS'
+          const {execFileSync}=require('node:child_process');
+          const fs=require('node:fs'),os=require('node:os'),path=require('node:path');
+          (async()=>{
+            const account=process.env.R2_ACCOUNT_ID,token=process.env.CLOUDFLARE_API_TOKEN,bucket=process.env.R2_BUCKET;
+            if(!account||!token||!bucket||!process.env.AWS_ACCESS_KEY_ID||!process.env.AWS_SECRET_ACCESS_KEY) throw Error('missing credentials');
+            const sql="SELECT source_tournament_id,start_date,end_date FROM tournaments WHERE circuit='itf' AND start_date <= ? AND end_date >= ? LIMIT 100";
+            const u='https://api.cloudflare.com/client/v4/accounts/'+account+'/d1/database/cc3b23ac-7f90-4a4d-9ec3-44f0f22e6fda/query';
+            const resp=await fetch(u,{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({sql,params:['2026-12-13','2026-12-13']}),signal:AbortSignal.timeout(30000)});
+            const data=await resp.json();if(!resp.ok||!data.success||!data.result?.[0]?.success)throw Error('D1 query failed');
+            const tournaments=data.result[0].results||[];
+            if(tournaments.length===100) throw Error('tournament limit reached; coverage incomplete');
+            const ids=new Set(tournaments.map(x=>String(x.source_tournament_id||'').toUpperCase()));
+            const dir=fs.mkdtempSync(path.join(os.tmpdir(),'cw-itf-'));
+            function get(key) {
+              const file=path.join(dir,'item');
+              try {
+                execFileSync('aws',['--endpoint-url','https://'+account+'.r2.cloudflarestorage.com','s3api','get-object','--bucket',bucket,'--key',key,file,'--no-cli-pager'],{stdio:['ignore','ignore','pipe'],timeout:15000});
+                return JSON.parse(fs.readFileSync(file,'utf8'));
+              } catch(e) {if(/NoSuchKey|\(404\)/.test(String(e.stderr||'')))return null;throw Error('R2 object read failed');}
+            }
+            try {
+              const tasks=[],results=new Map();
+              for(const mode of ['live','history']){
+                const ck=get('itf/oop-v1/'+mode+'/checkpoint.json');
+                if(!ck?.competitions)throw Error('missing checkpoint: '+mode);
+                const keys=new Set();
+                for(const [id,item] of Object.entries(ck.competitions))if(ids.has(id.toUpperCase()))for(const b of item.buckets||[])keys.add(String(b));
+                for(const b of keys)tasks.push({mode,b});
+              }
+              if(tasks.length>80)throw Error('more than 80 R2 buckets: bounded diagnostic stopped');
+              for(const task of tasks){
+                const doc=get('itf/oop-v1/'+task.mode+'/players/'+task.b+'.json');
+                if(!doc?.players)throw Error('indexed R2 bucket missing');
+                for(const rows of Object.values(doc.players))for(const m of rows){
+                  if(m.date!=='2026-12-13'||!ids.has(String(m.competitionId||'').toUpperCase()))continue;
+                  const key=String(m.competitionId)+'|'+String(m.sourceMatchId);
+                  const old=results.get(key);if(!old||String(m.observedAt||'')>String(old.observedAt||''))results.set(key,m);
+                }
+              }
+              const list=[...results.values()].map(m=>({competitionId:m.competitionId,sourceMatchId:m.sourceMatchId,date:m.date,event:m.event,draw:m.draw,round:m.round,roundName:m.roundName,roundNumber:m.roundNumber,eventClassificationCode:m.eventClassificationCode,teamEntries:(m.teams||[]).map(t=>t.entryStatus||''),observedAt:m.observedAt}));
+              console.log(JSON.stringify({date:'2026-12-13',tournaments:tournaments.length,buckets:tasks.length,matches:list},null,2));
+            } finally {fs.rmSync(dir,{recursive:true,force:true});}
+          })().catch(e=>{console.error(e.message);process.exitCode=1});
+          JS
