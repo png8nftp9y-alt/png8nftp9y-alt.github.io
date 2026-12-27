@@ -18,16 +18,16 @@ const tournaments=[...tournamentMap.values()],matches=[...matchMap.values()].sor
 const historicalSync=process.env.TE_SYNC_HISTORICAL==='1'||process.env.TE_INCREMENTAL==='0';
 // Historical recovery also uses guarded writes: never clear the archive first.
 const incremental=true,importTournaments=historicalSync?tournaments:(live.tournaments||[]),importMatches=historicalSync?matches:[...(live.matches||[])];
-// A push can repair verified labels on existing historical matches outside the live window.
+// Re-evaluate verified history on ordinary runs as memberships change. The delta planner skips confirmed units.
 // Do not modify the live snapshot or select a stale historical version of a live match.
-if(!historicalSync && process.env.GITHUB_EVENT_NAME==='push' && historical.designationProjection){
+if(!historicalSync && historical.designationProjection){
  const liveIds=new Set(importMatches.map(m=>m.id)),verified=new Set(historical.verifiedMatchIds||[]);
  for(const m of matches){
-  if(liveIds.has(m.id)||!m.date||!(m.players||[]).some(p=>p.designationEvidence?.sourcePolicy==='oop_only'&&(p.seed||p.entryType)))continue;
+  if(liveIds.has(m.id)||!m.date||![...(m.players||[]),...(m.possibleOpponentPlayers||[])].some(p=>p.designationEvidence?.sourcePolicy==='oop_only'&&(p.seed||p.entryType)))continue;
   if(!verified.has(m.id))continue;
   importMatches.push(m);liveIds.add(m.id);
  }
- console.log('TE_AGENDA_LABEL_REPAIRS='+ (importMatches.length-(live.matches||[]).length));
+ console.log('TE_AGENDA_LABEL_CANDIDATES='+ (importMatches.length-(live.matches||[]).length));
 }
 const identities=new Map();
 for(const match of matches)for(const player of match.players||[]){const key=`${player.nationality||''}|${norm(player.name)}`,date=isoDate(match.date),old=identities.get(key)||{identityKey:key,displayName:player.name,normalizedName:norm(player.name),nationality:player.nationality||'',occurrences:0,firstMatchDate:date,lastMatchDate:date};old.occurrences++;if(date<old.firstMatchDate)old.firstMatchDate=date;if(date>old.lastMatchDate)old.lastMatchDate=date;identities.set(key,old)}

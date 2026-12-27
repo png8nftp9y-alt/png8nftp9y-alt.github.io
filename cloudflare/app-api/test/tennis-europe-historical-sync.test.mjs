@@ -149,3 +149,20 @@ test('push selects only projected historical OOP evidence outside the live snaps
  assert.equal(f.manifest.imported.matches,3);
  assert.equal(f.manifest.counts.liveMatches,1);
 });
+test('automatic agenda run adds newly observed history without a push and skips confirmed replay',async t=>{
+ const db=new DatabaseSync(':memory:');t.after(()=>db.close());db.exec(schema);
+ const base=await fixture(t,{TE_SYNC_HISTORICAL:'1'});applyFiles(db,base.files);
+ const initial=await planDelta(sourceUnits(base.files),new Map(),queryFixture(db).query);
+ const f=await fixture(t,{GITHUB_EVENT_NAME:'workflow_run'},0,h=>{
+  h.designationProjection={matchedMatches:1};h.verifiedMatchIds=['match:17'];
+  for(const i of [17,18])for(const [j,p] of h.matches[i].players.entries())
+   Object.assign(p,{seed:j?2:4,entryType:j?'LL':'Q',designationEvidence:{sourcePolicy:'oop_only'}});
+ });
+ assert.equal(f.manifest.imported.matches,1);
+ const units=sourceUnits(f.files),delta=await planDelta(units,initial.next,queryFixture(db).query);
+ assert.equal(delta.stats.selectedMatches,1);applyFiles(db,delta.files);
+ const labels=db.prepare("SELECT payload FROM match_participants WHERE match_id='match:17' ORDER BY participant_key").all().map(row=>JSON.parse(row.payload));
+ assert.deepEqual(labels.map(p=>[p.seed,p.entryType]),[[4,'Q'],[2,'LL']]);
+ const repeat=await planDelta(units,delta.next,async()=>assert.fail('confirmed matches should not be queried again'));
+ assert.deepEqual(repeat.files,{});
+});

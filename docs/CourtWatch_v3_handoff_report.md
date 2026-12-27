@@ -13092,3 +13092,6 @@ Shared doubles results use the winning pair and blue text when both sides includ
 
 ## Agenda winner regression check
 Exercise the rendered winner and score for shared singles and doubles in release safety. Cover both winning sides in the Agenda suite. No change to production data or rendering.
+
+## Automatic Tennis Europe history for newly observed players
+Use the existing TCL and Others projection in ordinary Agenda runs. Pass verified, labeled historical matches to the incremental planner even with an empty live queue. Keep current live matches authoritative. TE_AGENDA_LABEL_CANDIDATES counts candidates, TE_D1_DELTA reports selected changes. Regression coverage checks an automatic addition, both sides and replay without domain writes.
