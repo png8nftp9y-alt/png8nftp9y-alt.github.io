@@ -4197,6 +4197,12 @@ function renderOpponentHistory(data) {
     body = $("opponentTournamentHistory");
   const profileRanking = $("opponentProfileRanking"),
     profile = data.profile || null;
+  const profileClub = $("opponentProfileClub");
+  if (profileClub) {
+    const club = data.fitpMetadata?.club ? displayPlayerClub(data.fitpMetadata.club) : "";
+    profileClub.textContent = club ? `Circolo: ${club}` : "";
+    profileClub.hidden = !club;
+  }
   if (profileRanking) {
     profileRanking.textContent = [opponentFitpRankingText(data.fitpMetadata), opponentEuropeRankingText(profile)].filter(Boolean).join('\n');
     profileRanking.hidden = !profileRanking.textContent;
@@ -4480,7 +4486,7 @@ function renderOpponentProfile(identity, name, event = "", initialNationality = 
   follow.title = "Aggiungi giocatore";
   follow.setAttribute("aria-label", "Aggiungi giocatore");
   $("profileContent").innerHTML =
-    `<div class="card opponentProfileHero"><div class="opponentProfileIdentity"><h2>${esc(readablePerson(name))}</h2><span id="opponentCircuitProfiles" class="playerCircuitProfiles"></span><span id="opponentProfileCurrentNationality" class="opponentProfileNationality"${flag ? "" : " hidden"}>${flag}</span><span id="opponentProfileRanking" class="opponentProfileRanking" hidden></span></div></div><div class="card opponentHistoryPlaceholder"><div class="cardHead"><h3>Tornei</h3></div><div id="opponentTournamentHistory" aria-busy="true"></div><p class="opponentFollowHint"><button type="button" data-follow-opponent>Aggiungi giocatore</button></p></div>`;
+    `<div class="card opponentProfileHero"><div class="opponentProfileIdentity"><h2>${esc(readablePerson(name))}</h2><span id="opponentCircuitProfiles" class="playerCircuitProfiles"></span><span id="opponentProfileCurrentNationality" class="opponentProfileNationality"${flag ? "" : " hidden"}>${flag}</span><span id="opponentProfileRanking" class="opponentProfileRanking" hidden></span></div><p id="opponentProfileClub" class="playerClub" hidden></p></div><div class="card opponentHistoryPlaceholder"><div class="cardHead"><h3>Tornei</h3></div><div id="opponentTournamentHistory" aria-busy="true"></div><p class="opponentFollowHint"><button type="button" data-follow-opponent>Aggiungi giocatore</button></p></div>`;
   $("homeView").classList.remove("active");
   $("profileView").classList.add("active");
   $("profileContent").querySelector("[data-follow-opponent]")?.addEventListener("click", (event) => {

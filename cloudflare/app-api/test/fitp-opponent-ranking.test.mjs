@@ -8,13 +8,13 @@ import {readFileSync} from 'node:fs';
 const api=readFileSync(new URL('../src/index.js',import.meta.url),'utf8');
 const ui=readFileSync(new URL('../../../v3.js',import.meta.url),'utf8');
 
-async function profile(metadata){
- const identity={name:'Test Person',sourceCircuit:'fitp',sourcePlayerId:'9171628'};
+async function profile(metadata,fitp=true,onProfile){
+ const identity={name:'Test Person',sourceCircuit:fitp?'fitp':'itf',sourcePlayerId:'9171628'};
  const c={opponentItfOopHistory,annotateAgendaTimeZones,enrichItfOopDrawLabels,
   linkedOpponentIdentity:async()=>identity,
   localEuropeOpponentIdentity:async()=>null,
   searchIdentityProfile:async()=>identity,
-  playerCircuitIdentities:()=>[],
+  playerCircuitIdentities:()=>fitp?[{circuit:'fitp',profileId:'9171628'}]:[],
   tennisEuropeOpponentHistory:async()=>({profile:null,tournaments:[]}),
   playerEntryTournaments:async()=>[],
   otherCircuitOpponentHistory:async()=>[],
@@ -34,8 +34,17 @@ async function profile(metadata){
  const b=api.indexOf('function adminAuthorized',a);
  vm.runInContext(api.slice(a,b)+';this.run=universalOpponentHistory;',c);
  return c.run({DB:{prepare(){return{bind(){return{first:async()=>null}}}}}},
-  {name:'Test Person',profileId:'9171628',asOf:'2026-11-15'});
+  {name:'Test Person',profileId:'9171628',asOf:'2026-11-15',onProfile});
 }
+
+test('FITP club without ranking reaches progressive and complete headers; other circuits do not acquire FITP metadata',async()=>{
+ let header;
+ const result=await profile({club:'Tennis Club Lecco'},true,value=>{header=value;});
+ assert.equal(header.fitpMetadata.club,'Tennis Club Lecco');
+ assert.equal(result.fitpMetadata.club,'Tennis Club Lecco');
+ assert.equal(result.fitpMetadata.ranking,'');
+ assert.equal((await profile({club:'Other club'},false)).fitpMetadata,null);
+});
 
 test('archived rank reaches opponent API without sheet timestamp',async()=>{
  const d=await profile({

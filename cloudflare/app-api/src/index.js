@@ -199,7 +199,7 @@ async function universalOpponentHistory(env,options){
  summary.catch(()=>{});
  function pack({person,profiles,current},historyProfile){
   const profile=opponentEuropeProfile({person,historyProfile,rankings:current.rankings,latestRankingDates:current.latestRankingDates,event:options.event});
-  return {fitpMetadata:(person.fitpRanking||person.fitpMetadataUpdatedAt)?{club:person.club||'',ranking:person.fitpRanking||'',updatedAt:person.fitpMetadataUpdatedAt||null,source:person.fitpRankingSource||'',observedAt:person.fitpRankingObservedAt||null}:null,
+  return {fitpMetadata:(person.fitpRanking||person.fitpMetadataUpdatedAt||(person.club&&playerCircuitIdentities(person).some(p=>p.circuit==='fitp')))?{club:person.club||'',ranking:person.fitpRanking||'',updatedAt:person.fitpMetadataUpdatedAt||null,source:person.fitpRankingSource||'',observedAt:person.fitpRankingObservedAt||null}:null,
    profile:{...profile,itfJuniorRanking:person.itfJuniorRanking||null},
    circuitProfiles:[...new Map([...(profiles.get(person)||circuitProfiles(person)),...(identity?.circuitProfiles||[])].map(p=>[p.circuit,p])).values()]};
  }

@@ -13095,3 +13095,7 @@ Exercise the rendered winner and score for shared singles and doubles in release
 
 ## Automatic Tennis Europe history for newly observed players
 Use the existing TCL and Others projection in ordinary Agenda runs. Pass verified, labeled historical matches to the incremental planner even with an empty live queue. Keep current live matches authoritative. TE_AGENDA_LABEL_CANDIDATES counts candidates, TE_D1_DELTA reports selected changes. Regression coverage checks an automatic addition, both sides and replay without domain writes.
+
+
+## Opponent FITP club header — 2026-12-27
+Opponent header displays the existing FITP club under the identity row using textContent and the existing club formatter. Unknown/empty club remains hidden and is cleared between renders. API metadata also retains a club-only FITP identity when ranking and sheet timestamp are absent; non-FITP identities do not gain FITP metadata from an unrelated club. Both progressive and complete responses are covered. No additional queries, FITP requests, R2 operations or schema changes. v3.js cache version incremented. All 11 targeted header, API metadata and ranking layout tests pass locally.
