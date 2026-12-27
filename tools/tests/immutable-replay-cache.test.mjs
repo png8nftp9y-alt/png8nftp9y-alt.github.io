@@ -17,3 +17,12 @@ test('real replay adapter uses encrypted cache while keeping mutable reads live'
   await a.get('fitp/cache/pointers/current.json');await b.get('fitp/cache/pointers/current.json');assert.equal(calls,3);assert.equal('put' in a,false);
  }finally{if(prior===undefined)delete process.env.COURTWATCH_R2_REPLAY_CACHE_DIR;else process.env.COURTWATCH_R2_REPLAY_CACHE_DIR=prior}
 }));
+
+test('runtime audit reuses 1599 immutable objects across runs; changed keys and mutable pointers stay fresh',()=>fixture(async directory=>{
+ let reads=0;const archive={get:async key=>{reads++;return{json:async()=>({key})}}};
+ const keys=Array.from({length:1599},(_,i)=>'runtime/documents/v1/'+i.toString(16).padStart(64,'0')+'/dist/v3/players.json');
+ const cold=immutableReplayCache(archive,{directory,env});for(const key of keys)await cold.get(key);assert.equal(reads,1599);
+ const warm=immutableReplayCache(archive,{directory,env});for(const key of keys)await warm.get(key);assert.equal(reads,1599);
+ await warm.get('runtime/documents/v1/'+'f'.repeat(64)+'/dist/v3/players.json');assert.equal(reads,1600);
+ await warm.get('runtime/documents/pointers/current.json');await warm.get('runtime/documents/pointers/current.json');assert.equal(reads,1602);
+}));

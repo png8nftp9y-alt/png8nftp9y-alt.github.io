@@ -9,7 +9,7 @@ import {loadObservedCoverage,renderObservedCoverage} from '../lib/admin-observed
 import {mergeTennisEuropeProjection} from '../lib/tennis-europe-participant-labels.mjs';
 import {readOpponentProfilePayload} from '../lib/opponent-profile-r2-reader.mjs';
 import {matchR2ReadResponse} from '../lib/match-data-r2-reader.mjs';
-import {matchPayloadReadDb} from '../lib/match-data-r2-hydration.mjs';
+import {createMatchPayloadHydrator,matchPayloadReadDb} from '../lib/match-data-r2-hydration.mjs';
 import {itfAcceptanceListResponse,loadItfAcceptanceAvailability,decorateItfAcceptanceAvailability,withItfAcceptanceAvailability} from '../lib/itf-acceptance-list.mjs';
 import {officialItfDrawUrl} from '../lib/itf-official-draw-url.mjs';
 import {loadTournamentDrawCatalogue} from '../lib/tournament-draw-catalogue.mjs';
@@ -568,12 +568,15 @@ export default{
       const assetPath=new URL(request.url).pathname;
       if((['GET','HEAD'].includes(request.method)&&['/places/overture-it.json','/places/NOTICE.txt'].includes(assetPath))||['/v3.js','/v3.css'].includes(assetPath)||(['GET','HEAD'].includes(request.method)&&/^\/flags\/(?:[a-z]{2}|mx-flat)\.svg$/.test(assetPath)))return env.ASSETS.fetch(request);
       if(request.method==='OPTIONS')return new Response(null,{status:204,headers:cors});
-      env={...env,DB:matchPayloadReadDb(env.DB,env.ARCHIVE)};
+      const warm=request.method==='GET'&&/^\/app(?:-api|\/api)\/app-snapshot\/?$/.test(assetPath)&&env.MATCH_WARM_CACHE!=='off'&&ctx?.waitUntil;
+      const metrics=warm?{hits:0,gets:0}:null;
+      env={...env,DB:metrics?matchPayloadReadDb(env.DB,env.ARCHIVE,{hydrate:createMatchPayloadHydrator(env.ARCHIVE,metrics)}):matchPayloadReadDb(env.DB,env.ARCHIVE)};
       const url=new URL(request.url),path=url.pathname.replace(/\/$/,'');
       if(path==='/app'||path.startsWith('/app-api/')||path.startsWith('/app/api/')){
         const api=path.replace(/^\/app(?:-api|\/api)/,''),enabled=(request.method==='GET'&&(api==='/player-search'||api==='/app-snapshot'||api==='/opponent-profile'))||(request.method==='POST'&&api==='/courtwatch-player');
         const timing=playerLoadTiming(enabled);
-        return timing.response(await timing.measure('total',()=>protectedApp(request,env,path,url,timing)));
+        try{return timing.response(await timing.measure('total',()=>protectedApp(request,env,path,url,timing)));}
+        finally{if(metrics&&(metrics.hits||metrics.gets))console.log('R2_MATCH_SNAPSHOT='+JSON.stringify(metrics));}
       }
       if(path==='/admin/match-data-r2/read')return matchR2ReadResponse(request,env,{authorized:adminAuthorized(request,env)});
       if(path==='/admin'||path.startsWith('/admin/')||path==='/admin/query-export'||path==='/admin/override'||path==='/admin/override/undo'||path==='/admin/r2'||path==='/admin/r2/object'){if(!env.ADMIN_TOKEN)return new Response('Admin non configurata',{status:503,headers:adminHeaders});if(!adminAuthorized(request,env))return new Response('Autenticazione richiesta',{status:401,headers:{...adminHeaders,'WWW-Authenticate':'Basic realm="Court Watch Admin", charset="UTF-8"'}});if(path==='/admin/coverage'&&request.method==='GET'){

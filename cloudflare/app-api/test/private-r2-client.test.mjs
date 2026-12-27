@@ -38,3 +38,9 @@ test('missing credentials, denied requests, redirects and unknown errors never b
  const missing=privateR2Client({env,fetcher:async()=>new Response('',{status:404})});assert.equal(await missing.get('a'),null);await assert.rejects(missing.put('a','x'),/PUT:http_404/);
  const denied=privateR2Client({env,fetcher:async()=>new Response('',{status:403})});await assert.rejects(denied.get('a'),/GET:http_403/);
 });
+
+test('operation metrics count actual GET/PUT attempts and retries without exposing credentials',async()=>{
+ let calls=0;const c=privateR2Client({env,sleep:async()=>{},fetcher:async()=>new Response('{}',{status:++calls===1?503:200})});
+ await c.get('object');await c.put('object','value');assert.deepEqual(c.metrics(),{classA:1,classB:2,total:3,retries:1});
+ const changed=c.metrics();changed.classA=99;assert.equal(c.metrics().classA,1);assert.doesNotMatch(JSON.stringify(c.metrics()),/secret|bucket|access|object/);
+});

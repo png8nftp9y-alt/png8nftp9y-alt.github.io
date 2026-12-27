@@ -66,7 +66,7 @@ test('real app snapshot and personal history are identical with content exclusiv
   d.execute('INSERT INTO results VALUES(?,?,?,?,?,?)',['result','t','m','fitp','2026-12-02',JSON.stringify({score:'6-2 6-3'})]);
   d.execute('INSERT INTO schedules VALUES(?,?,?,?,?,?)',['schedule','t','m','fitp','2026-12-02',JSON.stringify({court:'1'})]);
   const sourceKey='fitp|id:000123';d.execute('INSERT INTO user_app_player_additions VALUES(?,?,?,?,?)',['user-federico-181099',player.id,sourceKey,JSON.stringify(player),'2026-12-02']);d.execute('INSERT INTO user_app_other_players VALUES(?,?,?)',['user-federico-181099',player.id,'2026-12-02']);
-  const request=()=>worker.fetch(new Request('https://example.test/app/api/app-snapshot?group=others',{headers:{'Cf-Access-Authenticated-User-Email':'federico181099@gmail.com','X-CourtWatch-Group':'others'}}),{DB:d.db,ARCHIVE:archive});
+  const request=(ctx)=>worker.fetch(new Request('https://example.test/app/api/app-snapshot?group=others',{headers:{'Cf-Access-Authenticated-User-Email':'federico181099@gmail.com','X-CourtWatch-Group':'others'}}),{DB:d.db,ARCHIVE:archive},ctx);
   const legacy=await personalCircuitHistory(d.db,player);assert.equal(legacy.matches.length,1);
   const baselineResponse=await request();assert.equal(baselineResponse.status,200);const baseline=await baselineResponse.json();assert.equal(baseline.matches.length,1);
   for(const [table,definition]of Object.entries(MATCH_TABLES))for(const r of d.execute('SELECT * FROM '+table)){
@@ -77,6 +77,12 @@ test('real app snapshot and personal history are identical with content exclusiv
   const response=await request();assert.equal(response.status,200,await response.clone().text());const actual=await response.json();
   assert.deepEqual(actual.matches,baseline.matches);assert.deepEqual(actual.tournaments,baseline.tournaments);assert.deepEqual(actual.players,baseline.players);
   assert.equal(d.writes(),before);assert.equal(archive.puts,puts);assert(archive.reads>0);
+  const ctx={waitUntil(){}},start=archive.reads;
+  assert.deepEqual((await (await request(ctx)).json()).matches,baseline.matches);
+  const cold=archive.reads-start;assert.ok(cold>0);
+  assert.deepEqual((await (await request(ctx)).json()).matches,baseline.matches);
+  assert.equal(archive.reads-start,cold);
+  assert.equal(archive.puts,puts);assert.equal(d.writes(),before);
   archive.data.clear();const log=console.error;console.error=()=>{};try{const failed=await request();assert.equal(failed.status,500);assert.deepEqual(await failed.json(),{error:'internal_error'});}finally{console.error=log;}
   assert.equal(d.writes(),before);assert.equal(archive.puts,puts);
  }finally{d.close();}

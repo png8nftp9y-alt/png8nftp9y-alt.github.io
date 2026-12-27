@@ -12,7 +12,7 @@ export function referenceComparableRows(rows,incoming){
   if(reference.circuit!==row.circuit||reference.source_player_id!==row.source_player_id)throw Error('opponent_reference_comparison_identity');
   const candidate=desired.get(row.circuit+'|'+row.source_player_id),marked={...row,_opponentR2Reference:row.payload};
   if(!candidate)return marked;
-  const payload=JSON.stringify({circuit:candidate.circuit,sourcePlayerId:candidate.sourcePlayerId,normalizedName:candidate.normalizedName,displayName:candidate.displayName,tournaments:candidate.tournaments});
+  const payload=JSON.stringify({circuit:candidate.circuit,sourcePlayerId:candidate.sourcePlayerId,normalizedName:candidate.normalizedName,displayName:candidate.displayName,tournaments:candidate.tournaments,...(candidate.withdrawnTournaments?.length?{withdrawnTournaments:candidate.withdrawnTournaments}:{})});
   const text=profileSourceText({...row,payload});
   if(reference.bytes!==Buffer.byteLength(text)||reference.sha256!==createHash('sha256').update(text).digest('hex'))return marked;
   identical++;return {...marked,payload};

@@ -1,6 +1,6 @@
 import fs from 'node:fs/promises';import path from 'node:path';
 import {createHash,createHmac,randomBytes,createCipheriv,createDecipheriv} from 'node:crypto';
-export const immutableReplayKey=key=>typeof key==='string'&&(/^(?:match-data\/v1\/objects|match-data\/v2\/packs)\/[a-z_]+\/[a-f0-9]{64}\.json$/.test(key)||/^opponent-profiles\/v1\/[a-f0-9]{64}\/(?:fitp|itf|tennis-europe)\/[^/]+\.json$/.test(key));
+export const immutableReplayKey=key=>typeof key==='string'&&(/^(?:match-data\/v1\/objects|match-data\/v2\/packs)\/[a-z_]+\/[a-f0-9]{64}\.json$/.test(key)||/^opponent-profiles\/v1\/[a-f0-9]{64}\/(?:fitp|itf|tennis-europe)\/[^/]+\.json$/.test(key)||/^runtime\/documents\/v1\/[a-f0-9]{64}\/(?:dist\/v3\/[a-z0-9_]+\.json|history\/itf_official_metadata\.json)$/.test(key));
 const hash=x=>createHash('sha256').update(x).digest('hex');
 // Cached envelopes remain subject to the normal identity, size and digest checks.
 // Only ciphertext is persisted; a cache from another bucket/key is unusable.

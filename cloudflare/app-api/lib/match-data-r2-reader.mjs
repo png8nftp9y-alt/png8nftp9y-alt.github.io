@@ -15,7 +15,32 @@ async function inflate(value,max){
  if(size!==value.bytes)throw Error('match_r2_size');const out=new Uint8Array(size);let offset=0;for(const c of chunks){out.set(c,offset);offset+=c.length;}
  if(await matchContentHash(out)!==value.sha256)throw Error('match_r2_integrity');return new TextDecoder('utf-8',{fatal:true}).decode(out);
 }
-export function createMatchR2Reader(archive,{onStorage}={}){
+// Per-isolate, per-binding. Never retain promises, handles, user responses or mutable lookups.
+const warmBuckets=new WeakMap();
+function warmRows(archive,metrics){
+ let pool=warmBuckets.get(archive);
+ if(!pool){pool={entries:new Map(),bytes:0};warmBuckets.set(archive,pool);}
+ const drop=key=>{const old=pool.entries.get(key);if(old){pool.bytes-=old.size;pool.entries.delete(key);}};
+ return {
+  get(key){
+   const entry=pool.entries.get(key);
+   if(!entry)return;
+   if(Date.now()>=entry.expires){drop(key);return;}
+   pool.entries.delete(key);pool.entries.set(key,entry);
+   metrics.hits++;return entry.text;
+  },
+  save(key,text){
+   const size=2*(text.length+key.length)+128;
+   if(size>256*1024)return;
+   drop(key);
+   while(pool.bytes+size>6*1024*1024||pool.entries.size>=4096)drop(pool.entries.keys().next().value);
+   pool.entries.set(key,{text,size,expires:Date.now()+300000});pool.bytes+=size;
+  }
+ };
+}
+export function createMatchR2Reader(archive,{onStorage,warmMetrics}={}){
+ const shared=warmMetrics&&archive?.get?warmRows(archive,warmMetrics):null;
+ const fetchObject=key=>{if(warmMetrics)warmMetrics.gets++;return archive.get(key);};
  const cache=new Map(),pending=new Map();let cacheBytes=0;
  function pack(table,key){
   if(cache.has(key))return Promise.resolve(cache.get(key).value);
@@ -24,7 +49,7 @@ export function createMatchR2Reader(archive,{onStorage}={}){
   task.then(()=>pending.delete(key),()=>pending.delete(key));return task;
  }
  async function loadPack(table,key){
-  if(cache.has(key))return cache.get(key).value;const object=await archive.get(key);if(!object)throw Error('match_r2_missing');const envelope=await object.json();
+  if(cache.has(key))return cache.get(key).value;const object=await fetchObject(key);if(!object)throw Error('match_r2_missing');const envelope=await object.json();
   if(envelope?.version!==2||envelope.table!==table||key!==`match-data/v2/packs/${table}/${envelope.sha256}.json`)throw Error('match_r2_identity');
   const text=await inflate(envelope,70*1024*1024),data=JSON.parse(text);
   if(data.version!==2||data.table!==table||!(data.previous===null||validMatchPack(table,data.previous))||!Array.isArray(data.rowTexts)||data.rowTexts.length<1||data.rowTexts.length>50||JSON.stringify(data)!==text)throw Error('match_r2_pack');
@@ -38,9 +63,12 @@ export function createMatchR2Reader(archive,{onStorage}={}){
  };
  async function resolve(reference,short){
   const ref=short?reference:validateMatchReference(reference);if(!archive?.get)throw Error('match_r2_required');let item;
-  if(ref.pack){item=(await pack(ref.table,ref.pack)).get(ref.sha256);if(!item)throw Error('match_r2_row_missing');}
-  else{const object=await archive.get(`match-data/v1/objects/${ref.table}/${ref.sha256}.json`);if(!object)throw Error('match_r2_missing');const value=await object.json();if(value?.version!==1||value.table!==ref.table||value.sha256!==ref.sha256||value.bytes!==ref.bytes)throw Error('match_r2_identity');const text=await inflate(value,64*1024*1024),stored=JSON.parse(text);if(stored.table!==ref.table||matchDataRowText(ref.table,stored.row)!==text)throw Error('match_r2_identity');item={text,row:stored.row};}
-  if(utf8.encode(item.text).length!==ref.bytes||!short&&JSON.stringify(matchRowIdentity(ref.table,item.row))!==JSON.stringify(ref.keys))throw Error('match_r2_identity');onStorage?.(ref.pack?'r2-pack':'r2-single');return structuredClone(item.row);
+  const cacheKey=shared&&JSON.stringify([ref.table,ref.pack||null,ref.sha256]);
+  const saved=shared?.get(cacheKey);
+  if(saved)item={text:saved,row:JSON.parse(saved).row};
+  else if(ref.pack){item=(await pack(ref.table,ref.pack)).get(ref.sha256);if(!item)throw Error('match_r2_row_missing');}
+  else{const object=await fetchObject(`match-data/v1/objects/${ref.table}/${ref.sha256}.json`);if(!object)throw Error('match_r2_missing');const value=await object.json();if(value?.version!==1||value.table!==ref.table||value.sha256!==ref.sha256||value.bytes!==ref.bytes)throw Error('match_r2_identity');const text=await inflate(value,64*1024*1024),stored=JSON.parse(text);if(stored.table!==ref.table||matchDataRowText(ref.table,stored.row)!==text)throw Error('match_r2_identity');item={text,row:stored.row};}
+  if(utf8.encode(item.text).length!==ref.bytes||!short&&JSON.stringify(matchRowIdentity(ref.table,item.row))!==JSON.stringify(ref.keys))throw Error('match_r2_identity');if(!saved)shared?.save(cacheKey,item.text);onStorage?.(ref.pack?'r2-pack':'r2-single');return structuredClone(item.row);
  }
 }
 // The canonical SHA-256 binds all columns, including the native keys.

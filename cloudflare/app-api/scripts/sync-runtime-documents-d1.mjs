@@ -50,6 +50,7 @@ const expected=plan.changed?plan.value:previous;if(actual!==expected)throw Error
 const report={status:'verified',sourceCommit,verifiedDocuments:documents.length,insertedVersions,unchangedVersions,releaseChanged:plan.changed,storage,metrics,documents:plan.manifest,cutoverEnabled:false};
 await fs.mkdir(root+'dist/v3/audits',{recursive:true});await fs.writeFile(root+'dist/v3/audits/runtime-documents-d1.json',JSON.stringify(report,null,2)+'\n');
 console.log('RUNTIME_DOCUMENTS_D1='+JSON.stringify(report));
+console.log('R2_OPERATIONS='+JSON.stringify({scope:'runtime-document-publication',...(archive?archive.metrics():{classA:0,classB:0,total:0,retries:0})}));
 
 }catch(error){
  const report={...failureReport,error:error.message,cloudflareCodes:error.cloudflareCodes||[]};

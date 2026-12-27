@@ -1,7 +1,7 @@
 // Resolve immutable content after SQL has selected rows. No queries, writes or fallback.
 import {createMatchR2Reader,validateMatchReference,matchContentHash} from './match-data-r2-reader.mjs';
 const own=(value,key)=>Object.prototype.hasOwnProperty.call(value,key);
-export function createMatchPayloadHydrator(archive){
+export function createMatchPayloadHydrator(archive,warmMetrics){
  let readerPromise,active=0,failure=null;const waiting=[];
  const stop=error=>{failure??=error;for(const waiter of waiting.splice(0))waiter.reject(failure);return failure;};
  async function enter(){if(failure)throw failure;if(active>=4)await new Promise((resolve,reject)=>waiting.push({resolve,reject}));else active++;}
@@ -12,7 +12,7 @@ export function createMatchPayloadHydrator(archive){
  }
  async function readContent(reference,expectedHash){
   const short=typeof reference==='string';if(!short)validateMatchReference(reference);
-  readerPromise??=Promise.resolve().then(async()=>createMatchR2Reader(typeof archive==='function'?await archive():archive));
+  readerPromise??=Promise.resolve().then(async()=>createMatchR2Reader(typeof archive==='function'?await archive():archive,{warmMetrics}));
   const reader=await readerPromise,row=await (short?reader.readShort(reference):reader.read(reference));
   if(expectedHash!==undefined&&(typeof expectedHash!=='string'||!/^[a-f0-9]{64}$/.test(expectedHash)||await matchContentHash(row.payload)!==expectedHash))throw Error('match_r2_payload_integrity');
   return row.payload;

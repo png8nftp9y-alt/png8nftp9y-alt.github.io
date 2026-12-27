@@ -62,6 +62,7 @@ env:
   R2_BUCKET: ${{ secrets.R2_BUCKET }}
   R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
   R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+  COURTWATCH_R2_REPLAY_CACHE_DIR: ${{ github.workspace }}/.courtwatch/opponent-history-r2
 
 jobs:
   check-source:
@@ -129,6 +130,14 @@ jobs:
         id: release_gate
         working-directory: .
         run: node tools/ensure-release-safety.mjs --expect "${{ needs.release-safety.outputs.code_fingerprint }}" --certificate .courtwatch/release-safety-cache --queue-only
+      - name: Reuse encrypted immutable opponent history
+        if: steps.release_gate.outputs.ready == 'true'
+        uses: actions/cache@v4
+        with:
+          path: .courtwatch/opponent-history-r2
+          key: opponent-history-r2-v1-${{ runner.os }}-${{ github.run_id }}-${{ github.job }}-${{ github.run_attempt }}
+          restore-keys: |
+            opponent-history-r2-v1-${{ runner.os }}-
       - name: Configure private R2 reads
         if: steps.release_gate.outputs.ready == 'true'
         env:
@@ -363,6 +372,14 @@ jobs:
         id: release_gate
         working-directory: .
         run: node tools/ensure-release-safety.mjs --expect "${{ needs.release-safety-retry-2.outputs.code_fingerprint }}" --certificate .courtwatch/release-safety-cache --queue-only
+      - name: Reuse encrypted immutable opponent history
+        if: steps.release_gate.outputs.ready == 'true'
+        uses: actions/cache@v4
+        with:
+          path: .courtwatch/opponent-history-r2
+          key: opponent-history-r2-v1-${{ runner.os }}-${{ github.run_id }}-${{ github.job }}-${{ github.run_attempt }}
+          restore-keys: |
+            opponent-history-r2-v1-${{ runner.os }}-
       - name: Configure private R2 reads
         if: steps.release_gate.outputs.ready == 'true'
         env:
@@ -597,6 +614,14 @@ jobs:
         id: release_gate
         working-directory: .
         run: node tools/ensure-release-safety.mjs --expect "${{ needs.release-safety-retry-3.outputs.code_fingerprint }}" --certificate .courtwatch/release-safety-cache --queue-only
+      - name: Reuse encrypted immutable opponent history
+        if: steps.release_gate.outputs.ready == 'true'
+        uses: actions/cache@v4
+        with:
+          path: .courtwatch/opponent-history-r2
+          key: opponent-history-r2-v1-${{ runner.os }}-${{ github.run_id }}-${{ github.job }}-${{ github.run_attempt }}
+          restore-keys: |
+            opponent-history-r2-v1-${{ runner.os }}-
       - name: Configure private R2 reads
         if: steps.release_gate.outputs.ready == 'true'
         env:

@@ -43,3 +43,14 @@ test('real generator replays raw references without private R2 credentials or pr
   assert.doesNotMatch(sql,/INSERT INTO opponent_entry_profiles|DELETE FROM opponent_entry_profiles/);
  }finally{await fs.rm(dir,{recursive:true,force:true})}
 });
+
+test('5000 unchanged withdrawn histories compare without R2 reads or profile rewrites; real withdrawal changes still differ',()=>{
+ const source=Array.from({length:5000},(_,i)=>({...desired,circuit:'fitp',sourcePlayerId:'withdrawn-'+i,withdrawnTournaments:[{competitionId:'WITHDRAWN',cancelled:true}]}));
+ const stored=source.map(remote),result=referenceComparableRows(stored,source);
+ assert.equal(result.metrics.identical,5000);assert.equal(result.metrics.r2Reads,0);
+ const incoming=source.map(p=>({circuit:p.circuit,sourcePlayerId:p.sourcePlayerId,normalizedName:p.normalizedName,displayName:p.displayName,payload:JSON.stringify(p)}));
+ const plan=buildIncrementalSyncPlan({current:result.rows.map(projected),incoming,keyOf:r=>r.circuit+'|'+r.sourcePlayerId});assert.equal(plan.writes,0);
+ const changed={...source[0],withdrawnTournaments:[...source[0].withdrawnTournaments,{competitionId:'NEW-WITHDRAWAL'}]};
+ assert.equal(referenceComparableRows([stored[0]],[changed]).metrics.identical,0);
+ const removed={...source[0],withdrawnTournaments:[]};assert.equal(referenceComparableRows([stored[0]],[removed]).metrics.identical,0);
+});

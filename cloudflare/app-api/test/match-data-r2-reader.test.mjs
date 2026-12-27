@@ -43,3 +43,29 @@ test('concurrent references share one pending pack read and retain independent v
  await new Promise(resolve=>setImmediate(resolve));assert.equal(typeof release,'function');release();const values=await Promise.all(tasks);
  assert.equal(archive.reads.length,1);assert.deepEqual(values,Array.from({length:20},(_,i)=>rows[i%2]));values[0].id='changed';assert.equal(values[2].id,'1');
 });
+test('warm snapshot rows stay isolated across bindings, versions, callers and audit reads',async()=>{
+ const archive=memory(),other=memory(),r=row('matches'),next={...r,payload:'{"changed":true}'};
+ await archiveMatchDataRow({archive,table:'matches',row:r});
+ await archiveMatchDataRow({archive,table:'matches',row:next});
+ const group=await packed(archive,'matches',[r]);
+ const metrics={hits:0,gets:0},read=(ref,bucket=archive)=>createMatchR2Reader(bucket,{warmMetrics:metrics}).read(ref);
+ for(const pack of [null,group.key]){
+  const ref=await matchReference('matches',r,{pack});
+  const first=await read(ref);first.payload='changed';
+  assert.deepEqual(await read(ref),r);
+  await assert.rejects(read({...ref,keys:['wrong']}),/identity/);
+  await assert.rejects(read(ref,other),/missing/);
+ }
+ assert.equal(metrics.gets,4);
+ assert.deepEqual(await read(await matchReference('matches',next)),next);
+ archive.data.clear();
+ await assert.rejects(createMatchR2Reader(archive).read(await matchReference('matches',r)),/missing/);
+});
+test('warm rows expire and errors are never retained',async t=>{
+ const archive=memory(),r=row('matches'),ref=await matchReference('matches',r);
+ const read=()=>createMatchR2Reader(archive,{warmMetrics:{hits:0,gets:0}}).read(ref);
+ await assert.rejects(read(),/missing/);
+ await archiveMatchDataRow({archive,table:'matches',row:r});await read();archive.data.clear();
+ const now=Date.now();t.mock.method(Date,'now',()=>now+300001);
+ await assert.rejects(read(),/missing/);
+});
