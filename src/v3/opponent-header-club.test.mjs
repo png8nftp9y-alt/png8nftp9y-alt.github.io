@@ -9,7 +9,7 @@ function view(){
  return{club,render:data=>c.renderOpponentHistory({tournaments:[],...data})};
 }
 test('opponent header shows the known FITP club without requiring a ranking or history',()=>{
- const x=view();x.render({historyPending:true,fitpMetadata:{club:'TENNIS CLUB LECCO A.S.D.'}});assert.equal(x.club.textContent,'Circolo: Tennis Club Lecco');assert.equal(x.club.hidden,false);assert.equal(x.club.innerHTML,'untouched');
+ const x=view();x.render({historyPending:true,fitpMetadata:{club:'TENNIS CLUB LECCO A.S.D.'}});assert.equal(x.club.textContent,'Tennis Club Lecco');assert.equal(x.club.hidden,false);assert.equal(x.club.innerHTML,'untouched');
  assert.match(source,/<p id="opponentProfileClub" class="playerClub" hidden><\/p>/);
 });
 test('unknown or empty FITP club is hidden and never leaks from the previous opponent',()=>{
@@ -18,4 +18,14 @@ test('unknown or empty FITP club is hidden and never leaks from the previous opp
 });
 test('club names are assigned as text instead of HTML',()=>{
  const x=view();x.render({fitpMetadata:{club:'<img src=x onerror=alert(1)>'}});assert.match(x.club.textContent,/<Img/i);assert.equal(x.club.innerHTML,'untouched');
+});
+
+
+test('club omits redundant city but adds city and uppercase region when absent',()=>{
+ const x=view();
+ x.render({fitpMetadata:{club:'Quanta Club',clubCity:'Milano',clubRegion:'Lombardia'}});assert.equal(x.club.textContent,'Quanta Club (Milano, LOMBARDIA)');
+ x.render({fitpMetadata:{club:'Tennis Club Milano',clubCity:'Milano',clubRegion:'Lombardia'}});assert.equal(x.club.textContent,'Tennis Club Milano');
+ x.render({fitpMetadata:{club:'Quanta Club',clubCity:'Milano'}});assert.equal(x.club.textContent,'Quanta Club');
+ x.render({fitpMetadata:{club:'Tennis Romana',clubCity:'Roma',clubRegion:'Lazio'}});assert.equal(x.club.textContent,'Tennis Romana (Roma, LAZIO)');
+ x.render({fitpMetadata:{club:'Tennis Club L’Aquila',clubCity:"L'Aquila",clubRegion:'Abruzzo'}});assert.equal(x.club.textContent,'Tennis Club L’Aquila');
 });

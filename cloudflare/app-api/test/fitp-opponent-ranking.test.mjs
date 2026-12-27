@@ -88,3 +88,8 @@ test('header displays FITP, archive date and Europe without hiding either',()=>{
  c.renderOpponentHistory({tournaments:[],profile:null});
  assert.equal(c.element.hidden,true);
 });
+
+test('verified FITP club city and region reach both header response stages',async()=>{
+ let header;const result=await profile({club:'Quanta Club',fitpClubCity:'Milano',fitpClubRegion:'Lombardia'},true,value=>{header=value;});
+ for(const data of [header,result]){assert.equal(data.fitpMetadata.club,'Quanta Club');assert.equal(data.fitpMetadata.clubCity,'Milano');assert.equal(data.fitpMetadata.clubRegion,'Lombardia');}
+});

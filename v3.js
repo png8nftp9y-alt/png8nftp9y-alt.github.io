@@ -4147,6 +4147,15 @@ function opponentFitpRankingText(metadata) {
     ? ` · (dato osservato il ${displayDate(metadata.observedAt)})` : '';
   return `${metadata.ranking} FITP${archived}`;
 }
+function opponentFitpClubText(metadata) {
+  const name = displayPlayerClub(metadata?.club || "");
+  if (!name) return "";
+  const city = String(metadata?.clubCity || "").trim();
+  const region = String(metadata?.clubRegion || "").trim();
+  const words = value => String(value).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('it-IT').replace(/[^a-z0-9]+/g, ' ').trim();
+  if (!city || !region || (` ${words(name)} `).includes(` ${words(city)} `)) return name;
+  return `${name} (${city}, ${region.toLocaleUpperCase('it-IT')})`;
+}
 function opponentEuropeRankingText(profile) {
   if (!profile) return '';
   const itf = profile.itfJuniorRanking;
@@ -4199,8 +4208,8 @@ function renderOpponentHistory(data) {
     profile = data.profile || null;
   const profileClub = $("opponentProfileClub");
   if (profileClub) {
-    const club = data.fitpMetadata?.club ? displayPlayerClub(data.fitpMetadata.club) : "";
-    profileClub.textContent = club ? `Circolo: ${club}` : "";
+    const club = opponentFitpClubText(data.fitpMetadata);
+    profileClub.textContent = club;
     profileClub.hidden = !club;
   }
   if (profileRanking) {

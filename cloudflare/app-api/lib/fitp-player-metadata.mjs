@@ -1,5 +1,6 @@
 import {displayPlayerClub} from './personal-player-metadata.mjs';
 import {playerCircuitIdentities} from './player-circuit-profiles.mjs';
+import {fitpClubLocation} from './fitp-club-location.mjs';
 export const FITP_METADATA_EPOCH=Date.UTC(2026,9,18);
 export function fitpCycle(now=Date.now()){
  const n=Math.floor((Number(now)-FITP_METADATA_EPOCH)/1814400000);
@@ -74,6 +75,12 @@ export async function enrichFitpMetadata(db,players,prepared){
    }
   }
   p.fitpMetadataUpdatedAt=m.updated_at;
+ }
+ for(const p of players){
+  delete p.fitpClubCity;delete p.fitpClubRegion;
+  if(!ids.get(p))continue;
+  const place=fitpClubLocation(p.club);
+  if(place){p.fitpClubCity=place.city;p.fitpClubRegion=place.region;}
  }
  return players;
 }
