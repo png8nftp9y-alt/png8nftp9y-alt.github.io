@@ -13078,3 +13078,7 @@ Ordinary tournament discovery recalculates Rome calendar day each run, from minu
 
 ## Manual red option test alignment — 2026-12-27
 Hotfix 52012203176 stopped on the previous federal-camps-only assertion. Updated assertion requires purple and red, retains exclusion of the other unavailable form colors, and adds a real form submission check preserving red. All 20 manual calendar tests pass locally. No application behavior or Europe Map changes.
+
+
+## Europe acceptance scan scope — 2026-12-27
+The rolling Europe map excludes older tournaments. Database maintenance now records acceptance absences only for competitions included in the current complete map, matching the acquisition shard scope. Relations outside that scan retain all recorded fields, timeline and draw evidence. No automatic confirmation or rejection is inferred; genuine pending cases still block validation. Puccio Krakow withdrawn fixture no longer creates a false historical pending relation. Seven scope regressions plus seven existing confirmation/identity tests pass locally. Live CI runs the scope tests. No historical deletion, no expanded requests, no change to the validator or map window.

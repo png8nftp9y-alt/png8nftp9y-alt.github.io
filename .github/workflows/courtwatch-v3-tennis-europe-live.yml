@@ -12,6 +12,7 @@ on:
       - 'src/v3/verify-tennis-europe-draws.mjs'
       - 'src/v3/validate-tennis-europe-live.mjs'
       - 'src/v3/maintain-tennis-europe-database.mjs'
+      - 'src/v3/tennis-europe-acceptance-scope.test.mjs'
       - 'src/v3/validate-tennis-europe-system.mjs'
       - 'src/v3/entries-engine.mjs'
       - 'src/v3/tennis-europe-confirmed-history.mjs'
@@ -74,7 +75,7 @@ jobs:
           ref: "${{ needs.engine-source.outputs.sha }}"
       - uses: actions/setup-node@v4
         with: { node-version: '22' }
-      - run: node --test src/v3/tennis-europe-participant-identity.test.mjs src/v3/tennis-europe-confirmed-history.test.mjs
+      - run: node --test src/v3/tennis-europe-participant-identity.test.mjs src/v3/tennis-europe-confirmed-history.test.mjs src/v3/tennis-europe-acceptance-scope.test.mjs
       - run: TE_ACCEPTANCE_SHARD=${{ matrix.shard }} TE_ACCEPTANCE_TOTAL=16 TE_REQUEST_TIMEOUT_MS=12000 node src/v3/discover-tennis-europe-acceptance-shard.mjs
       - uses: actions/upload-artifact@v4
         if: always()

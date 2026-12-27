@@ -92,11 +92,13 @@ for (const t of map) {
 for (const [id, t] of Object.entries(catalog)) if (!currentIds.has(id)) catalog[id] = { ...t, inCurrentMap: false };
 
 const monitored = new Set((playersData?.players || []).filter(p => (p.circuits || []).some(c => /tennis europe/i.test(c))).map(p => p.id));
+const scannedCompetitionIds = new Set([...currentIds].map(id => id.toUpperCase()));
 const calendarByKey = new Map(calendarEntries.map(e => [relationKey(e), e]));
 const drawByKey = new Map((drawAuditData?.audit || []).map(e => [[e.playerId, e.competitionId, e.event || 'singles'].join('|'), e]));
 const presentKeys = new Set();
 const relations = { ...(oldRelations?.relations || {}) };
 let changes = 0, possiblePreTournamentWithdrawals = 0, historicalListDisappearances = 0, inTournamentListDisappearances = 0;
+let outsideCurrentScanRelations = 0;
 
 for (const e of acceptanceEntries) {
   if (!e.playerId || !e.competitionId) continue;
@@ -134,6 +136,13 @@ for (const [key, previous] of Object.entries(relations)) {
   if (presentKeys.has(key)) continue;
   if (!monitored.has(previous.playerId)) {
     relations[key] = { ...previous, monitoringStatus: 'player_not_monitored', calendarVisibleNow: false };
+    continue;
+  }
+  // The acceptance shards scan only the current map. Leaving its rolling
+  // window is not evidence that an acceptance disappeared or was withdrawn.
+  // Keep the last recorded relation and its evidence unchanged.
+  if (!scannedCompetitionIds.has(String(previous.competitionId || '').trim().toUpperCase())) {
+    outsideCurrentScanRelations++;
     continue;
   }
   if (!previous.activeInLatestAcceptance && previous.monitoringStatus === 'absent_from_latest_complete_acceptance_scan') {
@@ -225,6 +234,7 @@ const audit = {
   historicalListsNoLongerReturnedThisRun: historicalListDisappearances,
   inTournamentAcceptanceDisappearancesThisRun: inTournamentListDisappearances,
   withdrawalsDetectedThisRun: possiblePreTournamentWithdrawals,
+  outsideCurrentScanRelations,
   calendarAuthorityChanged: false,
 };
 await Promise.all([writeJson(CATALOG_FILE, catalogOutput), writeJson(RELATIONS_FILE, relationsOutput), writeJson(AUDIT_FILE, audit), writeJson(HISTORY_ENTRIES_FILE,{version:1,generatedAt:NOW,status:'tennis_europe_calendar_history_complete',policy:'Concluded entries retain their last valid acceptance state while T-1 draw verification is missing or inconclusive. Positive official draw confirmations cannot be revoked by later acceptance or negative draw reads.',entries:historyEntries})]);
