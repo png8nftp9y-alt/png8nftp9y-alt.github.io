@@ -13099,3 +13099,5 @@ Use the existing TCL and Others projection in ordinary Agenda runs. Pass verifie
 
 ## Opponent FITP club header — 2026-12-27
 Opponent header displays the existing FITP club under the identity row using textContent and the existing club formatter. Unknown/empty club remains hidden and is cleared between renders. API metadata also retains a club-only FITP identity when ranking and sheet timestamp are absent; non-FITP identities do not gain FITP metadata from an unrelated club. Both progressive and complete responses are covered. No additional queries, FITP requests, R2 operations or schema changes. v3.js cache version incremented. All 11 targeted header, API metadata and ranking layout tests pass locally.
+
+ITF Meta 2026-12-27T11:52:22.336Z: queue initialized/reconciled, started tournaments excluded, no historical recovery.
