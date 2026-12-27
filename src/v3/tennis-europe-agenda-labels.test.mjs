@@ -105,8 +105,8 @@ test('opposing monitored doubles players share blue result in both directions; o
  const c=ui();Object.assign(c,{matchResultText:()=> '6-4 6-3',courtWatchPlayerByName:name=>['Burato','Dumitru'].includes(name)?{name}:null});
  vm.runInContext(source.slice(source.indexOf('function agendaResultHtml('),source.indexOf('function plainOpponentHtml(')),c);
  const m={matchType:'doubles',playerName:'Burato',partner:'Nerotti',opponentOptions:['Marinelli','Dumitru'],advances:true};
- assert.match(c.agendaResultHtml(m,{isDouble:true}),/sharedCourtWatchResult.*Burato \/ Nerotti.*6-4/);
- assert.match(c.agendaResultHtml({...m,advances:false},{isDouble:true}),/sharedCourtWatchResult.*Marinelli \/ Dumitru/);
+ assert.match(c.agendaResultHtml(m,{isDouble:true}),/sharedCourtWatchResult.*Vincitori: Burato \/ Nerotti.*6-4/);
+ assert.match(c.agendaResultHtml({...m,advances:false},{isDouble:true}),/sharedCourtWatchResult.*Vincitori: Marinelli \/ Dumitru/);
  assert.doesNotMatch(c.agendaResultHtml({...m,opponentOptions:['Marinelli','Other']},{isDouble:true}),/sharedCourtWatchResult/);
  assert.doesNotMatch(c.agendaResultHtml({...m,advances:undefined},{isDouble:true}),/sharedCourtWatchResult/);
 });

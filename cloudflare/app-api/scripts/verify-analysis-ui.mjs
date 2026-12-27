@@ -132,7 +132,12 @@ vm.runInContext(source.slice(agendaStart,agendaEnd),agendaContext);
 const sharedMatch={matchId:'shared-test',circuit:'tennis-europe',date:'2026-10-13'};
 assert.equal(agendaContext.dedupeAgendaMatches([{...sharedMatch,playerId:'one'},{...sharedMatch,playerId:'two'}]).length,1,'agenda must deduplicate shared CourtWatch matches');
 assert.equal(agendaContext.dedupeAgendaMatches([{...sharedMatch,playerId:'one'},{...sharedMatch,matchId:'different',playerId:'two'}]).length,2,'agenda must retain distinct matches');
-assert.ok(hasSource('function agendaResultHtml(') && hasSource('Vincitore:'), 'shared CourtWatch match must name the winner');
+const resultUi=vm.createContext({matchResultText:()=> '6-4 6-3',circuit:()=> 'tennis-europe',
+ courtWatchPlayerByName:name=>name==='B'?{name}:null,readablePerson:String,esc:String});
+vm.runInContext(source.slice(source.indexOf('function agendaResultHtml('),source.indexOf('function plainOpponentHtml(')),resultUi);
+const sharedResult={playerName:'A',opponentOptions:['B'],advances:true};
+assert.match(resultUi.agendaResultHtml(sharedResult,{}),/sharedCourtWatchResult.*Vincitore: A · Risultato: 6-4 6-3/);
+assert.match(resultUi.agendaResultHtml({...sharedResult,partner:'C',opponentOptions:['B','D'],advances:false},{isDouble:true}),/sharedCourtWatchResult.*Vincitori: B \/ D · Risultato: 6-4 6-3/);
 assert.ok(hasSource('courtWatchOpponent') && hasSource('opponentPlayerLink'), 'opponent styling must distinguish CourtWatch players');
 assert.ok(hasApiSource("profileKey=prefix+'ProfileIds'") && hasApiSource("dateKey=prefix+'RankingDates'"), 'API must expose opponent ranking identity and date');
 assert.ok(hasApiSource('stableProfileId?await optionalRows') && hasApiSource('profileRows=stableProfileId?profileById:await optionalRows') && hasApiSource('profile,tournaments:') && hasSource('profileRanking.textContent'), 'opponent header must reject draw-local numeric IDs and keep a known official ID without a same-name fallback');

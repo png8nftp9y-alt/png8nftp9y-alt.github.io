@@ -13089,3 +13089,6 @@ Restoring the red selector did not remove the API POST purple-only restriction. 
 
 ## Agenda doubles and Tennis Europe historical OOP labels
 Shared doubles results use the winning pair and blue text when both sides include a monitored player. Show both partners in bold in shared Agenda doubles without changing their monitored status. Include active native TE IDs from both membership lists when selecting historical OOP cards. Preserve exact day, draw, event, round and participant matching. Include only verified projected and labeled historical rows in the guarded push delta, leaving live matches authoritative. Read verified live pointers for tournaments leaving the live window. Log TE_OOP_JULY_SOURCE and TE_AGENDA_JULY to distinguish missing evidence from display issues. Local fixtures include dynamic memberships, doubles and bounded imports. Production evidence still requires the Agenda run.
+
+## Agenda winner regression check
+Exercise the rendered winner and score for shared singles and doubles in release safety. Cover both winning sides in the Agenda suite. No change to production data or rendering.
