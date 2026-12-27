@@ -31,7 +31,7 @@ for(const status of [200,500])test(`read-only replay exits correctly for ${statu
   await writeFile(join(directory,'tools/replay.mjs'),source);
   await writeFile(join(directory,'fetch.mjs'),`globalThis.fetch=async url=>Response.json({success:true,result:String(url).includes('/query')?[{success:true,results:[]}]:[{name:'courtwatch-app',uuid:'fixture-db'}]});`);
   const snapshot=join(directory,'snapshot.json');await writeFile(snapshot,'{"stale":true}');
-  const result=spawnSync(process.execPath,['--import',join(directory,'fetch.mjs'),join(directory,'tools/replay.mjs')],{cwd:directory,encoding:'utf8',env:{...process.env,COURTWATCH_OTHERS_SNAPSHOT_PATH:snapshot,CLOUDFLARE_ACCOUNT_ID:'fixture',CLOUDFLARE_API_TOKEN:'fixture'}});
+  const result=spawnSync(process.execPath,['--import',join(directory,'fetch.mjs'),join(directory,'tools/replay.mjs')],{cwd:directory,encoding:'utf8',env:{...process.env,COURTWATCH_R2_REPLAY_CACHE_DIR:join(directory,'r2-cache'),COURTWATCH_OTHERS_SNAPSHOT_PATH:snapshot,CLOUDFLARE_ACCOUNT_ID:'fixture',CLOUDFLARE_API_TOKEN:'fixture'}});
   assert.equal(result.status,status===200?0:1,result.stderr);assert.match(result.stdout,new RegExp('"status":'+status));
   if(status===200)assert.deepEqual(JSON.parse(await readFile(snapshot,'utf8')),{group:'others',players:[],tournaments:[],matches:[]});
   else await assert.rejects(access(snapshot),{code:'ENOENT'});
@@ -48,7 +48,7 @@ test('a caught 7500 cannot certify or export a successful snapshot',async()=>{
   await writeFile(join(directory,'tools/read-only-replay-db.mjs'),await readFile(new URL('../../../tools/read-only-replay-db.mjs',import.meta.url),'utf8'));
   await writeFile(join(directory,'fetch.mjs'),"globalThis.fetch=async url=>Response.json(String(url).includes('/query')?{success:false,errors:[{code:7500,message:'internal error'}]}:{success:true,result:[{name:'courtwatch-app',uuid:'fixture-db'}]});");
   const snapshot=join(directory,'snapshot.json');await writeFile(snapshot,'{"stale":true}');
-  const result=spawnSync(process.execPath,['--import',join(directory,'fetch.mjs'),join(directory,'tools/replay.mjs')],{cwd:directory,encoding:'utf8',env:{...process.env,COURTWATCH_OTHERS_SNAPSHOT_PATH:snapshot,CLOUDFLARE_ACCOUNT_ID:'fixture',CLOUDFLARE_API_TOKEN:'fixture'}});
+  const result=spawnSync(process.execPath,['--import',join(directory,'fetch.mjs'),join(directory,'tools/replay.mjs')],{cwd:directory,encoding:'utf8',env:{...process.env,COURTWATCH_R2_REPLAY_CACHE_DIR:join(directory,'r2-cache'),COURTWATCH_OTHERS_SNAPSHOT_PATH:snapshot,CLOUDFLARE_ACCOUNT_ID:'fixture',CLOUDFLARE_API_TOKEN:'fixture'}});
   assert.equal(result.status,1,result.stderr);assert.match(result.stdout,/diagnostic_failed/);assert.match(result.stdout,/7500/);await assert.rejects(access(snapshot),{code:'ENOENT'});
  }finally{await rm(directory,{recursive:true,force:true});}
 });
@@ -71,7 +71,7 @@ globalThis.fetch=async(url,init={})=>{
  return Response.json({success:true,result:[{name:'courtwatch-app',uuid:'fixture-db'}]});
 };`);
   const snapshot=join(directory,'snapshot.json');await writeFile(snapshot,'{"stale":true}');
-  const result=spawnSync(process.execPath,['--import',join(directory,'fetch.mjs'),join(directory,'tools/replay.mjs')],{cwd:directory,encoding:'utf8',env:{...process.env,COURTWATCH_REPLAY_GROUP:group,COURTWATCH_OTHERS_SNAPSHOT_PATH:snapshot,CLOUDFLARE_ACCOUNT_ID:'a'.repeat(32),CLOUDFLARE_API_TOKEN:'fixture',R2_BUCKET:'courtwatch-archive',R2_ACCOUNT_ID:'a'.repeat(32),R2_ACCESS_KEY_ID:'fixture',R2_SECRET_ACCESS_KEY:'fixture'}});
+  const result=spawnSync(process.execPath,['--import',join(directory,'fetch.mjs'),join(directory,'tools/replay.mjs')],{cwd:directory,encoding:'utf8',env:{...process.env,COURTWATCH_R2_REPLAY_CACHE_DIR:join(directory,'r2-cache'),COURTWATCH_REPLAY_GROUP:group,COURTWATCH_OTHERS_SNAPSHOT_PATH:snapshot,CLOUDFLARE_ACCOUNT_ID:'a'.repeat(32),CLOUDFLARE_API_TOKEN:'fixture',R2_BUCKET:'courtwatch-archive',R2_ACCOUNT_ID:'a'.repeat(32),R2_ACCESS_KEY_ID:'fixture',R2_SECRET_ACCESS_KEY:'fixture'}});
   assert.equal(result.status,outcome==='valid'?0:1,result.stderr+'\n'+result.stdout);
   if(outcome==='valid'){const saved=JSON.parse(await readFile(snapshot,'utf8'));assert.equal(saved.group,group);assert.equal(saved.players[0].id,'r2-player');}
   else {await assert.rejects(access(snapshot),{code:'ENOENT'});assert.match(result.stdout,/diagnostic_failed/);assert.match(result.stdout,outcome==='missing'?/runtime_r2_document_missing/:outcome==='denied'?/GET:http_403/:/runtime_document_corrupt/);}
