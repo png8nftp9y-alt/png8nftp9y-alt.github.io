@@ -13074,3 +13074,7 @@ Exclude withdrawn J-J60-BEL-2026-004 from the validated queue projection and leg
 
 ## Europe rolling search and manual red — 2026-12-26
 Ordinary tournament discovery recalculates Rome calendar day each run, from minus two calendar months to plus twelve; month ends clamp to a valid date. Independent inventory retains its wider historical search. Merge coverage guard aligned with the ordinary window. Permanent historical catalogue and player history are untouched. Publishing fetches one revision instead of complete Git history; source continuity and last-good safeguards retained. Restored red alongside purple in manual calendar form; frontend cache increased.
+
+
+## Manual red option test alignment — 2026-12-27
+Hotfix 52012203176 stopped on the previous federal-camps-only assertion. Updated assertion requires purple and red, retains exclusion of the other unavailable form colors, and adds a real form submission check preserving red. All 20 manual calendar tests pass locally. No application behavior or Europe Map changes.

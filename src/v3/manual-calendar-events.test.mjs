@@ -13,13 +13,13 @@ function harness(){
  vm.createContext(ctx);vm.runInContext(source.slice(source.indexOf('function wireCalendarEvents()'),source.indexOf('function wire()')),ctx);ctx.wireCalendarEvents();
  return{ctx,node,values,requests,counts:()=>({saved,renders})};
 }
-test('calendar event controls follow players and precede month; form collects dates, place, players and only federal camps',()=>{
+test('calendar event controls follow players and precede month; form collects dates, place, players, federal camps and red team events',()=>{
  assert.ok(html.indexOf('id="playerFilters"')<html.indexOf('id="addCalendarEvent"'));
  assert.ok(html.indexOf('id="addCalendarEvent"')<html.indexOf('class="calendarMonthNav"'));
  assert.ok(html.indexOf('id="playerFilters"')<html.indexOf('id="removeCalendarEvent"'));
  assert.ok(html.indexOf('id="removeCalendarEvent"')<html.indexOf('class="calendarMonthNav"'));
  for(const field of ['name','location','startDate','endDate','color'])assert.match(html,new RegExp('name="'+field+'"'));
- assert.match(html,/option value="purple"/);const types=html.slice(html.indexOf('<select name="color"'),html.indexOf('</select>',html.indexOf('<select name="color"')));for(const color of ['fitp','tennis-europe','itf','red','gray'])assert.ok(!types.includes('value="'+color+'"'));
+ assert.match(html,/option value="purple"/);assert.match(html,/option value="red"/);const types=html.slice(html.indexOf('<select name="color"'),html.indexOf('</select>',html.indexOf('<select name="color"')));for(const color of ['fitp','tennis-europe','itf','gray'])assert.ok(!types.includes('value="'+color+'"'));
 });
 test('save projects all involved players immediately without touching automatic tournaments or creating fake matches',async()=>{
  const x=harness();x.node('addCalendarEvent').onclick();x.node('calendarEventLocation').dataset={lat:'45.5',lon:'9.2'};x.node('calendarEventLocation').value='Monza';await x.node('calendarEventForm').onsubmit({preventDefault(){}});
@@ -166,3 +166,5 @@ test('camp profile venue displays club, city and province without the indoor suf
  assert.doesNotMatch(ctx.cleanCalendarVenue(location),/campo coperto/i);assert.match(ctx.cleanCalendarVenue(location),/Via Alessandro Manzoni/);assert.match(location,/campo coperto/);
  assert.equal(ctx.calendarEventProfilePlace({location:'Via Milano 12, 20900 Monza, Lombardia, Italia',locationVenue:'Circolo di prova',locationCity:'Monza',locationProvince:'MB'}),'Circolo di prova · Monza MB');
 });
+
+test('manual form submits the selected red color without converting it to purple',async()=>{const x=harness();x.node('addCalendarEvent').onclick();x.values.set('color','red');x.node('calendarEventLocation').dataset={lat:'45.5',lon:'9.2'};x.node('calendarEventLocation').value='Monza';await x.node('calendarEventForm').onsubmit({preventDefault(){}});assert.equal(JSON.parse(x.requests[0].options.body).color,'red');});
