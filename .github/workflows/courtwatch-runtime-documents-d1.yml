@@ -39,6 +39,7 @@ on:
       - 'dist/v3/operational_status.json'
       - 'history/itf_official_metadata.json'
       - 'cloudflare/app-api/scripts/verify-runtime-d1-read-path.mjs'
+      - 'tools/tests/runtime-read-path-cache.test.mjs'
       - 'tools/lib/immutable-replay-cache.mjs'
       - 'cloudflare/app-api/lib/opponent-entry-reference-comparison.mjs'
       - 'cloudflare/app-api/lib/opponent-entry-content-delta.mjs'
@@ -79,7 +80,7 @@ jobs:
       - uses: actions/setup-node@v4
         with: {node-version: '22'}
       - name: Check source outside the D1 writer queue
-        run: node --test cloudflare/app-api/test/runtime-document-plan.test.mjs cloudflare/app-api/test/runtime-document-reader.test.mjs cloudflare/app-api/test/d1-single-source.test.mjs cloudflare/app-api/test/runtime-source-order.test.mjs tools/tests/d1-workflow-queues.test.mjs cloudflare/app-api/test/runtime-publishers.test.mjs cloudflare/app-api/test/multicircuit-player-view.test.mjs tools/tests/immutable-replay-cache.test.mjs cloudflare/app-api/test/private-r2-client.test.mjs cloudflare/app-api/test/opponent-entry-reference-comparison.test.mjs cloudflare/app-api/test/opponent-entry-content-delta.test.mjs
+        run: node --test cloudflare/app-api/test/runtime-document-plan.test.mjs cloudflare/app-api/test/runtime-document-reader.test.mjs cloudflare/app-api/test/d1-single-source.test.mjs cloudflare/app-api/test/runtime-source-order.test.mjs tools/tests/d1-workflow-queues.test.mjs cloudflare/app-api/test/runtime-publishers.test.mjs cloudflare/app-api/test/multicircuit-player-view.test.mjs tools/tests/immutable-replay-cache.test.mjs cloudflare/app-api/test/private-r2-client.test.mjs cloudflare/app-api/test/opponent-entry-reference-comparison.test.mjs cloudflare/app-api/test/opponent-entry-content-delta.test.mjs tools/tests/runtime-read-path-cache.test.mjs
   verify-storage:
     needs: check-source
     concurrency:
@@ -102,7 +103,7 @@ jobs:
         run: |
           git -C "$GITHUB_WORKSPACE" fetch --no-tags --depth=1 origin "$CHECKED_SHA"
           if ! git -C "$GITHUB_WORKSPACE" diff --quiet "$CHECKED_SHA" HEAD -- cloudflare/app-api src/v3 tools/tests v3.js v3.html v3.css .github/workflows; then
-            node --test cloudflare/app-api/test/runtime-document-plan.test.mjs cloudflare/app-api/test/runtime-document-reader.test.mjs cloudflare/app-api/test/d1-single-source.test.mjs cloudflare/app-api/test/runtime-source-order.test.mjs tools/tests/d1-workflow-queues.test.mjs cloudflare/app-api/test/runtime-publishers.test.mjs cloudflare/app-api/test/multicircuit-player-view.test.mjs tools/tests/immutable-replay-cache.test.mjs cloudflare/app-api/test/private-r2-client.test.mjs cloudflare/app-api/test/opponent-entry-reference-comparison.test.mjs cloudflare/app-api/test/opponent-entry-content-delta.test.mjs
+            node --test cloudflare/app-api/test/runtime-document-plan.test.mjs cloudflare/app-api/test/runtime-document-reader.test.mjs cloudflare/app-api/test/d1-single-source.test.mjs cloudflare/app-api/test/runtime-source-order.test.mjs tools/tests/d1-workflow-queues.test.mjs cloudflare/app-api/test/runtime-publishers.test.mjs cloudflare/app-api/test/multicircuit-player-view.test.mjs tools/tests/immutable-replay-cache.test.mjs cloudflare/app-api/test/private-r2-client.test.mjs cloudflare/app-api/test/opponent-entry-reference-comparison.test.mjs cloudflare/app-api/test/opponent-entry-content-delta.test.mjs tools/tests/runtime-read-path-cache.test.mjs
           fi
       - name: Persist complete runtime documents and verify full content in D1
         env:

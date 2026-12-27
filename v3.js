@@ -4148,12 +4148,13 @@ function opponentFitpRankingText(metadata) {
   return `${metadata.ranking} FITP${archived}`;
 }
 function opponentFitpClubText(metadata) {
-  const name = displayPlayerClub(metadata?.club || "");
+  const name = displayPlayerClub(metadata?.club || "").replace(/\bsociet[aà]['’]?\s+sportiva(?:\s+dilettantistica)?\b/gi, '').replace(/\bs\s*\.\s*r\s*\.\s*l\b\.?|\bsrl\b/gi, '').replace(/\s+/g, ' ').trim();
   if (!name) return "";
   const city = String(metadata?.clubCity || "").trim();
   const region = String(metadata?.clubRegion || "").trim();
   const words = value => String(value).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('it-IT').replace(/[^a-z0-9]+/g, ' ').trim();
-  if (!city || !region || (` ${words(name)} `).includes(` ${words(city)} `)) return name;
+  if (!city || !region) return name;
+  if ((` ${words(name)} `).includes(` ${words(city)} `)) return `${name} (${region.toLocaleUpperCase('it-IT')})`;
   return `${name} (${city}, ${region.toLocaleUpperCase('it-IT')})`;
 }
 function opponentEuropeRankingText(profile) {

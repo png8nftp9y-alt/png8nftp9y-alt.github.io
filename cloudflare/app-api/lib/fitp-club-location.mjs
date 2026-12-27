@@ -3,7 +3,7 @@ import catalogue from './fitp-club-locations-data.mjs';
 export function fitpClubLocationKey(value){
  return String(value||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ')
   .replace(/\bassociazione\s+(?:culturale\s+(?:e\s+)?)?sportiva\s+dilettantistica\b/g,' ')
-  .replace(/\bsocieta\s+sportiva\s+dilettantistica\b/g,' ')
+  .replace(/\bsocieta\s+sportiva(?:\s+dilettantistica)?\b/g,' ')
   .replace(/\b(?:s\s+r\s+l|s\s+s\s+d|a\s+s\s+d|a\s+r\s+l|srl|ssd|asd|arl)\b/g,' ')
   .replace(/\s+/g,' ').trim();
 }

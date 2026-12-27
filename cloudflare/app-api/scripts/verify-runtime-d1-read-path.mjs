@@ -14,7 +14,7 @@ try{
  const cacheMetrics={hit:0,miss:0,network:0,coalesced:0,write_failed:0};
  const physicalArchive=privateR2Client();
  const archive=immutableReplayCache(physicalArchive,{directory:process.env.COURTWATCH_R2_REPLAY_CACHE_DIR||'',onMetrics:kind=>{cacheMetrics[kind]=(cacheMetrics[kind]||0)+1;}});
- const client=await openReadOnlyD1(),reader=runtimeDocumentReader(client.db,archive),release=await reader.release();
+ const client=await openReadOnlyD1({archive}),reader=runtimeDocumentReader(client.db,archive),release=await reader.release();
  let verified=0;for(const document of release.documents){await reader.get(document.path);verified++;}
  const metadata=storedPresentationLoaders(reader),counts={};for(const c of ['fitp','tennis-europe','itf'])counts[c]=(await metadata[c]()).size;
  const users=await client.query("SELECT email FROM app_users WHERE status='active' ORDER BY CASE WHEN role='admin' THEN 0 ELSE 1 END,id LIMIT 1");
@@ -23,5 +23,6 @@ try{
  const report={status:'verified',sourceCommit:release.sourceCommit,verifiedDocuments:verified,metadataRows:counts,authenticatedDocumentRoute:appReaders.documentRoutes['players.json'],...appReaders,privateR2Requests:requests.filter(h=>h.endsWith('.r2.cloudflarestorage.com')).length,externalDataRequests:requests.filter(h=>h!=='api.cloudflare.com'&&!h.endsWith('.r2.cloudflarestorage.com')).length,writes:0};
  report.immutableCache=cacheMetrics;
  report.r2Operations=physicalArchive.metrics();
+ report.unattributedR2Requests=report.privateR2Requests-report.r2Operations.total;
  const folder=fileURLToPath(new URL('../../../dist/v3/audits/',import.meta.url));await fs.mkdir(folder,{recursive:true});await fs.writeFile(folder+'runtime-d1-read-path.json',JSON.stringify(report,null,2)+'\n');console.log('RUNTIME_D1_READ_PATH='+JSON.stringify(report));
 }finally{globalThis.fetch=original;}

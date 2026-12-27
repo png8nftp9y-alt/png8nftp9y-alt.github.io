@@ -24,8 +24,13 @@ test('club names are assigned as text instead of HTML',()=>{
 test('club omits redundant city but adds city and uppercase region when absent',()=>{
  const x=view();
  x.render({fitpMetadata:{club:'Quanta Club',clubCity:'Milano',clubRegion:'Lombardia'}});assert.equal(x.club.textContent,'Quanta Club (Milano, LOMBARDIA)');
- x.render({fitpMetadata:{club:'Tennis Club Milano',clubCity:'Milano',clubRegion:'Lombardia'}});assert.equal(x.club.textContent,'Tennis Club Milano');
+ x.render({fitpMetadata:{club:'Tennis Club Milano',clubCity:'Milano',clubRegion:'Lombardia'}});assert.equal(x.club.textContent,'Tennis Club Milano (LOMBARDIA)');
  x.render({fitpMetadata:{club:'Quanta Club',clubCity:'Milano'}});assert.equal(x.club.textContent,'Quanta Club');
  x.render({fitpMetadata:{club:'Tennis Romana',clubCity:'Roma',clubRegion:'Lazio'}});assert.equal(x.club.textContent,'Tennis Romana (Roma, LAZIO)');
- x.render({fitpMetadata:{club:'Tennis Club L’Aquila',clubCity:"L'Aquila",clubRegion:'Abruzzo'}});assert.equal(x.club.textContent,'Tennis Club L’Aquila');
+ x.render({fitpMetadata:{club:'Tennis Club L’Aquila',clubCity:"L'Aquila",clubRegion:'Abruzzo'}});assert.equal(x.club.textContent,'Tennis Club L’Aquila (ABRUZZO)');
+});
+
+
+test('Quanta official saved affiliation displays brand and verified geography',()=>{
+ const x=view();x.render({fitpMetadata:{club:"Quanta Club S.r.l. Societa' Sportiva",clubCity:'Milano',clubRegion:'Lombardia'}});assert.equal(x.club.textContent,'Quanta Club (Milano, LOMBARDIA)');
 });
