@@ -13129,3 +13129,7 @@ Remove completed December 13 read-only diagnostic flagged by incremental policy.
 
 ## Portable R2 shell regression and interrupted publication recovery — 2026-12-27
 The new shell restore regression requires jq, gzip and sha256sum. Detect those local tools before running it, as the existing OOP shell integration already does. On hosts without these tools only this shell integration is skipped; all portable reader/cache tests still run. GitHub Actions cannot skip it and fails if a tool is absent. Production restore/application code and all data checks are unchanged. Recovery validates the already-applied patch and commits it before rebasing; local backup changes are stashed separately and restored.
+
+
+## Complete isolated opponent source fixture after direct R2 restore — 2026-12-27
+Hotfix run 52168180975 failed three opponent-entry-current-source cases because the isolated temporary fixture copied neither the new restore helper nor its private R2 client. The fixture now carries both actual modules and replaces only fetch with a local read-only transport. Current complete generation remains preferred; a missing or incomplete current generation still selects backup-1 and never requests backup-2. Existing completeness thresholds, fake jq assertions, archived byte checks and all source-selection assertions are retained. No production code, data rules or R2 optimization changed. Three formerly failing tests reproduced and passed; 25 focused regressions pass on Linux.
