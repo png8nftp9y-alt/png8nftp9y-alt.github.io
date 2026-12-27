@@ -3,6 +3,7 @@ import {annotateAgendaTimeZones} from '../lib/agenda-time-zones.mjs';
 import {enrichItfOopDrawLabels} from '../lib/itf-oop-draw-labels.mjs';
 import {opponentItfOopHistory} from '../lib/opponent-itf-oop.mjs';
 import {renderOopAdmin} from '../lib/admin-itf-oop.mjs';
+import {fitpOopRows} from '../lib/fitp-oop-reader.mjs';
 import {readItfOop,mergeItfOopMatches} from '../lib/itf-oop.mjs';
 import {playerCircuitIdentities as oopPlayerIdentities} from '../lib/player-circuit-profiles.mjs';
 import {loadObservedCoverage,renderObservedCoverage} from '../lib/admin-observed-coverage.mjs';
@@ -385,6 +386,7 @@ async function protectedApp(request,env,path,url,timing=playerLoadTiming()){
     }
     const rankingProfiles=timing.measure('profile_links',()=>resolveCircuitProfiles(env.DB,players,scopedData[6]));
     const oopProfiles=await rankingProfiles;for(const player of players)player.circuitProfiles=oopProfiles.get(player)||player.circuitProfiles||[];
+    try {const fitpRows=await timing.measure('fitp_oop',()=>fitpOopRows(env.ARCHIVE,players,tournaments));for(const row of fitpRows)matches.push(row);}catch{console.error('fitp_oop_unavailable');}
     const oop=await timing.measure('itf_oop',()=>readItfOop(env.ARCHIVE,players,p=>oopPlayerIdentities(p).find(x=>x.circuit==='itf')?.profileId||''));
     matches.splice(0,matches.length,...mergeItfOopMatches(matches,oop.matches));
     await timing.measure('itf_oop_labels',()=>enrichItfOopDrawLabels(env.DB,env.ARCHIVE,matches));

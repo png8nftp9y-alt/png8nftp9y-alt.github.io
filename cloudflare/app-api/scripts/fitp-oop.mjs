@@ -1,0 +1,86 @@
+import {readFileSync} from 'node:fs';
+
+import {execFileSync} from 'node:child_process';
+import {openReadOnlyD1} from '../lib/read-only-d1-client.mjs';
+import {privateR2Client} from '../lib/private-r2-client.mjs';
+import {selectedFitpLinksPlayers,fitpLinksTargets} from '../lib/fitp-draw-links-lite-producer.mjs';
+import {fitpDrawLinks} from '../lib/fitp-draw-links.mjs';
+import {pacedFitpFetch} from '../lib/fitp-paced-fetch.mjs';
+import {scope,day,parse,drawRows,project} from '../../../src/v3/fitp-oop.mjs';
+const mode='live',deadline=Date.now()+215000;
+const today=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Rome'}).format(new Date());
+const archive=privateR2Client(),db=await openReadOnlyD1({archive,hydrateProfiles:false,hydrateMatches:false});
+const players=await selectedFitpLinksPlayers(db);
+const entries=JSON.parse(readFileSync('dist/v3/tournaments.json')).tournaments;
+if(!Array.isArray(entries)||!entries.length)throw Error('catalogo CourtWatch vuoto');
+const targets=fitpLinksTargets({tournaments:{}},players,entries.filter(t=>t.circuit==='fitp'&&scope(t,today))).filter(t=>scope(t,today));
+console.log('FITP_LIVE_TARGETS',targets.map(t=>t.competitionId).join(','));
+const root='fitp/oop-v1/'+mode,read=async k=>await (await archive.get(k))?.json()||{};
+const state=await read(root+'/progress.json'),data=await read(root+'/matches.json');
+const request=pacedFitpFetch(fetch,{pauseMs:2000,cooldownMs:60000});
+const base='https://dp-myfit-test-function-v2.azurewebsites.net/api/';
+async function load(path,body,pdf=false){
+ if(Date.now()>deadline)throw Error('budget');
+ const r=await request(base+path,()=>({method:body?'POST':'GET',headers:{Origin:'https://www.fitp.it',Referer:'https://www.fitp.it/Tornei/','Content-Type':'application/json'},body:body&&JSON.stringify(body),signal:AbortSignal.timeout(12000)}));
+ if(!r.ok)throw Error('HTTP '+r.status);
+ if(pdf){
+ const bytes=Buffer.from(await r.arrayBuffer());
+ if(bytes.length>15000000||bytes.subarray(0,5).toString()!=='%PDF-')throw Error('formato documento');
+ const xml=execFileSync('pdftotext',['-bbox','-','-'],{input:bytes,encoding:'utf8',timeout:8000,maxBuffer:15000000});
+ return JSON.parse(execFileSync('python3',['src/v3/fitp-pdf.py'],{input:xml,timeout:8000,encoding:'utf8'}));
+ }
+ let v=await r.json();return typeof v==='string'?JSON.parse(v):v;
+}
+let errors=0,done=0,dirty=false;
+const queue=targets.sort((a,b)=>(state[a.competitionId]?.at||0)-(state[b.competitionId]?.at||0));
+for(const t of queue){
+ if(Date.now()>deadline)break;
+ const id=t.competitionId,owners=players.filter(p=>t.cards.includes(String(p.membershipCard)));
+ state[id]={at:Date.now()};
+ try{
+ const detail=await load('v3/puc/competizione/dettaglio',{competitionUid:id});
+ if(!Array.isArray(detail?.Tournaments))throw Error('dettaglio');
+ const links=fitpDrawLinks(detail,id),files=await load('v3/puc/competizione/ordine-di-gioco/list',{competitionId:id});
+ if(!Array.isArray(files)||files.some(f=>typeof f!=='string'))throw Error('elenco orari');
+ const games=[],slots=new Map();let incomplete=false;
+ for(const link of links){
+ const body=await load('v3/puc/competizione/tabellone?'+new URLSearchParams({tournamentId:link.tournamentId,phaseId:link.phaseId}));
+ games.push(...drawRows(link,body));
+ }
+ for(const file of new Set(files)){
+ const d=day(file);
+ if(d&&Date.parse(d)<Date.parse(today)-2*86400000&&data[id]?.some(m=>m.date===d&&m.score)&&!data[id]?.some(m=>m.date===d&&!m.score))continue;
+ const path='v2/puc/competizione/ordine-di-gioco/download?'+new URLSearchParams({competitionId:id,fileName:file});
+ let parsed;
+ try{parsed=parse(await load(path,null,true),file);if(!parsed.length)throw Error('PDF senza incontri riconosciuti');}
+ catch(e){if(/HTTP (403|429)|budget/.test(e.message))throw e;console.warn(id,'OOP non letto',day(file));incomplete=true;continue;}
+ for(const s of parsed){
+ const k=[s.date,s.court,s.courtMatchNumber].join('|');
+ if(slots.has(k)&&(slots.get(k).a!==s.a||slots.get(k).b!==s.b))throw Error('revisioni OOP discordanti');
+ slots.set(k,{...s,orderOfPlayUrl:base+path});
+ }
+ }
+ const rows=project({...t,name:detail.CompetitionDescription||detail.Name||''},owners,[...slots.values()],games);
+ const old=data[id]||[],merged=new Map(old.map(x=>[x.playerId+'|'+x.id,x]));
+ for(const row of rows){
+ const k=row.playerId+'|'+row.id,prev=merged.get(k);
+ if(prev?.score&&!row.score)continue;
+ merged.set(k,{...prev,...row,date:row.date||prev?.date||''});
+ }
+ for(const [k,m] of merged)if(m.opponentPending&&rows.some(r=>!r.opponentPending&&r.date===m.date&&r.court===m.court&&r.courtMatchNumber===m.courtMatchNumber&&r.playerId===m.playerId))merged.delete(k);
+ const next=[...merged.values()];
+ if(JSON.stringify(old)!==JSON.stringify(next)){data[id]=next;dirty=true;}
+ const pending=rows.filter(m=>m.opponentPending).length;
+ console.log(JSON.stringify({id,files:files.length,slots:slots.size,draws:links.length,games:games.length,observed:rows.length,pending,results:rows.filter(m=>m.score).length}));
+ if(incomplete){errors++;continue;}
+ done++;
+ }catch(e){errors++;console.error(id,String(e.message).slice(0,100));if(/HTTP (403|429)|budget/.test(e.message))break;}
+}
+if(dirty){
+ const key=root+'/matches.json',body=JSON.stringify(data);
+ if(Buffer.byteLength(body)>16000000)throw Error('FITP snapshot capacity');
+ await archive.put(key,body);if(JSON.stringify(await read(key))!==body)throw Error('readback');
+}
+if(done||errors)await archive.put(root+'/progress.json',state);
+console.log({mode,today,targets:targets.length,queued:queue.length,done,errors,remaining:queue.length-done,r2:archive.metrics()});
+if(errors||queue.length!==done)process.exitCode=1;

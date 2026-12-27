@@ -1297,13 +1297,13 @@ function restoreCachedProjectionBeforeFirstRender() {
 }
 function calendarCacheSnapshot(data, cachedAt) {
   // Store the match history once; agenda rows already in it are rebuilt on restore.
-  const matches = (data.matches || []).filter(match => (circuit(match) === "tennis-europe" || (circuit(match) === "itf" && match.source === "itf_oop")));
+  const matches = (data.matches || []).filter(match => (circuit(match) === "tennis-europe" || ((circuit(match) === "fitp" && match.source === "fitp_oop") || (circuit(match) === "itf" && match.source === "itf_oop"))));
   const keys = new Set(matches.map(agendaKey));
   return {
     group: data.group,
     players: data.players, tournaments: data.tournaments, matches,
-    agenda: (data.agenda || []).filter(match => (circuit(match) === "tennis-europe" || (circuit(match) === "itf" && match.source === "itf_oop")) && !keys.has(agendaKey(match))),
-    results: (data.results || []).filter(match => (circuit(match) === "tennis-europe" || (circuit(match) === "itf" && match.source === "itf_oop"))),
+    agenda: (data.agenda || []).filter(match => (circuit(match) === "tennis-europe" || ((circuit(match) === "fitp" && match.source === "fitp_oop") || (circuit(match) === "itf" && match.source === "itf_oop"))) && !keys.has(agendaKey(match))),
+    results: (data.results || []).filter(match => (circuit(match) === "tennis-europe" || ((circuit(match) === "fitp" && match.source === "fitp_oop") || (circuit(match) === "itf" && match.source === "itf_oop")))),
     opponents: [], tournamentEntries: [], generatedAt: data.generatedAt,
     personalProjectionComplete: data.personalProjectionComplete, matchHistoryComplete:data.matchHistoryComplete, matchHistoryRange:data.matchHistoryRange, snapshotReadAt:data.snapshotReadAt, personalEnrichedPlayerIds:data.personalEnrichedPlayerIds, cachedAt,
   };
@@ -1815,7 +1815,7 @@ function opponentHtml(m, x, agenda = false) {
     designations = m.opponentDesignations || m.opponentEntryTypes || m.opponentSeeds || [],
     people = names
       .map((name, index) => {
-        const content = agenda === true && ["tennis-europe", "itf"].includes(circuit(m)) ? agendaPersonHtml(m, "opponent", index, name, nationalities[index] || "") : playerLabelHtml(
+        const content = agenda === true && (m.source === "fitp_oop" || ["tennis-europe", "itf"].includes(circuit(m))) ? agendaPersonHtml(m, "opponent", index, name, nationalities[index] || "") : playerLabelHtml(
           name,
           nationalities[index] || "",
           rankings[index],
@@ -2215,7 +2215,7 @@ function retainedMatchRankingFields(previous, current) {
 function mergeKnownMatches(...sources) {
   const matches = new Map();
   for (const rows of sources) for (const match of rows || []) {
-    if (circuit(match) !== "tennis-europe" && !(circuit(match) === "itf" && match.source === "itf_oop")) continue;
+    if (circuit(match) !== "tennis-europe" && !((circuit(match) === "fitp" && match.source === "fitp_oop") || (circuit(match) === "itf" && match.source === "itf_oop"))) continue;
     const key = agendaKey(match), previous = matches.get(key) || {};
     // A partial response cannot erase already acquired score/participant fields.
     const update = Object.fromEntries(Object.entries(match).filter(([, value]) =>
@@ -2476,10 +2476,12 @@ function matchTournamentKey(m) {
   return t ? tournamentKey(t) : "";
 }
 function agendaGenderClass(m) {
+  if(m.source==='fitp_oop')return m.event?.[1]==='F'?'girls':m.event?.[1]==='M'?'boys':'';
   const code = agendaEventCode(m).toUpperCase();
   return /^[GW]/.test(code) ? "girls" : /^[BM]/.test(code) ? "boys" : "";
 }
 function agendaEventCode(m) {
+  if(m.source==='fitp_oop'&&/^[SD][MFX]/.test(m.event||''))return m.event;
   if (m.circuit === "itf") return itfEventCode(m);
   const raw = readableText(`${m.event || ""} ${m.draw || ""}`),
     direct = raw.match(/\b(BS|GS|BD|GD|XD)\s*U?(\d{2})\b/i);
@@ -2501,6 +2503,7 @@ function agendaEventCode(m) {
   return gender && kind ? gender + kind + age : "";
 }
 function agendaRoundCode(m) {
+  if(m.source==='fitp_oop')return String(m.round||'').trim();
   if (m.circuit === "itf") { const round=itfRoundPresentation(m, typeof state === 'undefined' ? [] : state.data?.matches || []); if(round)return round.code; }
   const raw = readableText([m.round, m.roundName, m.stage, m.phase, m.group, m.format, m.drawFormat].filter(Boolean).join(" ")),
     source = readableText(`${m.event || ""} ${m.draw || ""}`),
@@ -2636,7 +2639,7 @@ function agendaTournamentLocation(t, m) {
   return parts.length > 1 ? parts.slice(-2).join(", ") : parts[0] || "";
 }
 function agendaPlayerTeamHtml(m) {
-  if (["tennis-europe", "itf"].includes(circuit(m))) return agendaPersonHtml(m, "player", 0, m.playerName, m.sourceNationality || m.playerNationality || monitoredNationality(m.playerId)) + (m.partner ? "/" + String(m.partner).split(/\s*\/\s*/).map((name,index) => agendaPersonHtml(m, "partner", index, name, m.partnerNationalities?.[index] || "")).join("/") : "");
+  if ((m.source === "fitp_oop" || ["tennis-europe", "itf"].includes(circuit(m)))) return agendaPersonHtml(m, "player", 0, m.playerName, m.sourceNationality || m.playerNationality || monitoredNationality(m.playerId)) + (m.partner ? "/" + String(m.partner).split(/\s*\/\s*/).map((name,index) => agendaPersonHtml(m, "partner", index, name, m.partnerNationalities?.[index] || "")).join("/") : "");
   if (circuit(m) !== "fitp") return playerTeamHtml(m);
   const player = esc(readablePerson(m.playerName));
   return m.partner ? `${player}/${esc(readablePerson(m.partner))}` : player;
@@ -2646,7 +2649,7 @@ function agendaPlayerTeamLinksHtml(m) {
     playerContent =
       circuit(m) === "fitp"
         ? esc(playerName)
-        : ["tennis-europe", "itf"].includes(circuit(m)) ? agendaPersonHtml(m, "player", 0, playerName, m.sourceNationality || m.playerNationality || monitoredNationality(m.playerId)) : playerLabelHtml(
+        : (m.source === "fitp_oop" || ["tennis-europe", "itf"].includes(circuit(m))) ? agendaPersonHtml(m, "player", 0, playerName, m.sourceNationality || m.playerNationality || monitoredNationality(m.playerId)) : playerLabelHtml(
             playerName,
             m.sourceNationality ||
               m.playerNationality ||
@@ -2666,7 +2669,7 @@ function agendaPlayerTeamLinksHtml(m) {
     partnerContent =
       circuit(m) === "fitp"
         ? esc(partnerName)
-        : ["tennis-europe", "itf"].includes(circuit(m)) ? String(partnerName).split(/\s*\/\s*/).map((name,index) => agendaPersonHtml(m, "partner", index, name, m.partnerNationalities?.[index] || "")).join("/") : peopleHtml(
+        : (m.source === "fitp_oop" || ["tennis-europe", "itf"].includes(circuit(m))) ? String(partnerName).split(/\s*\/\s*/).map((name,index) => agendaPersonHtml(m, "partner", index, name, m.partnerNationalities?.[index] || "")).join("/") : peopleHtml(
             partnerName,
             m.partnerNationalities || [],
             (circuit(m) === "itf" ? m.partnerItfRankings : m.partnerTeRankings) || [],
@@ -2842,7 +2845,7 @@ function dedupeAgendaMatches(items, agendaOnly = false) {
 }
 function canonicalPlayerMatches(items) {
   const players = new Map();
-  for (const match of (items || []).filter(match => (circuit(match) === "tennis-europe" || (circuit(match) === "itf" && match.source === "itf_oop")))) {
+  for (const match of (items || []).filter(match => (circuit(match) === "tennis-europe" || ((circuit(match) === "fitp" && match.source === "fitp_oop") || (circuit(match) === "itf" && match.source === "itf_oop"))))) {
     const rows = players.get(match.playerId) || [];
     rows.push(match);
     players.set(match.playerId, rows);
@@ -2856,7 +2859,7 @@ function normalizeMatchProjection(data) {
   const advances = (data.matches || []).filter(m => m.agendaOnly === true);
   return { ...data, matches,
     agenda: canonicalPlayerMatches(mergeAgenda([...(data.agenda || []), ...advances], matches)),
-    results: (data.results || []).filter(match => (circuit(match) === "tennis-europe" || (circuit(match) === "itf" && match.source === "itf_oop")) && !match.agendaOnly) };
+    results: (data.results || []).filter(match => (circuit(match) === "tennis-europe" || ((circuit(match) === "fitp" && match.source === "fitp_oop") || (circuit(match) === "itf" && match.source === "itf_oop"))) && !match.agendaOnly) };
 }
 function agendaMatchRows(matches) {
   const groups = [];
