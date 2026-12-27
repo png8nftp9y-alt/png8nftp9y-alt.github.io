@@ -13125,3 +13125,7 @@ App profile reads opt in only on authenticated snapshot/opponent GET routes in a
 
 ## ITF diagnostic cleanup
 Remove completed December 13 read-only diagnostic flagged by incremental policy. No runtime or data changes.
+
+
+## Portable R2 shell regression and interrupted publication recovery — 2026-12-27
+The new shell restore regression requires jq, gzip and sha256sum. Detect those local tools before running it, as the existing OOP shell integration already does. On hosts without these tools only this shell integration is skipped; all portable reader/cache tests still run. GitHub Actions cannot skip it and fails if a tool is absent. Production restore/application code and all data checks are unchanged. Recovery validates the already-applied patch and commits it before rebasing; local backup changes are stashed separately and restored.

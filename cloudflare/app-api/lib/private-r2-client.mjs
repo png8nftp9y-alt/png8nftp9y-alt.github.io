@@ -35,5 +35,5 @@ export function privateR2Client({env=process.env,fetcher=globalThis.fetch,now=()
    }
   }
  }
- return{metrics:()=>({...counts}),async get(key){const r=await request('GET',key);return r?{json:()=>r.json()}:null;},async put(key,value){await request('PUT',key,typeof value==='string'?value:JSON.stringify(value));}};
+ return{metrics:()=>({...counts}),async get(key){const r=await request('GET',key);return r?{json:()=>r.json(),stream:()=>r.body}:null;},async put(key,value){await request('PUT',key,typeof value==='string'?value:JSON.stringify(value));}};
 }

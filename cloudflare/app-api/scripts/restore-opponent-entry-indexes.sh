@@ -5,7 +5,7 @@ readonly ITF_MIN_PERMANENT_PARTICIPANTS=10000
 readonly TE_MIN_PERMANENT_PARTICIPANTS=1000
 mkdir -p tmp/opponent-entries
 
-get_object(){ npx wrangler r2 object get "$R2_BUCKET/$1" --remote --config wrangler.generated.jsonc --file "$2"; }
+get_object(){ node scripts/restore-private-r2-object.mjs "$1" "$2"; }
 
 restore_fitp(){
   local pointer="tmp/opponent-entries/fitp-pointer.json" generation

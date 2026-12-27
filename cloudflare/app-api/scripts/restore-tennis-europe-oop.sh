@@ -1,18 +1,17 @@
 #!/usr/bin/env bash
 set -euo pipefail
-ENDPOINT="https://$R2_ACCOUNT_ID.r2.cloudflarestorage.com"
 OUT=../../dist/v3
 MIN_TOURNAMENTS="${TE_OOP_MIN_TOURNAMENTS:-453}"
 MIN_MATCHES="${TE_OOP_MIN_MATCHES:-47048}"
-aws_r2(){ aws --endpoint-url "$ENDPOINT" "$@"; }
+get_object(){ node scripts/restore-private-r2-object.mjs "$1" "$2"; }
 restore_one(){
   prefix="$1"; pointer="$2"; output="$3"; file_key="$4"
   work="$(mktemp -d)"
-  aws_r2 s3 cp "s3://$R2_BUCKET/$prefix/pointers/current.json" "$work/current.json" --only-show-errors
+  get_object "$prefix/pointers/current.json" "$work/current.json"
   generation="$(jq -er .generation "$work/current.json")"
   name="$(jq -er ".files.$file_key.name" "$work/current.json")"
   expected="$(jq -er ".files.$file_key.sha256" "$work/current.json")"
-  aws_r2 s3 cp "s3://$R2_BUCKET/$prefix/generations/$generation/$name" "$output" --only-show-errors
+  get_object "$prefix/generations/$generation/$name" "$output"
   test "$(sha256sum "$output"|cut -d' ' -f1)" = "$expected"
   jq -e '.status=="green"' "$output" >/dev/null
   if test "$prefix" = "tennis-europe/oop-live"; then

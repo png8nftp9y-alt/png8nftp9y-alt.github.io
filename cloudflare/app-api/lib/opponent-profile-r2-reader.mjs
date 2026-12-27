@@ -8,7 +8,39 @@ async function decodeGzip(encoded,expected){
  const bytes=new Uint8Array(size);let offset=0;for(const c of chunks){bytes.set(c,offset);offset+=c.length;}return bytes;
 }
 const digest=async bytes=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',bytes))].map(b=>b.toString(16).padStart(2,'0')).join('');
-export async function readOpponentProfilePayload(row,{archive,requireR2=false,onStorage}={}){
+// App reads opt in. Audits and publication always use the physical reader below.
+// A D1-selected reference (including its metadata) selects the exact cached version.
+const warmProfiles=new WeakMap();
+export async function readOpponentProfilePayload(row,{archive,requireR2=false,onStorage,warmMetrics}={}){
+ if(!warmMetrics||!archive?.get||!parseProfileReference(row.payload))return readPhysicalProfile(row,{archive,requireR2,onStorage});
+ const key=JSON.stringify(['circuit','source_player_id','normalized_name','display_name','updated_at','payload'].map(field=>[Object.hasOwn(row,field),row[field]]));
+ if(key.length>8192)return readPhysicalProfile(row,{archive,requireR2,onStorage});
+ let pool=warmProfiles.get(archive);
+ if(!pool){pool={entries:new Map(),pending:new Map(),bytes:0};warmProfiles.set(archive,pool);}
+ const drop=k=>{const entry=pool.entries.get(k);if(entry){pool.bytes-=entry.size;pool.entries.delete(k);}};
+ const saved=pool.entries.get(key);
+ if(saved&&saved.expires>Date.now()){
+  pool.entries.delete(key);pool.entries.set(key,saved);warmMetrics.hits++;onStorage?.('r2');return saved.payload;
+ }
+ if(saved)drop(key);
+ let task=pool.pending.get(key);
+ if(task)warmMetrics.coalesced=(warmMetrics.coalesced||0)+1;
+ else{
+  warmMetrics.gets++;
+  task=readPhysicalProfile(row,{archive,requireR2}).then(payload=>{
+   const size=2*(key.length+payload.length)+128;
+   if(size<=512*1024){
+    while(pool.bytes+size>6*1024*1024||pool.entries.size>=512)drop(pool.entries.keys().next().value);
+    pool.entries.set(key,{payload,size,expires:Date.now()+300000});pool.bytes+=size;
+   }
+   return payload;
+  });
+  pool.pending.set(key,task);
+ }
+ try{const payload=await task;onStorage?.('r2');return payload;}
+ finally{if(pool.pending.get(key)===task)pool.pending.delete(key);}
+}
+async function readPhysicalProfile(row,{archive,requireR2=false,onStorage}={}){
  const reference=parseProfileReference(row.payload);
  if(reference){
   if(!archive)throw Error('opponent_profile_r2_required');

@@ -2,7 +2,7 @@
 set -euo pipefail
 readonly ITF_MIN_PERMANENT_PARTICIPANTS=10000
 mkdir -p tmp/observed
-get_object(){ npx wrangler r2 object get "$R2_BUCKET/$1" --remote --config wrangler.generated.jsonc --file "$2"; }
+get_object(){ node scripts/restore-private-r2-object.mjs "$1" "$2"; }
 restore_file(){
   local prefix="$1" name="$2" pointer="tmp/observed/pointer.json" generation
   get_object "$prefix/pointers/current.json" "$pointer"

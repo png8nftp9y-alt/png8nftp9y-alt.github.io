@@ -74,6 +74,12 @@ else:raise Exception(a)
     // The D1 consumer must receive the latest check after verifying archived bytes.
     fs.mkdirSync(path.join(root,'cloudflare/app-api/scripts'),{recursive:true});
     fs.copyFileSync(new URL('../../cloudflare/app-api/scripts/restore-tennis-europe-oop.sh',import.meta.url),path.join(root,'cloudflare/app-api/scripts/restore-tennis-europe-oop.sh'));
+    fs.copyFileSync(new URL('../../cloudflare/app-api/scripts/restore-private-r2-object.mjs',import.meta.url),path.join(root,'cloudflare/app-api/scripts/restore-private-r2-object.mjs'));
+    fs.mkdirSync(path.join(root,'cloudflare/app-api/lib'),{recursive:true});
+    fs.copyFileSync(new URL('../../cloudflare/app-api/lib/private-r2-client.mjs',import.meta.url),path.join(root,'cloudflare/app-api/lib/private-r2-client.mjs'));
+    const fetchMock=path.join(root,'direct-r2-fetch.mjs');
+    fs.writeFileSync(fetchMock,`import fs from 'node:fs';import path from 'node:path';globalThis.fetch=async(url,init)=>{if(init.method!=='GET')throw Error('read_only_restore');const key=new URL(url).pathname.split('/').slice(2).map(decodeURIComponent).join('/');const file=path.join(process.env.MOCK_R2,'objects',key);return fs.existsSync(file)?new Response(fs.readFileSync(file)):new Response('',{status:404})};`);
+    const restoreEnv={...env,R2_ACCOUNT_ID:'a'.repeat(32),R2_ACCESS_KEY_ID:'fixture',R2_SECRET_ACCESS_KEY:'fixture',NODE_OPTIONS:'--import='+fetchMock,TE_OOP_MIN_TOURNAMENTS:'1',TE_OOP_MIN_MATCHES:'1'};
     const historical={status:'green',counts:{tournaments:1,matches:1,winnerUnresolved:0,conflicts:0}};
     const historyDir=path.join(root,'bucket/objects/tennis-europe/oop-history');
     fs.mkdirSync(path.join(historyDir,'generations/test'),{recursive:true});fs.mkdirSync(path.join(historyDir,'pointers'),{recursive:true});
@@ -81,10 +87,10 @@ else:raise Exception(a)
     fs.writeFileSync(path.join(historyDir,'pointers/current.json'),JSON.stringify({generation:'test',files:{archive:{name:'history.json',sha256:createHash('sha256').update(historyBytes).digest('hex')}}}));
     fresh.counts={matches:1,failures:0,winnerUnresolved:0};fresh.generatedAt='2026-10-15T01:30:00Z';fs.writeFileSync(live,JSON.stringify(fresh));run('publish');
     fresh.generatedAt='2026-10-15T01:45:00Z';fs.writeFileSync(live,JSON.stringify(fresh));run('publish');
-    const d1=spawnSync('bash',['scripts/restore-tennis-europe-oop.sh'],{cwd:path.join(root,'cloudflare/app-api'),env:{...env,TE_OOP_MIN_TOURNAMENTS:'1',TE_OOP_MIN_MATCHES:'1'},encoding:'utf8'});assert.equal(d1.status,0,d1.stderr);assert.deepEqual(JSON.parse(fs.readFileSync(live)),fresh);
+    const d1=spawnSync('bash',['scripts/restore-tennis-europe-oop.sh'],{cwd:path.join(root,'cloudflare/app-api'),env:restoreEnv,encoding:'utf8'});assert.equal(d1.status,0,d1.stderr);assert.deepEqual(JSON.parse(fs.readFileSync(live)),fresh);
     const empty={status:'green',generatedAt:'2026-12-17T01:51:04.900Z',evaluatedOn:'2026-12-17',counts:{queued:0,processed:0,matches:0,failures:0,winnerUnresolved:0},tournaments:[],matches:[],players:[],failures:[]};
     fs.writeFileSync(live,JSON.stringify(empty));run('publish');
-    const emptyRestore=spawnSync('bash',['scripts/restore-tennis-europe-oop.sh'],{cwd:path.join(root,'cloudflare/app-api'),env:{...env,TE_OOP_MIN_TOURNAMENTS:'1',TE_OOP_MIN_MATCHES:'1'},encoding:'utf8'});
+    const emptyRestore=spawnSync('bash',['scripts/restore-tennis-europe-oop.sh'],{cwd:path.join(root,'cloudflare/app-api'),env:restoreEnv,encoding:'utf8'});
     assert.equal(emptyRestore.status,0,emptyRestore.stderr);assert.match(emptyRestore.stdout,/empty_live/);assert.deepEqual(JSON.parse(fs.readFileSync(live)),empty);
     // Raw bytes are verified before applying the last-check overlay.
     fs.appendFileSync(path.join(root,'bucket/objects/tennis-europe/oop-live/generations',readPointer().generation,'tennis_europe_oop_live.json'),' ');const bad=spawnSync('bash',['src/v3/tennis-europe-oop-r2.sh','restore'],{cwd:root,env,encoding:'utf8'});assert.notEqual(bad.status,0);
