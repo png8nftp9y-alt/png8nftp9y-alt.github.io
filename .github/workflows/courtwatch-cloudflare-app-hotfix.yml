@@ -5,6 +5,7 @@ on:
   push:
     branches: [main]
     paths:
+      - 'src/v3/player-list-sync.test.mjs'
       - 'cloudflare/app-api/src/index.js'
       - 'cloudflare/app-api/lib/**'
       - '!cloudflare/app-api/lib/read-only-d1-client.mjs'

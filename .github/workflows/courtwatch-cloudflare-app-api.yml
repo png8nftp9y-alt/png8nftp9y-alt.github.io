@@ -15,6 +15,7 @@ on:
   push:
     branches: [main]
     paths:
+      - 'src/v3/player-list-sync.test.mjs'
       - 'cloudflare/app-api/**'
       # Worker-only code/assets are published by the dedicated hotfix workflow.
       - '!cloudflare/app-api/src/**'

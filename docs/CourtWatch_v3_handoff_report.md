@@ -13178,3 +13178,5 @@ Hotfix 52343452709 stopped before deployment: release-safety / verify failed thr
 One-time recovery of Giussano 27 December while live. Read absence flags and refresh draw caches. Reconcile pending slots and confirmed outcomes, numeric rounds, calendar demographics and Europe doubles.
 
 ## FITP OOP daily dates and release verification. Prefer explicit daily heading over tournament date range. Validate cached dates. Include doubles helpers in ranking test context.
+
+## Load demographic filters in player synchronization tests.

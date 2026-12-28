@@ -30,6 +30,10 @@ function setup(group, projection, {cached = null, staticData = {}, staticOffline
 
 const memberSource=source.slice(source.indexOf('async function refreshPlayerMembership('),source.indexOf('async function apiProjection()'));
 function live(c){
+ c.ctx.state.categoryFilters=new Set();
+ c.ctx.state.sexFilter='all';
+ vm.runInContext(source.slice(source.indexOf('function matchesDemographicFilters('),source.indexOf('function calendarEligiblePlayers(')),c.ctx);
+
  Object.assign(c.ctx,{refreshAfterPlayerAddition:async()=>{},PRIVATE_API:'/app/api',AbortController,setTimeout,clearTimeout,privateApiOptions:x=>x,location:{hash:'#players'}});
  vm.runInContext(memberSource,c.ctx);
 }
