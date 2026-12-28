@@ -159,7 +159,7 @@ async function acquire(t,i,second){
   if(!Array.isArray(list)||list.some(f=>typeof f!=='string'))throw Error('elenco orari');
   files=activeFiles(list,today);metrics.pdfSkipped+=list.length-files.length;
  }catch(e){failed('OOP_LIST',e);}
- if(files.length&&progress.pdfV3)try{filesCache=await read('catalog/'+id+'/pdf-v3')||{};}catch{console.warn(id,'PDF cache unavailable');}
+ if(files.length&&progress.pdfV4)try{filesCache=await read('catalog/'+id+'/pdf-v4')||{};}catch{console.warn(id,'PDF cache unavailable');}
  for(const file of files){
  const d=day(file);
  const path='v2/puc/competizione/ordine-di-gioco/download?'+new URLSearchParams({competitionId:id,fileName:file});
@@ -192,8 +192,8 @@ async function acquire(t,i,second){
   schedule[id]=updateSchedule(published,[...slots.values()],today);
   progress.cost=1+files.length;
   const payload=JSON.stringify(nextFiles),digest=hashOf(payload);
-  if(progress.pdfV3!==digest&&files.length)try{await archive.put(prefix+'pdf-v3.json',payload);progress.pdfV3=digest;}catch(e){failed('ARCHIVE',e);}
-  if(!files.length)delete progress.pdfV3;
+  if(progress.pdfV4!==digest&&files.length)try{await archive.put(prefix+'pdf-v4.json',payload);progress.pdfV4=digest;}catch(e){failed('ARCHIVE',e);}
+  if(!files.length)delete progress.pdfV4;
  }
  if(conflicts.size)console.warn(id,'OOP_CONFLICTS',conflicts.size);
  for(const [kind,items] of [['draws',games],['slots',[...slots.values()]]]){

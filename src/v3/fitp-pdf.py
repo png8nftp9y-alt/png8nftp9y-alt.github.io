@@ -28,8 +28,7 @@ def parse(words):
     if all(labels) and all(any(abs(xx-a)<50 for a in axes) for xx,t in line[1:]):
      courts=[]
      for j,(axis,label) in enumerate(zip(axes,labels)):
-      m=re.match(r'(?i)campo (\d+)\b',label)
-      label='Campo '+m[1] if m else label
+      label=re.sub(r'(?i)^campo\b','Campo',label)
       if labels.count(labels[j])>1:label+=' · '+str(j+1)
       courts.append((axis,label))
      break
@@ -44,6 +43,13 @@ def parse(words):
     center,label=c
     near=sorted(a for a in axes if abs(a-center)<12)
     return (near[len(near)//2] if near else center,label)
+   for j,(center,label) in enumerate(courts):
+    start=next((k for k,(xx,t) in enumerate(line[:-1]) if t.upper() in ('CAMPO','COURT') and abs((xx+line[k+1][0])/2-center)<1),None)
+    if start is None:continue
+    for k in range(start+2,len(line)):
+     if line[k][1].upper() in ('CAMPO','COURT') or line[k][0]-line[k-1][0]>55:break
+     label+=' '+line[k][1]
+    courts[j]=(center,label)
    courts=sorted(map(align,courts))
    break
  else:
@@ -74,7 +80,13 @@ def parse(words):
    else:split.append((yy,t))
   data=split
   shared=[(yy,text([(xx,t) for xx,t in l if xx<leftMargin])) for yy,l in lines[i+1:]] if (leftMargin:=(courts[0][0]-(courts[1][0]-courts[0][0])/2 if len(courts)>1 else 0))>0 else []
-  starts=[k for k,(_,s) in enumerate(data) if re.search(r'(?i)inizio|a seguire|non prima|dopo riposo|^\d{1,2}[:.]\d\d$',s)]
+  joined=[]
+  for yy,t in data:
+   if joined and re.search(r'(?i)(?:dopo(?: debito)? riposo(?: non)?|non|non prima(?: delle)?)$',joined[-1][1]) and re.match(r'(?i)^(?:non prima|prima|delle|\d{1,2}[:.]\d{2})',t):
+    joined[-1]=(joined[-1][0],joined[-1][1]+' '+t)
+   else:joined.append((yy,t))
+  data=joined
+  starts=[k for k,(_,s) in enumerate(data) if re.search(r'(?i)orario (?:e campo )?da definire|inizio|a seguire|non prima|dopo(?: debito)? riposo|^\d{1,2}[:.]\d\d$',s)]
   markers=[k for k,(_,t) in enumerate(data) if re.fullmatch(r'(?i)vs\.?',t)]
   for n,k in enumerate(markers):
    prev=markers[n-1] if n else -1

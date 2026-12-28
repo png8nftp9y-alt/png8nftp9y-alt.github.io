@@ -69,7 +69,7 @@ test('UI shows No ranking ITF for opponents and clears stale opponent cache',()=
  const ctx=view();
  assert.doesNotMatch(ctx.opponentEuropeRankingText({itfJuniorRanking:{ranking:null,status:'pending'}}),/non classificato/);
  for(const status of ['unranked','pending','unavailable'])assert.equal(ctx.opponentEuropeRankingText({itfJuniorRanking:{ranking:null,status,rankingDate:'2026-11-09'}}),'No ranking ITF');
- ctx.circuit=t=>t.circuit||'itf';vm.runInContext(slice('function mergeOpponentHistory(','async function fetchOpponentHistory('),ctx);
+ ctx.circuit=t=>t.circuit||'itf';vm.runInContext(slice('function reconcileEuropeDoublesCopies(','function mergeKnownMatches(')+slice('function mergeOpponentHistory(','async function fetchOpponentHistory('),ctx);
  const fresh=ctx.mergeOpponentHistory({profile:{itfJuniorRanking:{ranking:321}},tournaments:[]},{profile:{itfJuniorRanking:null},tournaments:[]});assert.equal(fresh.profile.itfJuniorRanking,null);
  vm.runInContext(slice('function mergeProgressiveRankingFields(','function applyPendingProgressiveRankings('),ctx);
  const state={players:[{id:'p',itfJuniorRanking:{ranking:1}}],matches:[{id:'m',playerId:'p',playerItfRanking:{ranking:1}}]};

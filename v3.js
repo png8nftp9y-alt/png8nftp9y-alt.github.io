@@ -1627,6 +1627,8 @@ function agendaItalianTimeHtml(m) {
 }
 function itfAgendaSchedule(m) { return agendaSchedule(m); }
 function agendaSchedule(m) {
+  if (m.source === "fitp_oop" && m.schedulePending)
+    return {hideNumber:true,numberText:"",numberDetail:"",restText:"",timeText:"Da definire"};
   if (circuit(m) === "itf") {
     const text=readableText(m.scheduleLabel || m.scheduleQualifier || ""), explicit=agendaSourceMinutes(m);
     m={...m,time:Number.isFinite(explicit)?agendaMinutesClock(explicit):"",scheduleQualifier:m.scheduleQualifier||text,
@@ -1658,7 +1660,7 @@ function agendaSchedule(m) {
       hideNumber: false,
       numberText: "",
       numberDetail: "",
-      restText: "",
+      restText: m.source === "fitp_oop" && afterRest ? "Dopo riposo" : "",
       timeText: `N.B. ${agendaMinutesClock(agendaLocalMinutes(m)) || time || "—"}`,
     };
   if (followedBy) {
@@ -1744,6 +1746,7 @@ function agendaCourtMatchNumber(m) {
   return 0;
 }
 function agendaCourtName(m) {
+  if (m.source === "fitp_oop" && m.courtPending) return "Campo da definire";
   const value = readableText(m.court || "");
   if (!value) return "";
   return /\b(?:campo|court)(?=\b|\d)/i.test(value) || /^(?:c(?:c)?(?:[\s.:-]|\d))/i.test(value)

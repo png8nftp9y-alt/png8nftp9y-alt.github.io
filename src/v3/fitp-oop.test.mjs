@@ -148,3 +148,11 @@ test('named courts with identical labels stay separate',()=>{
  const [page]=JSON.parse(execFileSync('python3',['src/v3/fitp-pdf.py'],{input:xml}));
  assert.equal(new Set(page.cells.map(c=>c.court)).size,2);
 });
+test('retain FITP court suffixes, multiline rest and explicit TBA',()=>{
+ const word=(x,y,t)=>`<word xMin="${x}" xMax="${x+2}" yMin="${y}" yMax="${y+2}">${t}</word>`;
+ const xml='<doc><page>'+word(1,1,'No.')+[100,250].map((x,i)=>[i?'Campo 1 Resina':'Campo 1',i?'Orario e campo da definire':'Dopo debito riposo non',i?'':'prima delle 12:00','Singolare Maschile Under 14','AA','vs','BB'].map((s,j)=>s?s.split(' ').map((v,k)=>word(x-10+k*6,j*12+1,v)).join(''):'').join('')).join('')+'</page></doc>';
+ const rows=parse(JSON.parse(execFileSync('python3',['src/v3/fitp-pdf.py'],{input:xml})),'20261228');
+ assert.deepEqual(rows.map(r=>r.court),['Campo 1','Campo 1 Resina']);
+ assert.deepEqual([rows[0].afterRest,rows[0].notBefore,rows[0].time],[true,true,'12:00']);
+ assert.ok(rows[1].courtPending&&rows[1].schedulePending&&!rows[1].clockMissing);
+});
