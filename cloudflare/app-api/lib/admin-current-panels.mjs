@@ -42,7 +42,7 @@ async function fitpLiveCoverage(archive){
  try{
   const c=await (await archive?.get('fitp/oop-v1/live/'+mode+'-coverage.json'))?.json();
   if(!c||!['done','targets','errors','deferred','retried'].every(k=>Number.isSafeInteger(c[k])))throw Error('missing');
-  return `<h3>FITP · ${label}</h3><p>Ultimo controllo · ${esc(stamp(c.at))}</p><p>Completati <b>${c.done} su ${c.targets}</b> · Con errori ${c.errors} · Da verificare ${c.deferred} · Ritentati ${c.retried} · Mai completati ${Number.isSafeInteger(c.initial)?c.initial:'—'}</p>${c.blocked?`<p>Acquisizione sospesa · ${esc(c.stopReason||"FITP")}</p>`:''}`;
+  return `<h3>FITP · ${label}</h3><p>Ultimo controllo · ${esc(stamp(c.at))}</p><p>Completati <b>${c.done} su ${c.targets}</b> · Con errori ${c.errors} · Non elaborati ${c.deferred} · Mancanti complessivi ${c.targets-c.done} · Ritentati ${c.retried} · Mai completati ${Number.isSafeInteger(c.initial)?c.initial:'—'}</p>${c.blocked?`<p>Acquisizione sospesa · ${esc(c.stopReason||"FITP")}</p>`:''}`;
  }catch{return `<p>FITP · ${label} · Copertura non disponibile</p>`;}
  }))).join('');
 }

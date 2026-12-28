@@ -166,7 +166,7 @@ const state = {
   knownPlayerIds: Array.isArray(restoredUi.knownPlayerIds) ? new Set(restoredUi.knownPlayerIds) : null,
   reconcileSelection(players) {
     const known = this.knownPlayerIds, filtering = this.categoryFilters.size || this.sexFilter !== "all";
-    const eligibility = new Map((players || []).map(player => [player.id,matchesDemographicFilters(player)]));
+    const eligibility = new Map((players || []).map(player => [player.id,!filtering || matchesDemographicFilters(player)]));
     for (const player of players || []) if (eligibility.get(player.id) &&
       (known && !known.has(player.id) || filtering && this.demographicEligibility?.get(player.id) === false)) this.selected.add(player.id);
     if (filtering) for (const id of this.selected) if (!eligibility.get(id)) this.selected.delete(id);
