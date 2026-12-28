@@ -165,8 +165,12 @@ const state = {
   ),
   knownPlayerIds: Array.isArray(restoredUi.knownPlayerIds) ? new Set(restoredUi.knownPlayerIds) : null,
   reconcileSelection(players) {
-    const known = this.knownPlayerIds;
-    for (const player of players || []) if (known && !known.has(player.id)) this.selected.add(player.id);
+    const known = this.knownPlayerIds, filtering = this.categoryFilters.size || this.sexFilter !== "all";
+    const eligibility = new Map((players || []).map(player => [player.id,matchesDemographicFilters(player)]));
+    for (const player of players || []) if (eligibility.get(player.id) &&
+      (known && !known.has(player.id) || filtering && this.demographicEligibility?.get(player.id) === false)) this.selected.add(player.id);
+    if (filtering) for (const id of this.selected) if (!eligibility.get(id)) this.selected.delete(id);
+    this.demographicEligibility = filtering ? eligibility : null;
     this.knownPlayerIds = new Set([...(known || []), ...(players || []).map(player => player.id)]);
   },
   pickerView: "years",
@@ -1200,7 +1204,7 @@ async function refreshPlayerMembership(group,epoch,isSnapshotComplete) {
     state.data={matches:[],agenda:[],results:[],opponents:[],tournamentEntries:[],tournaments:[],...previous,group,players};
     for(const key of ['matches','agenda','results','tournamentEntries','tournaments'])state.data[key]=(state.data[key]||[]).filter(r=>ids.has(r.playerId));
     // Preserve selection when an intermediate membership list omits a player.
-    for(const p of players)if(!old.has(p.id))state.selected.add(p.id);
+    for(const p of players)if(!old.has(p.id)&&matchesDemographicFilters(p))state.selected.add(p.id);
     const hash=location.hash,y=typeof scrollY==='number'?scrollY:null;
     renderIfDataChanged();
     if(y!==null&&location.hash===hash)scrollTo({top:y,behavior:'auto'});
@@ -2171,7 +2175,7 @@ function mergeAgenda(agenda, matches) {
   const doubles = m => m.matchType === 'doubles' || /doubles|doppio|\b[bg]d\d*/i.test(m.event || m.draw || '') || Boolean(m.partner);
   const resolved = m => !m.opponentPending && Boolean(String(m.opponent || '').trim()) && !/da definire/i.test(m.opponent);
   const pendingValue = value => !token(value) || /^(scheduled|programmat[oa]|not started|pending|da disputare)$/.test(token(value));
-  return rows.filter(m => {
+  return reconcileEuropeDoublesCopies(rows).filter(m => {
     if (m.manual || resolved(m) || !pendingValue(m.result) || !pendingValue(m.score)) return true;
     return !rows.some(other => other !== m && resolved(other) &&
       circuit(m) === 'tennis-europe' && circuit(other) === circuit(m) &&
@@ -2212,6 +2216,50 @@ function retainedMatchRankingFields(previous, current) {
   }
   return out;
 }
+function reconcileEuropeDoublesCopies(items) {
+  const text = value => String(value || '').normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+  const person = (name, id) => ({name:text(name).split(' ').sort().join(' '),id:String(id || '').toLowerCase()});
+  const uuid = value => /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(value);
+  const same = (a,b) => uuid(a.id) && uuid(b.id) ? a.id === b.id : a.name.split(' ').length >= 2 && a.name === b.name;
+  const list = (value, ids=[]) => (Array.isArray(value)?value:String(value || '').split(/\s*\/\s*/)).filter(Boolean).map((name,i)=>person(name,ids[i]));
+  const facts = items.map(m => {
+    const event = [m.event,m.draw,m.eventType].filter(Boolean).join(' '), code = event.match(/\b[BG]D(?:10|12|14|16|18)\b/i)?.[0]?.toUpperCase() || '';
+    const value = text(m.round), round = ({f:'final',finals:'final',sf:'semi final',semifinal:'semi final',semifinals:'semi final',qf:'quarter final',quarterfinal:'quarter final',quarterfinals:'quarter final'})[value] || value;
+    const knockout = /^(?:final|semi final|quarter final|round of (?:128|64|32|16|8|4|2))$/.test(round) && !m.roundRobin && !m.isRoundRobin && !/robin|girone|group|pool/i.test([event,m.round,m.format,m.drawFormat].join(' '));
+    const date = String(m.date || '').replace(/^(\d{4})(\d{2})(\d{2})$/,'$1-$2-$3'), competition = String(m.competitionId || '').toUpperCase();
+    const scope = m.circuit === 'tennis-europe' && m.playerId && code && knockout && competition && /^\d{4}-\d{2}-\d{2}$/.test(date) && Number.isFinite(Date.parse(date+'T00:00:00Z')) && new Date(date+'T00:00:00Z').toISOString().slice(0,10) === date ? JSON.stringify([m.playerId,competition,date,code,/qualif/i.test(event)?'qualifying':'main',round]) : '';
+    let draw = String(m.drawId || '');try { const u = new URL(m.drawUrl || m.drawSourceUrl);draw ||= u.searchParams.get('draw') || u.pathname.match(/\/draws?\/([^/]+)/i)?.[1] || ''; } catch {}
+    const partners = list(m.partner,m.partnerTeProfileIds || m.partnerSourceIds), opponents = list(m.opponentOptions?.length ? m.opponentOptions : m.opponent,m.opponentTeProfileIds || m.opponentSourceIds);
+    const score = String(m.score || m.result || '').trim(), empty = !score || /^(scheduled|pending|programmat[oa]|not started|da disputare|[—-])$/i.test(score);
+    const complete = scope && !m.manual && !m.manualEvent && partners.length === 1 && opponents.length === 2 && /\d\s*-\s*\d|W\/?O/i.test(score) && (m.status === 'completed' || m.outcomeConfirmed === true);
+    const pending = scope && !m.manual && !m.manualEvent && !m.agendaOnly && empty && (!m.status || /^(scheduled|pending|planned|not_started)$/i.test(m.status));
+    return {m,scope,draw,partners,opponents,score,complete,pending};
+  });
+  const results = new Map();for (const fact of facts) if (fact.complete) {const rows=results.get(fact.scope)||[];rows.push(fact);results.set(fact.scope,rows);}
+  return facts.filter(fact => {
+    if (!fact.pending) return true;
+    const proofs=(results.get(fact.scope)||[]).filter(proof => (!fact.draw || !proof.draw || fact.draw === proof.draw) &&
+      (fact.partners.length === 0 && fact.opponents.length === 1 && same(fact.opponents[0],proof.partners[0]) ||
+       fact.partners.length === 1 && fact.opponents.length === 2 && same(fact.partners[0],proof.partners[0])));
+    // Duplicate representations of the same result are one proof; conflicting
+    // results or known native identities never justify dropping a pending row.
+    const distinct=new Set(proofs.map(p=>JSON.stringify([p.partners.map(x=>x.name).sort(),p.opponents.map(x=>x.name).sort(),p.score.replace(/\s/g,''),p.draw,p.m.won])));
+    return distinct.size !== 1;
+  }).map(fact=>fact.m);
+}
+function reconcileOpponentDoublesHistory(data) {
+  if (!data) return data;
+  return {...data,tournaments:(data.tournaments||[]).map(t=>{
+    const originals=new Map(),rows=(t.matches||[]).map((m,index)=>{
+      const key=String(index);originals.set(key,m);
+      return {...m,_copyKey:key,circuit:m.circuit||circuit(t),competitionId:t.competitionId,playerId:'opponent',
+        partner:(m.partners||[]).map(p=>p.name).join(' / '),partnerTeProfileIds:(m.partners||[]).map(p=>p.profileId||''),
+        opponentOptions:(m.opponents||[]).map(p=>p.name),opponentTeProfileIds:(m.opponents||[]).map(p=>p.profileId||'')};
+    });
+    return {...t,matches:reconcileEuropeDoublesCopies(rows).map(m=>originals.get(m._copyKey))};
+  })};
+}
+
 function mergeKnownMatches(...sources) {
   const matches = new Map();
   for (const rows of sources) for (const match of rows || []) {
@@ -2322,14 +2370,12 @@ function playerAgeCategory(player, year = state.month.getFullYear()) {
             ? "U18"
             : "O18";
 }
+function matchesDemographicFilters(player) {
+  return (!state.categoryFilters.size || state.categoryFilters.has(playerAgeCategory(player))) &&
+    (state.sexFilter === "all" || playerDemographics(player).sex === state.sexFilter);
+}
 function calendarEligiblePlayers() {
-  return (state.data?.players || []).filter(
-    (player) =>
-      (!state.categoryFilters.size ||
-        state.categoryFilters.has(playerAgeCategory(player))) &&
-      (state.sexFilter === "all" ||
-        playerDemographics(player).sex === state.sexFilter),
-  );
+  return (state.data?.players || []).filter(matchesDemographicFilters);
 }
 function applyDemographicSelection() {
   state.selected = new Set(
@@ -2979,9 +3025,10 @@ function renderAgenda() {
   const agendaTournaments = groups(false),
     resolveTournament = createMatchTournamentResolver(agendaTournaments),
     key = iso(state.agenda),
+    eligibleIds = state.categoryFilters?.size || /^[MF]$/.test(state.sexFilter) ? new Set(calendarEligiblePlayers().map(player => player.id)) : null,
     items = dedupeAgendaMatches(
       (state.data.agenda || []).filter(
-        (m) => agendaMatchDay(m) === key && state.selected.has(m.playerId) && !(circuit(m) === "itf" && itfBye(m)),
+        (m) => agendaMatchDay(m) === key && state.selected.has(m.playerId) && (!eligibleIds || eligibleIds.has(m.playerId)) && !(circuit(m) === "itf" && itfBye(m)),
       ),
       true,
     );
@@ -3204,11 +3251,12 @@ function effectiveAcceptanceLabel(entry) {
 }
 function groups(selectedOnly = true) {
   const map = new Map();
+  const demographicFilterActive = state.categoryFilters?.size || /^[MF]$/.test(state.sexFilter);
   const compareNames = new Intl.Collator("it", {sensitivity: "base"}).compare;
   const players = new Map();
   for (const player of state.data.players || []) if (!players.has(player.id)) players.set(player.id, player);
   for (const t of state.data.tournaments || []) {
-    if ((selectedOnly && !state.selected.has(t.playerId)) || !active(t))
+    if ((selectedOnly && (!state.selected.has(t.playerId) || demographicFilterActive && !matchesDemographicFilters(players.get(t.playerId)))) || !active(t))
       continue;
     const entry = {...t, calendarListLabel: effectiveAcceptanceLabel(t), playerName: readablePerson(players.get(t.playerId)?.name || t.playerName || "")};
     const key = tournamentKey(t),
@@ -4344,16 +4392,16 @@ function opponentHistoryKey(name, event = "", profileId = "") {
 function preparedOpponentHistory(name, event = "", profileId = "") {
   const {requestKey} = opponentHistoryKey(name, event, profileId);
   const exact = opponentHistoryCache.get(requestKey) || savedActiveOpponent(requestKey);
-  if (exact) return exact;
+  if (exact) return reconcileOpponentDoublesHistory(exact);
   // Historical match evidence remains valid after the daily ranking key changes.
   const prefix = [profileId || "", readablePerson(name)].join("|") + "|";
   for (const [key, data] of [...opponentHistoryCache.entries()].reverse()) {
-    if (key.startsWith(prefix) && key.split("|")[3] === (event || "")) return data;
+    if (key.startsWith(prefix) && key.split("|")[3] === (event || "")) return reconcileOpponentDoublesHistory(data);
   }
   return null;
 }
 function mergeOpponentHistory(previous, next) {
-  if (!previous) return next;
+  if (!previous) return reconcileOpponentDoublesHistory(next);
   const tournaments = new Map();
   for (const tournament of [...(previous.tournaments || []), ...(next.tournaments || [])]) {
     const key = [circuit(tournament), tournament.competitionId || tournament.id || tournament.name, tournament.startDate || ""].join("|");
@@ -4383,7 +4431,7 @@ function mergeOpponentHistory(previous, next) {
     profileUpdate.ranking = next.profile.ranking;
   if(next.profile && Object.hasOwn(next.profile,"itfJuniorRanking"))profileUpdate.itfJuniorRanking=next.profile.itfJuniorRanking;
   const profile = next.profile === null ? null : {...previous.profile, ...profileUpdate};
-  return {...previous, ...next, profile, tournaments: [...tournaments.values()]};
+  return reconcileOpponentDoublesHistory({...previous, ...next, profile, tournaments: [...tournaments.values()]});
 }
 function opponentHistoryEpoch() {
   return String(state.data?.generatedAt || "") + "|" + String(state.data?.schemaVersion || "");
