@@ -36,11 +36,18 @@ export function renderCurrentApplication(doc,diagnostics){
  const items=[...(diagnostics?.items||[]).filter(x=>!x.workflow&&!workflowLabels.has(x.label)),...(doc?.items||[])];
  return '<h2>Diagnostica applicativa</h2><table><thead><tr><th>Controllo</th><th>Stato</th><th>Generazione</th><th>Dettaglio</th></tr></thead><tbody>'+items.map(x=>`<tr><td><b>${esc(x.label)}</b></td><td><span class="pill ${tone(x.status)}">${esc(x.status||'non disponibile')}</span></td><td>${esc(stamp(x.generatedAt))}</td><td>${esc(x.detail||'—')}</td></tr>`).join('')+'</tbody></table>'+(!doc?'<p class="pill warn">Stati workflow non disponibili.</p>':'');
 }
+async function fitpLiveCoverage(archive){
+ try{
+  const c=await (await archive?.get('fitp/oop-v1/live/coverage.json'))?.json();
+  if(!c||!['done','targets','errors','deferred','retried'].every(k=>Number.isSafeInteger(c[k])))throw Error('missing');
+  return `<h3>FITP · OOP e risultati live</h3><p>Ultimo controllo · ${esc(stamp(c.at))}</p><p>Completati <b>${c.done} su ${c.targets}</b> · Con errori ${c.errors} · Da verificare ${c.deferred} · Ritentati ${c.retried} · Mai completati ${Number.isSafeInteger(c.initial)?c.initial:'—'}</p>${c.blocked?'<p>Richieste sospese dalla fonte FITP</p>':''}`;
+ }catch{return '<p>FITP · Copertura live non disponibile</p>';}
+}
 export async function adminPanelResponse(view,env,url,headers){
  try{
   let panels;
   if(view==='id'){const [review,birth]=await Promise.all([loadIdentityReviewCases(env.DB,url),loadObservedBirthAdmin(env.DB)]);panels={review:renderIdentityReviewCases(review),birth:renderObservedBirthAdmin(birth)};}
-  else{const reader=adminRuntimeDocuments(env.DB,env.ARCHIVE);await reader.preload(['dist/v3/operational_status.json','dist/v3/diagnostics.json']);const [doc,diagnostics]=await Promise.all([reader.get('dist/v3/operational_status.json'),reader.get('dist/v3/diagnostics.json')]);panels={workflows:await automationControlPage(renderCurrentWorkflows(doc),view,env),application:renderCurrentApplication(doc,diagnostics)+await renderItfRankingDiagnostics(env.DB)};}
+  else{const reader=adminRuntimeDocuments(env.DB,env.ARCHIVE);await reader.preload(['dist/v3/operational_status.json','dist/v3/diagnostics.json']);const [doc,diagnostics]=await Promise.all([reader.get('dist/v3/operational_status.json'),reader.get('dist/v3/diagnostics.json')]);panels={workflows:await automationControlPage(renderCurrentWorkflows(doc),view,env),application:renderCurrentApplication(doc,diagnostics)+await fitpLiveCoverage(env.ARCHIVE)+await renderItfRankingDiagnostics(env.DB)};}
   return new Response(JSON.stringify(panels),{headers:{...headers,'Content-Type':'application/json; charset=utf-8'}});
  }catch{return new Response(JSON.stringify({error:'Lettura corrente non disponibile. Riapri la pagina o usa il pulsante di aggiornamento della sezione.'}),{status:503,headers:{...headers,'Content-Type':'application/json; charset=utf-8'}})}
 }

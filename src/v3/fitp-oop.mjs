@@ -9,7 +9,7 @@ export function day(s){
 }
 export function scope(t,today){
  const a=Date.parse(t.startDate),b=Date.parse(t.endDate),d=Date.parse(today);
- return a<=b&&(d>=a-3*86400000&&d<=b+2*86400000);
+ return a<=b&&(d>=a-2*86400000&&d<=b+2*86400000);
 }
 export function parse(pages,file,onIssue){
  const out=[];
@@ -117,4 +117,30 @@ export function mergeSlot(slots,conflicts,s){
   slots.delete(k);conflicts.add(k);return false;
  }
  slots.set(k,s);return true;
+}
+
+export function activeFiles(files,today){
+ return [...new Set(files)].filter(file=>!day(file)||day(file)>=today).sort((a,b)=>day(a).localeCompare(day(b)));
+}
+export function reuseClosed(section,stamp,now){
+ return section?.HasWinner===true&&stamp>0&&now>=stamp&&now-stamp<6*3600000;
+}
+export async function fullPass(queue,workers,acquire,halt){
+ const pending=queue.slice(),retry=[],done=new Set(),failed=new Set(),attempted=new Set();
+ async function drain(list,second){
+  async function lane(i){
+   while(list.length&&!halt()){
+    const t=list.shift(),id=t.competitionId;
+    attempted.add(id);
+    const ok=await acquire(t,i,second);
+    if(ok){done.add(id);failed.delete(id);}
+    else{failed.add(id);if(!second)retry.push(t);}
+   }
+  }
+  await Promise.all(Array.from({length:workers},(_,i)=>lane(i)));
+ }
+ await drain(pending,false);
+ const retries=retry.length;
+ await drain(retry,true);
+ return {targets:queue.length,attempted:attempted.size,done:done.size,errors:failed.size,failed:[...failed],retried:retries-retry.length,deferred:pending.length,remaining:queue.length-done.size};
 }

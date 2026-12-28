@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {scope,parse,project,drawRows} from './fitp-oop.mjs';
 import {agendaLocalMinutes} from './agenda-time.mjs';
 const t={competitionId:'A',startDate:'2026-12-10',endDate:'2026-12-15'},players=[{id:'p',name:'Mario Rossi'}];
-test('Rome bounds',()=>{for(const n of [6,7,10,15,17,18]){const d='2026-12-'+String(n).padStart(2,'0');assert.equal(scope(t,d),n>=7&&n<=17);assert.equal(scope({...t,name:"Torneo del Brallo"},d),n>=7&&n<=17)}});
+test('Rome bounds',()=>{for(const n of [6,7,8,10,15,17,18]){const d='2026-12-'+String(n).padStart(2,'0');assert.equal(scope(t,d),n>=8&&n<=17);assert.equal(scope({...t,name:"Torneo del Brallo"},d),n>=8&&n<=17)}});
 const pair=(a,b,id,score='')=>({Nome1:a,Nome2:b,IdPartita:id,Risultato:score,PrimoTeamVincitore:!!score});
 const games=xs=>drawRows({categoryCode:'SM14',phaseId:'P',tournamentId:1},{results:[{partite:xs}]});
 const slots=b=>parse([{header:'Orario di lunedì 01 settembre 2025',cells:[['Inizio ore: 09:00','AA BB','vs','CC DD'],['A seguire','ROSSI MARIO','vs',b]].map(([l,a,v,b])=>({court:'Campo 1',lines:[l,'Singolare Maschile Under 14',a,v,b]}))}],'');
@@ -85,4 +85,23 @@ test('named court beside numbered court and continuation across pages',()=>{
  const slots=parse(pages,'2026-12-28');
  assert.equal(pages[0].missed,0);
  assert.deepEqual(slots.map(m=>[m.court,m.a,m.b,m.followedBy]),[['Campo 6','Alpha','Gamma',false],['CABIATE','Beta','Delta Zeta',true]]);
+});
+import {activeFiles,reuseClosed,fullPass} from './fitp-oop.mjs';
+test('only today and future PDFs, plus unknown names',()=>{
+ assert.deepEqual(activeFiles(['20261227.pdf','20261228.pdf','20261229.pdf','20261228.pdf','undated.pdf'],'2026-12-28'),['undated.pdf','20261228.pdf','20261229.pdf']);
+});
+test('closed phase recheck after six hours and immediate reopen',()=>{
+ assert.equal(reuseClosed({HasWinner:true},5,6),true);
+ assert.equal(reuseClosed({HasWinner:true},5,21600005),false);
+ assert.equal(reuseClosed({HasWinner:false},5,6),false);
+});
+test('all 112 first, one tail retry, counts are unique',async()=>{
+ const catalog=Array.from({length:112},(_,competitionId)=>({competitionId})),first=new Set();
+ const stats=await fullPass(catalog,8,async(t,i,retry)=>{
+ if(retry)assert.equal(first.size,112);else first.add(t.competitionId);
+ return t.competitionId>1||retry&&t.competitionId===1;
+ },()=>false);
+ assert.deepEqual([stats.done,stats.retried,stats.errors,stats.deferred],[111,2,1,0]);
+ const stopped=await fullPass(catalog,8,async()=>true,()=>true);
+ assert.equal(stopped.deferred,112);assert.equal(stopped.done,0);
 });
