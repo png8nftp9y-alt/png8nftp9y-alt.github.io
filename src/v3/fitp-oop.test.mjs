@@ -48,3 +48,41 @@ test('FITP avatar, active tournament and opponent use the shared elimination rul
  assert.equal(ctx.opponentTournamentInProgress({...event,matches},today),active);
  }
 });
+import {liveCatalog,mergeSlot} from './fitp-oop.mjs';
+import {execFileSync} from 'node:child_process';
+test('catalog includes tournaments without entries, deduplicates native IDs',()=>{
+ const a={...t,competitionId:'00000000-0000-0000-0000-000000000001'};
+ assert.equal(liveCatalog([a,a,{...a,competitionId:a.competitionId.replace(/1$/,'2')}],'2026-12-10').length,2);
+});
+test('conflicting slots isolated, results survive',()=>{
+ const list=new Map(),bad=new Set(),s=slots('Q')[1];
+ for(const item of [s,{...s,b:'Other'},s,slots('Q')[0]])mergeSlot(list,bad,item);
+ assert.equal(list.size,1);assert.equal(bad.size,1);
+ assert.equal(project(t,players,[...list.values()],games([pair('Mario Rossi','Other',2,'61 62')]))[0].won,true);
+});
+test('inline vs and partial PDF keep valid cells',()=>{
+ const xml='<doc><page>'+['Campo 1','09:00','Mario Rossi vs. X Y','vs'].flatMap((line,y)=>line.split(' ').map((w,x)=>`<word xMin="${10*x}" xMax="${10*x+6}" yMin="${10*y}" yMax="${10*y+6}">${w}</word>`)).join('')+'</page></doc>';
+ const pages=JSON.parse(execFileSync('python3',['src/v3/fitp-pdf.py'],{input:xml}));
+ assert.equal(pages[0].missed,1);
+ const [slot]=parse(pages,'2026-12-28');assert.equal(slot.a,'Mario Rossi');assert.equal(slot.b,'X Y');
+});
+import {automationControlPage} from '../../cloudflare/app-api/lib/admin-automation-control.mjs';
+import {operationalWorkflowRows} from '../../cloudflare/app-api/lib/admin-operational-workflows.mjs';
+test('FITP OOP switch binds to the live workflow in both states',async()=>{
+ const rows=operationalWorkflowRows({items:[]}).filter(x=>x.workflow==='courtwatch-fitp-oop-live.yml');
+ assert.equal(rows.length,1);
+ const table='<h2>Workflow e watchdog</h2><table><th>Riferimento</th><tbody><tr><td><b>'+rows[0].label+'</b></td></tr></tbody></table>';
+ for(const [state,action] of [['active','pause'],['disabled_manually','resume']]){
+ const page=await automationControlPage(table,'diagnostica',{AUTOMATION_CONTROL:{list:async()=>[{id:123,name:'FITP OOP',state,path:'.github/workflows/'+rows[0].workflow}]}});
+ assert.ok(page.includes('name="workflowId" value="123"')&&page.includes('name="action" value="'+action+'"'));
+ }
+});
+test('named court beside numbered court and continuation across pages',()=>{
+ const word=(x,y,t)=>`<word xMin="${x-1}" xMax="${x+1}" yMin="${y-1}" yMax="${y+1}">${t}</word>`;
+ const page=xs=>'<page width="300">'+xs.map(x=>word(...x)).join('')+'</page>';
+ const xml='<doc>'+page([[85,5,'Campo'],[115,5,'6'],[200,5,'CABIATE'],[100,20,'19:00'],[200,20,'A'],[211,20,'seguire'],[100,30,'Alpha'],[200,30,'Beta']])+page([[100,4,'vs'],[200,4,'vs'],[100,14,'Gamma'],[200,14,'Delta'],[200,24,'Zeta']])+'</doc>';
+ const pages=JSON.parse(execFileSync('python3',['src/v3/fitp-pdf.py'],{input:xml}));
+ const slots=parse(pages,'2026-12-28');
+ assert.equal(pages[0].missed,0);
+ assert.deepEqual(slots.map(m=>[m.court,m.a,m.b,m.followedBy]),[['Campo 6','Alpha','Gamma',false],['CABIATE','Beta','Delta Zeta',true]]);
+});

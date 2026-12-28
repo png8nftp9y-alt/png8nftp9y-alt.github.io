@@ -233,6 +233,7 @@ const PUBLIC_DATA='https://stored-documents.invalid/dist/v3';
 // UI revision 215 is documented in the canonical handoff report.
 
 const WORKFLOWS=[
+  ['FITP OOP e risultati live','courtwatch-fitp-oop-live.yml'],
   ['FITP','courtwatch-v3-fitp-entries.yml'],
   ['Tennis Europe','courtwatch-v3-tennis-europe-live.yml'],
   ['ITF acceptance','courtwatch-v3-itf-live.yml'],

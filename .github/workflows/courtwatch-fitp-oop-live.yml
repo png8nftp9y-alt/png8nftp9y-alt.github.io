@@ -1,11 +1,9 @@
 name: Court Watch FITP OOP and results live
 on:
   workflow_dispatch:
-  schedule:
-    - cron: '7,27,47 * * * *'
   push:
     branches: [main]
-    paths: ['.github/workflows/courtwatch-fitp-oop-live.yml','src/v3/fitp-oop.mjs','cloudflare/app-api/scripts/fitp-oop.mjs']
+    paths: ['src/v3/fitp-pdf.py','.github/workflows/courtwatch-fitp-oop-live.yml','src/v3/fitp-oop.mjs','cloudflare/app-api/scripts/fitp-oop.mjs']
 permissions: {contents: read}
 concurrency:
   group: courtwatch-fitp-oop-live

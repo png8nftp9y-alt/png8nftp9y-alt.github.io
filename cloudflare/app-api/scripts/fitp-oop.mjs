@@ -1,19 +1,20 @@
+import {createHash} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 
 import {execFileSync} from 'node:child_process';
 import {openReadOnlyD1} from '../lib/read-only-d1-client.mjs';
 import {privateR2Client} from '../lib/private-r2-client.mjs';
-import {selectedFitpLinksPlayers,fitpLinksTargets} from '../lib/fitp-draw-links-lite-producer.mjs';
+import {selectedFitpLinksPlayers} from '../lib/fitp-draw-links-lite-producer.mjs';
 import {fitpDrawLinks} from '../lib/fitp-draw-links.mjs';
 import {pacedFitpFetch} from '../lib/fitp-paced-fetch.mjs';
-import {scope,day,parse,drawRows,project,bindProfiles} from '../../../src/v3/fitp-oop.mjs';
+import {liveCatalog,mergeSlot,day,parse,drawRows,project,bindProfiles} from '../../../src/v3/fitp-oop.mjs';
 const mode='live',deadline=Date.now()+215000;
 const today=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Rome'}).format(new Date());
 const archive=privateR2Client(),db=await openReadOnlyD1({archive,hydrateProfiles:false,hydrateMatches:false});
 const players=await selectedFitpLinksPlayers(db);
-const entries=JSON.parse(readFileSync('dist/v3/tournaments.json')).tournaments;
+const entries=JSON.parse(readFileSync('dist/v3/source_fitp_tournaments.json')).tournaments;
 if(!Array.isArray(entries)||!entries.length)throw Error('catalogo CourtWatch vuoto');
-const targets=fitpLinksTargets({tournaments:{}},players,entries.filter(t=>t.circuit==='fitp'&&scope(t,today))).filter(t=>scope(t,today));
+const targets=liveCatalog(entries,today);
 console.log('FITP_LIVE_TARGETS',targets.map(t=>t.competitionId).join(','));
 const root='fitp/oop-v1/'+mode,read=async k=>await (await archive.get(k))?.json()||{};
 const state=await read(root+'/progress.json'),data=await read(root+'/matches.json');
@@ -35,31 +36,52 @@ let errors=0,done=0,dirty=false;
 const queue=targets.sort((a,b)=>(state[a.competitionId]?.at||0)-(state[b.competitionId]?.at||0));
 for(const t of queue){
  if(Date.now()>deadline)break;
- const id=t.competitionId,owners=players.filter(p=>t.cards.includes(String(p.membershipCard)));
- state[id]={at:Date.now()};
+ const id=t.competitionId,owners=players;
+ state[id]={...state[id],at:Date.now()};
  try{
  const detail=await load('v3/puc/competizione/dettaglio',{competitionUid:id});
  if(!Array.isArray(detail?.Tournaments))throw Error('dettaglio');
- const links=fitpDrawLinks(detail,id),files=await load('v3/puc/competizione/ordine-di-gioco/list',{competitionId:id});
- if(!Array.isArray(files)||files.some(f=>typeof f!=='string'))throw Error('elenco orari');
- const games=[],slots=new Map();let incomplete=false;
- for(const link of links){
- const body=await load('v3/puc/competizione/tabellone?'+new URLSearchParams({tournamentId:link.tournamentId,phaseId:link.phaseId}));
- games.push(...drawRows(link,body));
+ const links=fitpDrawLinks(detail,id),games=[],slots=new Map(),conflicts=new Set();
+ let incomplete=false,stop=false,files=[],slotIssues=false;
+ function failed(source,e){
+  if(source.startsWith('OOP'))slotIssues=true;
+  incomplete=true;console.warn(id,source,String(e.message).slice(0,90));
+  if(/HTTP (403|429)|budget/.test(e.message))stop=true;
  }
+ for(const link of links){
+  try{
+   const body=await load('v3/puc/competizione/tabellone?'+new URLSearchParams({tournamentId:link.tournamentId,phaseId:link.phaseId}));
+   games.push(...drawRows(link,body));
+  }catch(e){failed('DRAW',e);if(stop)break;}
+ }
+ const drawsComplete=!incomplete;
+ if(!stop)try{
+  const list=await load('v3/puc/competizione/ordine-di-gioco/list',{competitionId:id});
+  if(!Array.isArray(list)||list.some(f=>typeof f!=='string'))throw Error('elenco orari');
+  files=list;
+ }catch(e){failed('OOP_LIST',e);}
  for(const file of new Set(files)){
  const d=day(file);
- if(d&&Date.parse(d)<Date.parse(today)-2*86400000&&data[id]?.some(m=>m.date===d&&m.score)&&!data[id]?.some(m=>m.date===d&&!m.score))continue;
  const path='v2/puc/competizione/ordine-di-gioco/download?'+new URLSearchParams({competitionId:id,fileName:file});
  let parsed;
- try{parsed=parse(await load(path,null,true),file);if(!parsed.length)throw Error('PDF senza incontri riconosciuti');}
- catch(e){if(/HTTP (403|429)|budget/.test(e.message))throw e;console.warn(id,'OOP non letto',day(file));incomplete=true;continue;}
+ try{
+  const pages=await load(path,null,true);
+  for(const page of pages)if(page.missed){slotIssues=incomplete=true;console.warn(id,'PDF_COVERAGE',d,page.missed,page.total,page.issue||'cells');}
+  parsed=parse(pages,file,(court,n)=>{slotIssues=incomplete=true;console.warn(id,'OOP_CELL',d,court,n);});
+  if(!parsed.length)throw Error('PDF senza incontri riconosciuti');
+ }catch(e){failed('OOP '+d,e);if(stop)break;continue;}
  for(const s of parsed){
- if(s.clockMissing)incomplete=true;
- const k=[s.date,s.court,s.courtMatchNumber].join('|');
- if(slots.has(k)&&(slots.get(k).a!==s.a||slots.get(k).b!==s.b))throw Error('revisioni OOP discordanti');
- slots.set(k,{...s,orderOfPlayUrl:base+path});
+  if(s.clockMissing)slotIssues=incomplete=true;
+  if(!mergeSlot(slots,conflicts,{...s,orderOfPlayUrl:base+path}))slotIssues=incomplete=true;
  }
+ }
+ if(conflicts.size)console.warn(id,'OOP_CONFLICTS',conflicts.size);
+ for(const [kind,items] of [['draws',games],['slots',[...slots.values()]]]){
+  if(!items.length||(kind==='draws'&&!drawsComplete)||(kind==='slots'&&slotIssues&&state[id].slots))continue;
+  const snapshot=JSON.stringify(items),hash=createHash('sha256').update(snapshot).digest('hex');
+  if(state[id][kind]===hash)continue;
+  try{await archive.put(root+'/catalog/'+id+'/'+kind+'.json',snapshot);state[id][kind]=hash;}
+  catch(e){failed('ARCHIVE',e);}
  }
  bindProfiles(detail,games,owners);
  const rows=project({...t,name:detail.CompetitionDescription||detail.Name||''},owners,[...slots.values()],games);
@@ -75,7 +97,7 @@ for(const t of queue){
  if(JSON.stringify(old)!==JSON.stringify(next)){data[id]=next;dirty=true;}
  const pending=rows.filter(m=>m.opponentPending).length;
  console.log(JSON.stringify({id,files:files.length,slots:slots.size,draws:links.length,games:games.length,observed:rows.length,pending,results:rows.filter(m=>m.score).length}));
- if(incomplete){errors++;continue;}
+ if(incomplete){errors++;if(stop)break;continue;}
  done++;
  }catch(e){errors++;console.error(id,String(e.message).slice(0,100));if(/HTTP (403|429)|budget/.test(e.message))break;}
 }
@@ -86,4 +108,5 @@ if(dirty){
 }
 if(done||errors)await archive.put(root+'/progress.json',state);
 console.log({mode,today,targets:targets.length,queued:queue.length,done,errors,remaining:queue.length-done,r2:archive.metrics()});
+if(queue.length>done+errors)console.warn('FITP_DEFERRED',queue.length-done-errors);
 if(errors||queue.length!==done)process.exitCode=1;

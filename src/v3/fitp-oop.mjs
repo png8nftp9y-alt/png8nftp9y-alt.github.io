@@ -11,7 +11,7 @@ export function scope(t,today){
  const a=Date.parse(t.startDate),b=Date.parse(t.endDate),d=Date.parse(today);
  return a<=b&&(d>=a-3*86400000&&d<=b+2*86400000);
 }
-export function parse(pages,file){
+export function parse(pages,file,onIssue){
  const out=[];
  for(const {header,cells} of pages){
  if(!cells.length)continue;
@@ -19,13 +19,13 @@ export function parse(pages,file){
  const counts=new Map();
  for(const {court,lines,position} of cells){
  const separator=lines.findIndex(s=>/^vs\.?$/i.test(s));
- if(separator<1||!lines[separator+1])throw Error('cella OOP non riconosciuta');
+ if(separator<1||!lines[separator+1]){if(onIssue){onIssue(court,position);continue;}throw Error('cella OOP non riconosciuta');}
  const category=lines.find(s=>/singolare|doppio/i.test(s))||'';
  const label=lines.slice(0,separator).join(' '),clock=label.match(/\b([01]?\d|2[0-3])[:.]([0-5]\d)\b/);
  const pos=position||((counts.get(court)||0)+1);counts.set(court,pos);
  const start=Math.max(lines.indexOf("ORARIO_ASSENTE"),lines.indexOf(category),lines.slice(0,separator).findLastIndex(s=>/inizio|seguire|riposo|prima|\d[:.]\d\d/i.test(s)));
  const a=lines.slice(start+1,separator).join(' '),b=lines.slice(separator+1).join(' ').split(/(?=giudice arbitro|ordine di gioco|avviso|pubblicato)/i)[0].trim();
- if(!a||!b)throw Error('partecipanti assenti');
+ if(!a||!b){if(onIssue){onIssue(court,position);continue;}throw Error('partecipanti assenti');}
  out.push({clockMissing:lines.includes("ORARIO_ASSENTE"),date,court,courtMatchNumber:pos,time:clock?clock[1].padStart(2,'0')+':'+clock[2]:'',followedBy:/seguire/i.test(label),notBefore:/non\s+prima/i.test(label),afterRest:/riposo/i.test(label),category,a,b});
  }
  }
@@ -61,10 +61,11 @@ export function bindProfiles(detail,games,owners){
  const ids=new Map();
  function add(n,id){const k=name(n);if(!k||!/^\d{6,12}$/.test(String(id||'')))return;
  if(!ids.has(k))ids.set(k,new Set());ids.get(k).add(String(id));}
- for(const p of owners)add(p.name,p.membershipCard);
- for(const t of detail.Tournaments||[])for(const p of t.Participants||[])if(p.Name&&p.Surname)add(p.Name+' '+p.Surname,p.MembershipCard);
+ const official=new Set();
+ for(const t of detail.Tournaments||[])for(const p of t.Participants||[])if(p.Name&&p.Surname){official.add(name(p.Name+' '+p.Surname));add(p.Name+' '+p.Surname,p.MembershipCard);}
+ for(const p of owners)if(!official.has(name(p.name)))add(p.name,p.membershipCard);
  for(const g of games)for(const p of g.teams.flat()){
- const set=ids.get(name(p.name));p.profileId=set?.size===1?[...set][0]:'';
+ const set=ids.get(name(p.name));if(set?.size>1)p.ambiguous=true;p.profileId=set?.size===1?[...set][0]:'';
  }
 }
 export function project(t,players,slots,games){
@@ -74,7 +75,8 @@ export function project(t,players,slots,games){
  for(const side of [0,1]){
  const team=g.teams[side],opp=g.teams[1-side];
  for(const p of team){
- const found=players.filter(x=>[x.name,...x.aliases||[]].some(n=>name(n)===name(p.name)));if(found.length!==1)continue;
+ if(p.ambiguous)continue;
+ const found=players.filter(x=>p.profileId&&x.membershipCard?String(x.membershipCard)===p.profileId:[x.name,...x.aliases||[]].some(n=>name(n)===name(p.name)));if(found.length!==1)continue;
  const owner=found[0],id=['fitp',t.competitionId,g.phaseId,g.native||[g.round,...g.teams.map(key)].join('|')].join('_');
  const win=g.win>=0&&!!g.score?g.win===side:undefined,partners=team.filter(x=>x!==p);
  const row={sides:g.teams.map(team=>team.map(({name,profileId})=>({name,profileId:profileId||''}))),ownSide:side,opponentSourceIds:opp.map(x=>x.profileId||''),partnerSourceIds:partners.map(x=>x.profileId||''),fitpStart:t.startDate,fitpEnd:t.endDate,...timing,id,matchId:id,circuit:'fitp',source:'fitp_oop',competitionId:t.competitionId,playerId:owner.id,playerName:owner.name,tournamentName:t.name,date:slot?.date||g.date,drawUrl:g.url,event:g.categoryCode,draw:g.category,round:g.round,matchType:g.categoryCode.startsWith('D')?'doubles':'singles',opponent:opp.map(x=>x.name).join(' / '),partner:partners.map(x=>x.name).join(' / '),playerEntryType:p.entry,playerSeed:p.seed,opponentEntryTypes:opp.map(x=>x.entry),opponentSeeds:opp.map(x=>x.seed),partnerEntryTypes:partners.map(x=>x.entry),partnerSeeds:partners.map(x=>x.seed),status:g.score?'completed':'scheduled',score:g.score,result:g.score,scorePerspective:'winner',won:win,advances:win,outcomeConfirmed:win!==undefined};
@@ -96,4 +98,23 @@ export function project(t,players,slots,games){
  }
  for(const g of games)if(!used.has(g)&&g.score&&g.teams.every(t=>t.length&&!t.some(p=>/^(bye|q\d*)$/i.test(p.name))))emit(g,null);
  return [...out.values()];
+}
+
+export function liveCatalog(entries,today){
+ const map=new Map();
+ for(const t of entries){
+  if(!scope(t,today))continue;
+  const competitionId=clean(t.sourceCompetitionId||t.competitionId||t.guid).toUpperCase();
+  if(!/^[A-F0-9]{8}-(?:[A-F0-9]{4}-){3}[A-F0-9]{12}$/.test(competitionId))throw Error('invalid FITP catalog ID');
+  map.set(competitionId,{...t,competitionId});
+ }
+ return [...map.values()];
+}
+export function mergeSlot(slots,conflicts,s){
+ const k=[s.date,s.court,s.courtMatchNumber].join('|'),prev=slots.get(k);
+ if(conflicts.has(k))return false;
+ if(prev&&['a','b','time','followedBy','notBefore','afterRest','category'].some(f=>norm(prev[f])!==norm(s[f]))){
+  slots.delete(k);conflicts.add(k);return false;
+ }
+ slots.set(k,s);return true;
 }

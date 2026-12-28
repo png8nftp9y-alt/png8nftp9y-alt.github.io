@@ -13139,3 +13139,6 @@ Only the scheduled 20-minute live job. Rome T-3 through end+2. Read-only selecti
 
 ## FITP live profiles and active tournaments
 Reuse FITP snapshot for 60 seconds per binding including missing keys. Bind official participant cards conservatively and project observed encounters to opponent profiles. Preserve doubles and uncertain outcomes in shared activity state. Expand PDF court and timing layouts. Local fixtures cover cache and outcomes. Actual PDF coverage and production checks pending.
+
+## FITP live PDF coverage and Watchdog
+Select all provincial catalog events from start minus three to end plus two. Save separate changed draw and schedule snapshots. Isolate PDF conflicts and report partial coverage. Watchdog schedules FITP OOP at 07, 27 and 47 UTC minutes with the existing GitHub pause control. Named court columns and page continuations. Local Giussano checks 23/24/27/28/29 December: 204 slots including one follow-on. Verify deployment and player links.

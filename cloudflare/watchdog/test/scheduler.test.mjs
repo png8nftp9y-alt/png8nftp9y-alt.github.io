@@ -192,3 +192,10 @@ test('hourly cost audit explicitly selects periodic inventory reuse rather than 
  const calls=await tick('12 * * * *',[]),post=calls.find(r=>r.method==='POST'&&r.url.includes('courtwatch-cloudflare-full-cost-audit.yml'));
  assert.ok(post);assert.deepEqual(JSON.parse(post.body),{ref:'main',inputs:{periodic:true}});
 });
+test('FITP OOP every twenty minutes, no duplicate in current slot',async()=>{
+ const cron='7,27,47 * * * *',now=Date.parse('2026-12-28T10:27Z');
+ const sent=await tick(cron,[],null,now);
+ assert.equal(sent.filter(r=>r.method==='POST'&&r.url.includes('courtwatch-fitp-oop-live.yml')).length,1);
+ const again=await tick(cron,[{status:'completed',created_at:new Date(now-60000).toISOString()}],null,now);
+ assert.equal(again.filter(r=>r.method==='POST').length,0);
+});
