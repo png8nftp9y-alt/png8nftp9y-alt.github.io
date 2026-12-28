@@ -50,7 +50,7 @@ test('runtime projection requires an existing authorized same-tournament player 
 const frontend=await fs.readFile(new URL('../../v3.js',import.meta.url),'utf8');
 const fn=name=>frontend.slice(frontend.indexOf('function '+name+'('),frontend.indexOf('\nfunction ',frontend.indexOf('function '+name+'(')+1));
 test('actual frontend normalization keeps advancement only in agenda through repeated normalization; exact non-clickable opponent label',()=>{
- const context=vm.createContext({canonicalPlayerMatches:r=>r,circuit:m=>m.circuit});vm.runInContext(fn('agendaKey')+'\n'+fn('mergeAgenda')+'\n'+fn('normalizeMatchProjection')+'\n'+fn('pendingOpponentHtml'),context);
+ const context=vm.createContext({canonicalPlayerMatches:r=>r,circuit:m=>m.circuit,URL});vm.runInContext(fn('reconcileEuropeDoublesCopies')+'\n'+fn('agendaKey')+'\n'+fn('mergeAgenda')+'\n'+fn('normalizeMatchProjection')+'\n'+fn('pendingOpponentHtml'),context);
  const advance={...agendaAdvancementRows([{...parse().advancements[0],tournamentName:'Baghdatis'}],[{id:'owner',name:'Evelina KYRIACOU'}],[{playerId:'owner',playerName:'Evelina KYRIACOU',competitionId}])[0]},ordinary={id:'normal',playerId:'owner',circuit:'tennis-europe',opponent:'Real opponent',result:'6-0 6-0'};
  context.input={matches:[ordinary,advance],agenda:[],results:[advance,ordinary]};vm.runInContext('output=normalizeMatchProjection(input);again=normalizeMatchProjection(output)',context);
  assert.equal(context.output.matches.length,1);assert.equal(context.output.results.length,1);assert.equal(context.output.agenda.length,2);assert.equal(context.again.agenda.length,2);assert.equal(context.pendingOpponentHtml(advance),'Avversario non definito');assert.equal(context.output.matches[0],ordinary);
