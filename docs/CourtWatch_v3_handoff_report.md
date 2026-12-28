@@ -13152,3 +13152,5 @@ Rome D-2 through end+2. Eight staggered workers with two-second pauses per lane,
 
 ## FITP live schedule and results
 Eight independent shards per workflow with one publisher. Schedule at 07/27/47, results at 17/37/57 using stored OOP slots only. Separate watchdog switches, progress and coverage. Retry failed tournaments once at the tail where feasible. Preserve last published rows on missing shards. Production coverage, source behavior, costs and timing require verification.
+
+ITF discovery 2026-12-28T08:40:15.979Z: 0 newly discovered future tournaments; Meta ordinary only for new IDs; incomplete queue preserved.
