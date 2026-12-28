@@ -16,7 +16,7 @@ test('a replacement opponent cannot inherit old cached ranking and a genuinely n
  assert.deepEqual(Array.from(c.mergeKnownMatches([old],[{...old,opponentTeRankings:[123]}])[0].opponentTeRankings),[123]);
 });
 test('opponent-page historical participants retain known rankings across reordered partial refreshes; current header absence remains authoritative',()=>{
- const c={circuit:()=> 'tennis-europe'};vm.createContext(c);vm.runInContext(source.slice(source.indexOf('function mergeOpponentHistory('),source.indexOf('function opponentHistoryEpoch(')),c);
+ const c={circuit:()=> 'tennis-europe'};vm.createContext(c);vm.runInContext(source.slice(source.indexOf('function reconcileEuropeDoublesCopies('),source.indexOf('function mergeKnownMatches('))+source.slice(source.indexOf('function mergeOpponentHistory('),source.indexOf('function opponentHistoryEpoch(')),c);
  const previous={profile:{ranking:10},tournaments:[{circuit:'tennis-europe',competitionId:'T',matches:[{matchId:'M',opponents:[{name:'A',profileId:'a',ranking:200,rankingDate:'2026-06-01',rankingCategory:'B14'},{name:'B',profileId:'b',ranking:300,rankingDate:'2026-06-01'}]}]}]};
  const next={profile:{ranking:null},tournaments:[{circuit:'tennis-europe',competitionId:'T',matches:[{matchId:'M',opponents:[{name:'B',profileId:'b',ranking:null},{name:'A',profileId:'a',ranking:null}]}]}]};
  const merged=c.mergeOpponentHistory(previous,next);assert.equal(merged.profile.ranking,null);assert.deepEqual(Array.from(merged.tournaments[0].matches[0].opponents,p=>p.ranking),[300,200]);assert.equal(merged.tournaments[0].matches[0].opponents[1].rankingDate,'2026-06-01');

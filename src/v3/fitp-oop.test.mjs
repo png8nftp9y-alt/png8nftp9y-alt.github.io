@@ -169,3 +169,11 @@ test('FITP absent flag supplies W/O even when the score is empty',()=>{
  assert.equal(g.score,'W/O');assert.equal(g.win,0);
  assert.equal(games([pair('Mario Rossi','Luca Verdi',13)])[0].score,'');
 });
+test('daily FITP heading takes precedence over tournament end and filename',()=>{
+ const cell={court:'Campo 1',lines:['Inizio ore: 12:00','AA BB','vs','CC DD']};
+ const title='Christmas Edition dal 22/12/26 al 07/01/2027 ';
+ const read=(header,file)=>parse([{header:title+header,cells:[cell]}],file)[0].date;
+ assert.equal(read('Orario di lunedì 28 dicembre 2026','20261228.pdf'),'2026-12-28');
+ assert.equal(read('Orario di martedì 29 dicembre 2026','20261228.pdf'),'2026-12-29');
+ assert.equal(read('Orario di 29/12/2026','20261229.pdf'),'2026-12-29');
+});

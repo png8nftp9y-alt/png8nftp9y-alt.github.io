@@ -16,7 +16,9 @@ export function parse(pages,file,onIssue){
  const out=[];
  for(const {header,cells} of pages){
  if(!cells.length)continue;
- const date=day(header)||day(file);if(!date)throw Error('data OOP assente');
+ // A tournament title may contain a date range before the daily heading.
+ const daily=String(header||'').split(/\borario\s+di\b/i);
+ const date=daily.length>1?(day(daily.at(-1))||day(file)):(day(file)||day(header));if(!date)throw Error('data OOP assente');
  const counts=new Map();
  for(const {court,lines,position} of cells){
  const separator=lines.findIndex(s=>/^vs\.?$/i.test(s));

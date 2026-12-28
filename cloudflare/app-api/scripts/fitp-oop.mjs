@@ -171,7 +171,7 @@ async function acquire(t,i,second){
  try{
   const bytes=await loadPath(path,null,true),hash=hashOf(bytes);
   metrics.pdfRead++;
-  if(filesCache[path]?.hash===hash&&Array.isArray(filesCache[path].parsed)){
+  if(filesCache[path]?.hash===hash&&Array.isArray(filesCache[path].parsed)&&(!d||filesCache[path].parsed.every(s=>s.date===d))){
    parsed=filesCache[path].parsed;metrics.pdfReused++;nextFiles[path]=filesCache[path];
   }else{
    const pages=decode(bytes);
