@@ -14,18 +14,19 @@ export function scope(t,today){
 export function parse(pages,file){
  const out=[];
  for(const {header,cells} of pages){
+ if(!cells.length)continue;
  const date=day(header)||day(file);if(!date)throw Error('data OOP assente');
  const counts=new Map();
- for(const {court,lines} of cells){
+ for(const {court,lines,position} of cells){
  const separator=lines.findIndex(s=>/^vs\.?$/i.test(s));
  if(separator<1||!lines[separator+1])throw Error('cella OOP non riconosciuta');
  const category=lines.find(s=>/singolare|doppio/i.test(s))||'';
  const label=lines.slice(0,separator).join(' '),clock=label.match(/\b([01]?\d|2[0-3])[:.]([0-5]\d)\b/);
- const pos=(counts.get(court)||0)+1;counts.set(court,pos);
- const start=Math.max(lines.indexOf(category),lines.slice(0,separator).findLastIndex(s=>/inizio|seguire|riposo|prima|\d[:.]\d\d/i.test(s)));
+ const pos=position||((counts.get(court)||0)+1);counts.set(court,pos);
+ const start=Math.max(lines.indexOf("ORARIO_ASSENTE"),lines.indexOf(category),lines.slice(0,separator).findLastIndex(s=>/inizio|seguire|riposo|prima|\d[:.]\d\d/i.test(s)));
  const a=lines.slice(start+1,separator).join(' '),b=lines.slice(separator+1).join(' ').split(/(?=giudice arbitro|ordine di gioco|avviso|pubblicato)/i)[0].trim();
  if(!a||!b)throw Error('partecipanti assenti');
- out.push({date,court,courtMatchNumber:pos,time:clock?clock[1].padStart(2,'0')+':'+clock[2]:'',followedBy:/seguire/i.test(label),notBefore:/non\s+prima/i.test(label),afterRest:/riposo/i.test(label),category,a,b});
+ out.push({clockMissing:lines.includes("ORARIO_ASSENTE"),date,court,courtMatchNumber:pos,time:clock?clock[1].padStart(2,'0')+':'+clock[2]:'',followedBy:/seguire/i.test(label),notBefore:/non\s+prima/i.test(label),afterRest:/riposo/i.test(label),category,a,b});
  }
  }
  return annotateCourtAnchors(out);
@@ -43,8 +44,8 @@ export function drawRows(link,body){
  return games.map(m=>{
  const teams=[1,2].map(n=>[String(n),n+'2'].map(i=>person(m['Nome'+i]||m['nome'+i],m['TestaSerie'+i]||m['TestaDiSerie'+i])).filter(p=>p.name));
  const score=clean(m.Risultato||m.risultato).split(/\s+/).map(s=>s.replace(/^(\d)(\d)$/,'$1-$2')).join(' ');
- const winner=[m.PrimoTeamVincitore??m.primoTeamVincitore,m.SecondoTeamVincitore??m.secondoTeamVincitore].map(x=>x===true||x===1);
- return {...link,teams,score,win:winner[0]===winner[1]?-1:winner.indexOf(true),date:day(m.DataPartita||m.Data||m.dataPartita),round:clean(m.Turno||m.turno||m.DescrizioneTurno),native:clean(m.IdPartita||m.idPartita)};
+ const winner=[m.PrimoTeamVincitore??m.primoTeamVincitore,m.SecondoTeamVincitore??m.secondoTeamVincitore].map(x=>x===true||x===1||x==="1"||x==="true");
+ return {...link,teams,score,win:winner[0]===winner[1]?-1:winner.indexOf(true),date:day(m.DataPartita||m.Data||m.dataPartita),round:clean(m.Turno||m.turno||m.DescrizioneTurno||m.descrizioneTurno||m.NomeTurno||m.nomeTurno||m.RoundName),native:clean(m.IdPartita||m.idPartita)};
  });
  });
 }
@@ -56,6 +57,16 @@ function fits(raw,team,games,g){
  if(options.length===1)return true;
  return games.some(x=>x.tournamentId===g.tournamentId&&x.phaseId===g.phaseId&&x.win>=0&&x.teams.every(t=>options.includes(key(t)))&&key(x.teams[x.win])===key(team));
 }
+export function bindProfiles(detail,games,owners){
+ const ids=new Map();
+ function add(n,id){const k=name(n);if(!k||!/^\d{6,12}$/.test(String(id||'')))return;
+ if(!ids.has(k))ids.set(k,new Set());ids.get(k).add(String(id));}
+ for(const p of owners)add(p.name,p.membershipCard);
+ for(const t of detail.Tournaments||[])for(const p of t.Participants||[])if(p.Name&&p.Surname)add(p.Name+' '+p.Surname,p.MembershipCard);
+ for(const g of games)for(const p of g.teams.flat()){
+ const set=ids.get(name(p.name));p.profileId=set?.size===1?[...set][0]:'';
+ }
+}
 export function project(t,players,slots,games){
  const out=new Map(),used=new Set();
  const emit=(g,slot)=>{
@@ -66,7 +77,7 @@ export function project(t,players,slots,games){
  const found=players.filter(x=>[x.name,...x.aliases||[]].some(n=>name(n)===name(p.name)));if(found.length!==1)continue;
  const owner=found[0],id=['fitp',t.competitionId,g.phaseId,g.native||[g.round,...g.teams.map(key)].join('|')].join('_');
  const win=g.win>=0&&!!g.score?g.win===side:undefined,partners=team.filter(x=>x!==p);
- const row={...timing,id,matchId:id,circuit:'fitp',source:'fitp_oop',competitionId:t.competitionId,playerId:owner.id,playerName:owner.name,tournamentName:t.name,date:slot?.date||g.date,drawUrl:g.url,event:g.categoryCode,draw:g.category,round:g.round,matchType:g.categoryCode.startsWith('D')?'doubles':'singles',opponent:opp.map(x=>x.name).join(' / '),partner:partners.map(x=>x.name).join(' / '),playerEntryType:p.entry,playerSeed:p.seed,opponentEntryTypes:opp.map(x=>x.entry),opponentSeeds:opp.map(x=>x.seed),partnerEntryTypes:partners.map(x=>x.entry),partnerSeeds:partners.map(x=>x.seed),status:g.score?'completed':'scheduled',score:g.score,result:g.score,scorePerspective:'winner',won:win,advances:win,outcomeConfirmed:win!==undefined};
+ const row={sides:g.teams.map(team=>team.map(({name,profileId})=>({name,profileId:profileId||''}))),ownSide:side,opponentSourceIds:opp.map(x=>x.profileId||''),partnerSourceIds:partners.map(x=>x.profileId||''),fitpStart:t.startDate,fitpEnd:t.endDate,...timing,id,matchId:id,circuit:'fitp',source:'fitp_oop',competitionId:t.competitionId,playerId:owner.id,playerName:owner.name,tournamentName:t.name,date:slot?.date||g.date,drawUrl:g.url,event:g.categoryCode,draw:g.category,round:g.round,matchType:g.categoryCode.startsWith('D')?'doubles':'singles',opponent:opp.map(x=>x.name).join(' / '),partner:partners.map(x=>x.name).join(' / '),playerEntryType:p.entry,playerSeed:p.seed,opponentEntryTypes:opp.map(x=>x.entry),opponentSeeds:opp.map(x=>x.seed),partnerEntryTypes:partners.map(x=>x.entry),partnerSeeds:partners.map(x=>x.seed),status:g.score?'completed':'scheduled',score:g.score,result:g.score,scorePerspective:'winner',won:win,advances:win,outcomeConfirmed:win!==undefined};
  out.set(owner.id+'|'+id,row);
  }
  }

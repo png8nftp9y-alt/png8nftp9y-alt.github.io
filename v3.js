@@ -1771,7 +1771,7 @@ function participantLinkHtml(m, role, name, index, content, courtWatchClass = ""
         ? (circuit(m) === "itf" ? m.partnerItfProfileIds || m.partnerSourceIds || [] : m.partnerTeProfileIds || m.partnerSourceIds || [])
         : (circuit(m) === "itf" ? m.opponentItfProfileIds || m.opponentSourceIds || [] : m.opponentTeProfileIds || m.opponentSourceIds || []);
   const native = profileIds[index] || (role === "partner" ? m.partnerSourceIds?.[index] : m.opponentSourceIds?.[index]) || "", byName = courtWatchPlayerByName(name),
-    monitored = circuit(m) === "itf" && native
+    monitored = (circuit(m) === "itf" || m.source==="fitp_oop") && native
       ? (typeof monitoredOpponentPlayer === "function" ? monitoredOpponentPlayer(native) : null)
       : byName;
   return monitored
@@ -3464,7 +3464,7 @@ function playerTournamentInProgress(t, matches = [], today = iso(new Date())) {
     const text=String(m.event||m.draw||'').toUpperCase(),doubles=m.matchType==='doubles'||(m.partners||[]).length>0||/\b(?:[BGMWX]?D\d*|DOUBLES|DOPPIO)\b|\b[BGMWX]D\d|(?:^|-)D(?:-|$)/.test(text),singles=m.matchType==='singles'||/\b(?:[BGMW]?S\d*|SINGLES|SINGOL[OE])\b|\b[BGMW]S\d|(?:^|-)S(?:-|$)/.test(text);
     // Unknown or undated evidence cannot certify an elimination.
     if((!doubles&&!singles)||!day(m.date))return true;
-    const age=(text.match(/(?:[BGMWX][SD]|UNDER\s*|U)(\d{2})\b/)||[])[1]||'';
+    const age=(text.match(/(?:[SD][MFX]|[BGMWX][SD]|UNDER\s*|U)(\d{2})\b/)||[])[1]||'';
     const key=(doubles?(/\bXD|MIXED|MIST/.test(text)?'XD':'D'):'S')+age,list=disciplines.get(key)||[];list.push(m);disciplines.set(key,list);
   }
   // A participant-specific confirmed event can precede its first scheduled match.
@@ -3479,7 +3479,7 @@ function playerTournamentInProgress(t, matches = [], today = iso(new Date())) {
     const ordered=[...list].sort((a,b)=>day(b.date).localeCompare(day(a.date))||Number(qualifier(a))-Number(qualifier(b))||rank(b)-rank(a));
     const last=ordered[0],status=String(last.status||'').toLowerCase(),round=String(last.round||'').trim();
     if(day(last.date)>today||last.roundRobin||/round\s*robin|girone|group|pool|(?:^|-)RR(?:-|$)/i.test([last.event,last.draw,last.round,last.format].join(' ')))return true;
-    if(last.outcomeConfirmed!==true||typeof last.won!=='boolean'||!/^(completed|finished|played|retired|walkover|w\/?o)$/.test(status)||!round)return true;
+    if(last.outcomeConfirmed!==true||typeof last.won!=='boolean'||!/^(completed|finished|played|retired|walkover|w\/?o)$/.test(status)||(!round&&!(last.source==='fitp_oop'&&last.won===false)))return true;
     // A win only closes participation in a final; qualifying wins can lead to the main draw.
     const qualifying=qualifier(last);
     if(last.won!==false&&!(last.won===true&&!qualifying&&/^(f|final|finale|finals)$/i.test(round)))return true;

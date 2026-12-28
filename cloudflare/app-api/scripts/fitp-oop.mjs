@@ -6,7 +6,7 @@ import {privateR2Client} from '../lib/private-r2-client.mjs';
 import {selectedFitpLinksPlayers,fitpLinksTargets} from '../lib/fitp-draw-links-lite-producer.mjs';
 import {fitpDrawLinks} from '../lib/fitp-draw-links.mjs';
 import {pacedFitpFetch} from '../lib/fitp-paced-fetch.mjs';
-import {scope,day,parse,drawRows,project} from '../../../src/v3/fitp-oop.mjs';
+import {scope,day,parse,drawRows,project,bindProfiles} from '../../../src/v3/fitp-oop.mjs';
 const mode='live',deadline=Date.now()+215000;
 const today=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Rome'}).format(new Date());
 const archive=privateR2Client(),db=await openReadOnlyD1({archive,hydrateProfiles:false,hydrateMatches:false});
@@ -55,12 +55,15 @@ for(const t of queue){
  try{parsed=parse(await load(path,null,true),file);if(!parsed.length)throw Error('PDF senza incontri riconosciuti');}
  catch(e){if(/HTTP (403|429)|budget/.test(e.message))throw e;console.warn(id,'OOP non letto',day(file));incomplete=true;continue;}
  for(const s of parsed){
+ if(s.clockMissing)incomplete=true;
  const k=[s.date,s.court,s.courtMatchNumber].join('|');
  if(slots.has(k)&&(slots.get(k).a!==s.a||slots.get(k).b!==s.b))throw Error('revisioni OOP discordanti');
  slots.set(k,{...s,orderOfPlayUrl:base+path});
  }
  }
+ bindProfiles(detail,games,owners);
  const rows=project({...t,name:detail.CompetitionDescription||detail.Name||''},owners,[...slots.values()],games);
+ console.log('FITP_EVIDENCE',id,{missingDate:rows.filter(m=>!m.date).length,missingRound:rows.filter(m=>!m.round).length,confirmed:rows.filter(m=>m.outcomeConfirmed).length,unlinked:rows.filter(m=>m.opponentSourceIds?.includes('')).length});
  const old=data[id]||[],merged=new Map(old.map(x=>[x.playerId+'|'+x.id,x]));
  for(const row of rows){
  const k=row.playerId+'|'+row.id,prev=merged.get(k);

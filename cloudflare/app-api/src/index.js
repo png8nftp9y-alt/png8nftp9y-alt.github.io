@@ -3,7 +3,7 @@ import {annotateAgendaTimeZones} from '../lib/agenda-time-zones.mjs';
 import {enrichItfOopDrawLabels} from '../lib/itf-oop-draw-labels.mjs';
 import {opponentItfOopHistory} from '../lib/opponent-itf-oop.mjs';
 import {renderOopAdmin} from '../lib/admin-itf-oop.mjs';
-import {fitpOopRows} from '../lib/fitp-oop-reader.mjs';
+import {fitpOopRows,fitpOpponent} from '../lib/fitp-oop-reader.mjs';
 import {readItfOop,mergeItfOopMatches} from '../lib/itf-oop.mjs';
 import {playerCircuitIdentities as oopPlayerIdentities} from '../lib/player-circuit-profiles.mjs';
 import {loadObservedCoverage,renderObservedCoverage} from '../lib/admin-observed-coverage.mjs';
@@ -213,7 +213,9 @@ async function universalOpponentHistory(env,options){
  entries.push(...confirmedPresence);
  const itfHistoryIssues=[];
  const acquiredItf=await measure('opponent_itf_history',()=>opponentItfDocumentHistory(env.DB,{identity:identity||{sourceCircuit:request.sourceCircuit,sourcePlayerId:request.profileId},entries,existing:[...history.tournaments,...other],asOf,excludeMatchId:request.excludeMatchId,onIncomplete:issue=>itfHistoryIssues.push(issue),archive:env.ARCHIVE}));
- const oopHistory=await measure('opponent_itf_oop',()=>opponentItfOopHistory(env.ARCHIVE,identity||{sourceCircuit:request.sourceCircuit,sourcePlayerId:request.profileId,name:request.name},[...entries,...history.tournaments,...other,...acquiredItf],request.excludeMatchId));
+ let oopHistory=await measure('opponent_itf_oop',()=>opponentItfOopHistory(env.ARCHIVE,identity||{sourceCircuit:request.sourceCircuit,sourcePlayerId:request.profileId,name:request.name},[...entries,...history.tournaments,...other,...acquiredItf],request.excludeMatchId));
+ const fitpCard=playerCircuitIdentities(identity||{}).find(p=>p.circuit==='fitp')?.profileId||(request.sourceCircuit==='fitp'?request.profileId:'');
+ if(fitpCard)try{oopHistory=await measure('opponent_fitp_oop',()=>fitpOpponent(env.ARCHIVE,fitpCard,oopHistory,request.excludeMatchId));}catch{console.error('fitp_opponent_oop_unavailable');}
  const [info,presented]=await Promise.all([summary,measure('opponent_presentation',()=>enrichPersonalTournamentPresentation(oopHistory,env.RUNTIME_DOCUMENTS))]);
  const {person}=info;
  if(!person.nationality&&history.profile?.nationality)person.nationality=history.profile.nationality;

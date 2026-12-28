@@ -13136,3 +13136,6 @@ Hotfix run 52168180975 failed three opponent-entry-current-source cases because 
 
 ## FITP schedule and results
 Only the scheduled 20-minute live job. Rome T-3 through end+2. Read-only selection, private R2 projections, shared court anchors, draw results and conservative Q/winner matching. Same window for all tournaments. Admin/status registration and browser cache update. Local fixture tests cover dates, relative times, qualifiers and alternatives. Real PDF variants, data coverage, score ordering, missing draw dates and production rendering require verification. Partial reads retain prior data.
+
+## FITP live profiles and active tournaments
+Reuse FITP snapshot for 60 seconds per binding including missing keys. Bind official participant cards conservatively and project observed encounters to opponent profiles. Preserve doubles and uncertain outcomes in shared activity state. Expand PDF court and timing layouts. Local fixtures cover cache and outcomes. Actual PDF coverage and production checks pending.
