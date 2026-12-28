@@ -13161,3 +13161,7 @@ The server source filter alone did not remove cached copies: mergeKnownMatches a
 
 ## FITP live schedule and results
 Show alternative opponents, prefer confirmed draw matches, normalize tiebreak and walkover scores on read and write. Group duplicate native selections. Handle multiword venue columns and duplicated page-boundary separators. Partial shard checkpoints every five competitions. Check Others in production and remaining footer-only fixtures.
+
+
+## Isolated opponent navigation tests load actual doubles dependencies — 2026-12-28
+Hotfix 52343452709 stopped before deployment: release-safety / verify failed three opponent-progressive-navigation tests with ReferenceError: reconcileOpponentDoublesHistory is not defined. The test extracts the opponent loader alone, unlike the real page which also loads the preceding reconciliation functions. Load both actual production reconciliation functions and URL in its isolated VM, and apply the same dependency correction to opponent-cache-revalidation. Add a streamed Vilas regression proving that stale partner-as-opponent evidence is reconciled against the completed final while preserving partner ranking, single-request reuse and cache validation. Existing error and cancellation assertions stay intact; no stubbed reconciliation or skipped tests. Production application logic, data, R2 reads and cache version remain unchanged. The previous Hotfix deploy was skipped; the new push must pass safety and deploy before app behavior is certified.

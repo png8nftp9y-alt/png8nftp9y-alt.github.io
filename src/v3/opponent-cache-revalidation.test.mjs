@@ -5,11 +5,11 @@ import vm from 'node:vm';
 
 const source=readFileSync(new URL('../../v3.js',import.meta.url),'utf8');
 function fixture(fetch){
- const context={state:{data:{generatedAt:'first',schemaVersion:'1'}},iso:()=> '2026-10-15',readablePerson:x=>x,circuit:t=>t.circuit||'tennis-europe',Map,Set,Date,AbortController,setTimeout,clearTimeout,
+ const context={state:{data:{generatedAt:'first',schemaVersion:'1'}},iso:()=> '2026-10-15',readablePerson:x=>x,circuit:t=>t.circuit||'tennis-europe',Map,Set,Date,URL,AbortController,setTimeout,clearTimeout,
   opponentHistoryCache:new Map(),opponentHistoryValidated:new Map(),opponentHistoryRequests:new Map(),savedActiveOpponent:()=>null,
   PRIVATE_API:'/app/api',privateApiOptions:x=>x,OPPONENT_HISTORY_CACHE:'test-cache',localStorage:{},saveEntries:()=>{},saveDurableOpponent:async()=>{},fetch};
  vm.createContext(context);
- vm.runInContext(source.slice(source.indexOf('function opponentHistoryKey('),source.indexOf('function preloadOpponentHistory(')),context);
+ vm.runInContext(source.slice(source.indexOf('function reconcileEuropeDoublesCopies('),source.indexOf('function mergeKnownMatches('))+source.slice(source.indexOf('function opponentHistoryKey('),source.indexOf('function preloadOpponentHistory(')),context);
  return context;
 }
 const data=n=>({tournaments:[{id:'T',competitionId:'T',circuit:'tennis-europe',startDate:'2026-10-01',matches:Array.from({length:n},(_,i)=>({matchId:'m'+i,status:'completed'}))}]});

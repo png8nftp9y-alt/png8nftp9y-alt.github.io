@@ -5,12 +5,12 @@ const deferred=()=>{let resolve;const promise=new Promise(r=>resolve=r);return {
 function client(fetch){
  const calls=[],rendered=[];
  const c={state:{data:{generatedAt:'first',schemaVersion:1}},iso:()=> '2026-11-16',readablePerson:x=>x,circuit:t=>t.circuit||'fitp',
-  Map,Set,Date,TextDecoder,Uint8Array,AbortController,setTimeout,clearTimeout,console,
+  Map,Set,Date,URL,TextDecoder,Uint8Array,AbortController,setTimeout,clearTimeout,console,
   opponentHistoryCache:new Map(),opponentHistoryValidated:new Map(),opponentHistoryRequests:new Map(),savedActiveOpponent:()=>null,
   PRIVATE_API:'/app/api',privateApiOptions:x=>x,OPPONENT_HISTORY_CACHE:'cache',saveEntries:()=>{},saveDurableOpponent:async()=>{},
   requestIdleCallback:()=>{},activeOpponentRouteKey:'id|Person|',renderOpponentHistory:data=>rendered.push(data),
   recordStartupTiming:(stage)=>calls.push(stage),fetch};
- vm.createContext(c);vm.runInContext(source.slice(source.indexOf('function opponentHistoryKey('),source.indexOf('function preloadOpponentHistory(')),c);
+ vm.createContext(c);vm.runInContext(source.slice(source.indexOf('function reconcileEuropeDoublesCopies('),source.indexOf('function mergeKnownMatches('))+source.slice(source.indexOf('function opponentHistoryKey('),source.indexOf('function preloadOpponentHistory(')),c);
  return {c,calls,rendered};
 }
 test('click changes page immediately even when profile fetch never resolves',async()=>{
@@ -56,4 +56,15 @@ test('pending profile leaves tournament section empty and never adds loading or 
  const c={opponentHistoryProjection:x=>x,$:id=>id==='opponentTournamentHistory'?body:null};vm.createContext(c);
  const a=source.indexOf('function renderOpponentHistory('),b=source.indexOf('function opponentHistoryKey(',a);vm.runInContext(source.slice(a,b),c);
  c.renderOpponentHistory({historyPending:true,tournaments:[]});assert.equal(body.innerHTML,'');assert.equal(body['aria-busy'],'true');
+});
+
+test('real cache reconciliation is present in the streamed client and removes partner-as-opponent copies',async()=>{
+ const competitionId='867E61DA-051E-42C7-B7D6-9CDFE5EE74D9',t={circuit:'tennis-europe',competitionId,startDate:'2026-10-17'};
+ const base={circuit:'tennis-europe',date:'2026-10-25',event:'BD14 - Boys Doubles 14 Main Draw',round:'Final',drawUrl:'https://te.tournamentsoftware.com/sport/draw.aspx?id='+competitionId+'&draw=5'};
+ const stale={...base,matchId:'old-final',status:'scheduled',score:'',partners:[],opponents:[{name:'Samuel Tigani'}]};
+ const full={...base,matchId:'real-final',status:'completed',score:'6-1 6-4',outcomeConfirmed:true,partners:[{name:'Samuel Tigani',ranking:247}],opponents:[{name:'Tomas Gabor'},{name:'Jakub Kyncl'}]};
+ const response=progressiveOpponentProfile(async send=>{send({profile:{ranking:192},historyPending:true,tournaments:[]});return {profile:{ranking:192},historyPending:false,tournaments:[{...t,matches:[full]}]};});
+ const {c}=client(()=>Promise.resolve(response)),key=c.opponentHistoryKey('Person','','id').requestKey;
+ c.opponentHistoryCache.set(key,{profile:{ranking:192},tournaments:[{...t,matches:[stale]}]});
+ const data=await c.fetchOpponentHistory('Person','','id');assert.equal(data.tournaments[0].matches.length,1);assert.equal(data.tournaments[0].matches[0].matchId,'real-final');assert.equal(data.tournaments[0].matches[0].partners[0].ranking,247);assert.equal(c.opponentHistoryIsFresh(key),true);
 });
