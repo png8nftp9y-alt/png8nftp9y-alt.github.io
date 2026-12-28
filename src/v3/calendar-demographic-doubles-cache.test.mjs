@@ -60,3 +60,22 @@ test('all category/sex combinations use the current calendar year and intersect 
  for(const cat of Object.keys(ages))for(const sex of ['M','F']){c.state.categoryFilters=new Set([cat]);c.state.sexFilter=sex;assert.deepEqual(Array.from(c.calendarEligiblePlayers(),p=>p.id),[cat+sex]);}
  c.state.month=new Date('2027-01-01T12:00:00Z');c.state.categoryFilters=new Set(['U18']);c.state.sexFilter='F';assert.deepEqual(Array.from(c.calendarEligiblePlayers(),p=>p.id),['U16F']);
 });
+test('FITP resolves one slot and preserves a second match on the same day',()=>{
+ const c=matchContext(),p={date:'2026-12-29',competitionId:'G',playerId:'p',circuit:'fitp',source:'fitp_oop',court:'Campo 1',courtMatchNumber:2,opponentPending:true,opponent:'Avversario da definire',id:'pending'};
+ const r={...p,id:'resolved',opponentPending:false,opponent:'Mario Rossi'};
+ assert.deepEqual(Array.from(c.mergeKnownMatches([p,{...p,id:'later',courtMatchNumber:4}],[r]),m=>m.id).sort(),['later','resolved']);
+});
+test('FITP later numeric round loss closes participation and avatar',()=>{
+ const c=matchContext(),t={playerId:'p',circuit:'fitp',competitionId:'G',startDate:'2026-12-20',endDate:'2026-12-31',entryStatus:'iscritto'};
+ const m={...t,source:'fitp_oop',date:'2026-12-27',status:'completed',event:'SM16',matchType:'singles',outcomeConfirmed:true,won:true,id:'1',round:'1'};
+ c.tournamentCancelled=()=>false;c.state={data:{tournaments:[t],matches:[m],agenda:[{...m,id:'2',round:'2',won:false}]}};
+ vm.runInContext(slice('function playerTournamentInProgress(','function renderPlayers('),c);
+ assert.equal(c.activeTournamentPlayers('2026-12-28').size,0);
+ assert.equal(c.weeklyActiveTournament({...t,people:[t]},'2026-12-28'),null);
+});
+test('alternate gender fields and localized values respect the selection',()=>{
+ const c=calendarContext();assert.equal(c.playerDemographics({gender:'Female'}).sex,'F');assert.equal(c.playerDemographics({sex:' Maschile '}).sex,'M');
+});
+test('Europe partner copy marked agenda-only with descriptive event',()=>{
+ const c=matchContext();assert.equal(c.mergeAgenda([{...stale,agendaOnly:true,event:'Boys Doubles 14 Main Draw'}],[final]).length,1);
+});

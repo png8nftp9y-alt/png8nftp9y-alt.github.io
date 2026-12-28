@@ -121,6 +121,8 @@ async function acquire(t,i,second){
  let filesCache={};const nextFiles={};
  let savedDraws;
  const links=fitpDrawLinks(detail,id).filter(l=>published.some(s=>acceptsSlot(l.categoryCode,s))),games=[],slots=new Map(),conflicts=new Set();
+ // One-time repair of the missing Giussano schedule, only while live.
+ const repairDay=id==='F0B63EEB-C4D3-4C42-BCE5-B4473E54BB40'&&today>'2026-12-27'&&!progress.repairedDec27?'2026-12-27':'';
  let incomplete=false,stop=false,files=[],slotIssues=false;
  function failed(source,e){
   if(source.startsWith('OOP'))slotIssues=true;
@@ -134,10 +136,10 @@ async function acquire(t,i,second){
   try{
    const section=sections.get(link.phaseId);
    const saved=checkpoint?.[link.phaseId];
-   if(saved&&Date.now()-saved.at<25*60000&&saved.tournamentId===link.tournamentId&&saved.winner===section?.HasWinner){
+   if(progress.absenceV2&&saved&&Date.now()-saved.at<25*60000&&saved.tournamentId===link.tournamentId&&saved.winner===section?.HasWinner){
     phases[link.phaseId]=saved;games.push(...saved.rows);continue;
    }
-   if(reuseClosed(section,closed[link.phaseId],Date.now())){
+   if(progress.absenceV2&&reuseClosed(section,closed[link.phaseId],Date.now())){
     savedDraws??=await read('catalog/'+id+'/draws');
     const prior=Array.isArray(savedDraws)?savedDraws.filter(g=>g.phaseId===link.phaseId&&g.tournamentId===link.tournamentId):[];
     if(prior.length){games.push(...prior);nextClosed[link.phaseId]=closed[link.phaseId];metrics.drawReused++;continue;}
@@ -157,7 +159,9 @@ async function acquire(t,i,second){
  if(mode==='oop'&&!stop)try{
   const list=await loadPath('v3/puc/competizione/ordine-di-gioco/list',{competitionId:id});
   if(!Array.isArray(list)||list.some(f=>typeof f!=='string'))throw Error('elenco orari');
-  files=activeFiles(list,today);metrics.pdfSkipped+=list.length-files.length;
+  files=activeFiles(list,today);
+  if(repairDay)files.push(...new Set(list.filter(file=>day(file)===repairDay)));
+  metrics.pdfSkipped+=list.length-files.length;
  }catch(e){failed('OOP_LIST',e);}
  if(files.length&&progress.pdfV5)try{filesCache=await read('catalog/'+id+'/pdf-v5')||{};}catch{console.warn(id,'PDF cache unavailable');}
  for(const file of files){
@@ -191,6 +195,12 @@ async function acquire(t,i,second){
  }
  if(mode==='oop'&&!slotIssues&&!stop){
   schedule[id]=updateSchedule(published,[...slots.values()],today);
+  const repaired=[...slots.values()].filter(s=>repairDay&&s.date===repairDay);
+  if(repaired.length){
+   schedule[id]=[...schedule[id].filter(s=>s.date!==repairDay),...repaired];
+   progress.repairedDec27=true;
+   console.log('FITP_REPAIRED_DAY',id,repairDay,repaired.length);
+  }
   progress.cost=1+files.length;
   const payload=JSON.stringify(nextFiles),digest=hashOf(payload);
   if(progress.pdfV5!==digest&&files.length)try{await archive.put(prefix+'pdf-v5.json',payload);progress.pdfV5=digest;}catch(e){failed('ARCHIVE',e);}
@@ -213,6 +223,7 @@ async function acquire(t,i,second){
  if(mode==='results'){
   bindProfiles(detail,games,owners);
   if(drawsComplete&&games.length){
+   progress.absenceV2=true;
    const fingerprint=hashOf(JSON.stringify(games));
    if(progress.linked!==fingerprint){await archive.put(prefix+'linked.json',games);progress.linked=fingerprint;}
   }

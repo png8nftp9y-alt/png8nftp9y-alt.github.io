@@ -2136,6 +2136,7 @@ function mergeAgenda(agenda, matches) {
     if (hasEurope && circuit(a) === "tennis-europe" && !a.manual && !a.agendaOnly) continue;
     const key = agendaKey(a),
       base = byKey.get(key) || {};
+    if(base.source==='fitp_oop'&&base.outcomeConfirmed&&!a.outcomeConfirmed)continue;
     byKey.set(key, { ...base, ...a });
   }
   // Draw and OOP use different local IDs for the same official ITF match.
@@ -2179,6 +2180,12 @@ function mergeAgenda(agenda, matches) {
   const resolved = m => !m.opponentPending && Boolean(String(m.opponent || '').trim()) && !/da definire/i.test(m.opponent);
   const pendingValue = value => !token(value) || /^(scheduled|programmat[oa]|not started|pending|da disputare)$/.test(token(value));
   return reconcileEuropeDoublesCopies(rows).filter(m => {
+    if(m.source==='fitp_oop'&&!m.manual&&!m.manualEvent&&m.playerId&&m.competitionId&&m.date&&m.court&&m.courtMatchNumber&&
+       (m.opponentPending||!resolved(m))&&pendingValue(m.result)&&pendingValue(m.score)){
+      const confirmed=rows.filter(r=>r!==m&&r.source===m.source&&r.playerId===m.playerId&&token(r.competitionId)===token(m.competitionId)&&
+        r.date===m.date&&token(r.court)===token(m.court)&&Number(r.courtMatchNumber)===Number(m.courtMatchNumber)&&doubles(r)===doubles(m)&&resolved(r));
+      if(confirmed.length===1)return false;
+    }
     if (m.manual || resolved(m) || !pendingValue(m.result) || !pendingValue(m.score)) return true;
     return !rows.some(other => other !== m && resolved(other) &&
       circuit(m) === 'tennis-europe' && circuit(other) === circuit(m) &&
@@ -2226,7 +2233,7 @@ function reconcileEuropeDoublesCopies(items) {
   const same = (a,b) => uuid(a.id) && uuid(b.id) ? a.id === b.id : a.name.split(' ').length >= 2 && a.name === b.name;
   const list = (value, ids=[]) => (Array.isArray(value)?value:String(value || '').split(/\s*\/\s*/)).filter(Boolean).map((name,i)=>person(name,ids[i]));
   const facts = items.map(m => {
-    const event = [m.event,m.draw,m.eventType].filter(Boolean).join(' '), code = event.match(/\b[BG]D(?:10|12|14|16|18)\b/i)?.[0]?.toUpperCase() || '';
+    const event = [m.event,m.draw,m.eventType,m.categoryCode,m.eventCode].filter(Boolean).join(' '), code = event.match(/\b[BG]D(?:10|12|14|16|18)\b/i)?.[0]?.toUpperCase() || (event.match(/\b(Boys|Girls)\s+Doubles\s+(?:Under\s+)?(10|12|14|16|18)\b/i)||[]).slice(1).map((v,i)=>i?v:v[0].toUpperCase()+'D').join('');
     const value = text(m.round), round = ({f:'final',finals:'final',sf:'semi final',semifinal:'semi final',semifinals:'semi final',qf:'quarter final',quarterfinal:'quarter final',quarterfinals:'quarter final'})[value] || value;
     const knockout = /^(?:final|semi final|quarter final|round of (?:128|64|32|16|8|4|2))$/.test(round) && !m.roundRobin && !m.isRoundRobin && !/robin|girone|group|pool/i.test([event,m.round,m.format,m.drawFormat].join(' '));
     const date = String(m.date || '').replace(/^(\d{4})(\d{2})(\d{2})$/,'$1-$2-$3'), competition = String(m.competitionId || '').toUpperCase();
@@ -2235,7 +2242,7 @@ function reconcileEuropeDoublesCopies(items) {
     const partners = list(m.partner,m.partnerTeProfileIds || m.partnerSourceIds), opponents = list(m.opponentOptions?.length ? m.opponentOptions : m.opponent,m.opponentTeProfileIds || m.opponentSourceIds);
     const score = String(m.score || m.result || '').trim(), empty = !score || /^(scheduled|pending|programmat[oa]|not started|da disputare|[—-])$/i.test(score);
     const complete = scope && !m.manual && !m.manualEvent && partners.length === 1 && opponents.length === 2 && /\d\s*-\s*\d|W\/?O/i.test(score) && (m.status === 'completed' || m.outcomeConfirmed === true);
-    const pending = scope && !m.manual && !m.manualEvent && !m.agendaOnly && empty && (!m.status || /^(scheduled|pending|planned|not_started)$/i.test(m.status));
+    const pending = scope && !m.manual && !m.manualEvent && (!m.agendaOnly || (!partners.length && opponents.length===1 && !m.outcomeConfirmed)) && empty && (!m.status || /^(scheduled|pending|planned|not_started)$/i.test(m.status));
     return {m,scope,draw,partners,opponents,score,complete,pending};
   });
   const results = new Map();for (const fact of facts) if (fact.complete) {const rows=results.get(fact.scope)||[];rows.push(fact);results.set(fact.scope,rows);}
@@ -2268,6 +2275,7 @@ function mergeKnownMatches(...sources) {
   for (const rows of sources) for (const match of rows || []) {
     if (circuit(match) !== "tennis-europe" && !((circuit(match) === "fitp" && match.source === "fitp_oop") || (circuit(match) === "itf" && match.source === "itf_oop"))) continue;
     const key = agendaKey(match), previous = matches.get(key) || {};
+    if(previous.source==='fitp_oop'&&previous.outcomeConfirmed&&!match.outcomeConfirmed)continue;
     // A partial response cannot erase already acquired score/participant fields.
     const update = Object.fromEntries(Object.entries(match).filter(([, value]) =>
       value !== undefined && value !== null && value !== "" &&
@@ -2349,7 +2357,7 @@ function playerDemographics(player) {
   const stored = PLAYER_DEMOGRAPHICS[player?.id] || [];
   return {
     birthYear: Number(player?.birthYear || String(player?.birthDate || player?.dateOfBirth || "").match(/^(\d{4})-\d{2}-\d{2}/)?.[1] || stored[0]),
-    sex: String(player?.sex || stored[1] || "").toUpperCase(),
+    sex: [player?.sex,player?.gender,stored[1]].map(v=>String(v||'').trim().toUpperCase()).map(v=>/^(M|MALE|MASCHILE|MASCHIO|BOYS?|B|UOMO)$/.test(v)?'M':/^(F|FEMALE|FEMMINILE|FEMMINA|GIRLS?|G|DONNA|WOMEN|W)$/.test(v)?'F':'').find(Boolean)||'',
   };
 }
 function playerAgeCategory(player, year = state.month.getFullYear()) {
@@ -3500,7 +3508,7 @@ function playerTournamentInProgress(t, matches = [], today = iso(new Date())) {
   if(t.manualEvent||!start||!end||!day(today)||today<start||today>end||tournamentCancelled(t))return false;
   const code=String(t.acceptanceCode||'').toUpperCase();
   if(/withdrawn|excluded|removed|ritirat/i.test([t.status,t.entryStatus].join(' '))||/^W(?:-|$)/.test(code))return false;
-  const identity=x=>String(x.competitionId||x.tournamentId||'').toUpperCase();
+  const identity=x=>String(x.competitionId||x.sourceCompetitionId||x.tournamentId||'').toUpperCase();
   const rows=matches.filter(m=>m.playerId===t.playerId&&circuit(m)===circuit(t)&&identity(t)&&identity(m)===identity(t)&&!m.manualEvent&&!/pending_official|order_of_play_pending/.test(String(m.status||'')));
   // Acquired personal registrations use different native labels across circuits.
   // International acceptance must be an admitted place, never an alternate slot.
@@ -3525,7 +3533,7 @@ function playerTournamentInProgress(t, matches = [], today = iso(new Date())) {
     if((isD||isS)&&!disciplines.has(key))return true;
   }
   for(const list of disciplines.values()){
-    const rank=m=>{const v=String(m.round||'').toUpperCase().trim();if(/^(F|FINAL|FINALE|FINALS)$/.test(v))return 100;if(/SEMI|^SF$/.test(v))return 90;if(/QUART|^QF$/.test(v))return 80;const n=v.match(/(?:ROUND OF |^R)(\d+)/),word=v.match(/\b(FIRST|SECOND|THIRD|FOURTH|FIFTH|SIXTH)\s+ROUND\b/),ordinal=v.match(/\b([1-9])(?:ST|ND|RD|TH)\s+ROUND\b/);return n?70-Math.log2(Number(n[1])):word?10+['FIRST','SECOND','THIRD','FOURTH','FIFTH','SIXTH'].indexOf(word[1]):ordinal?9+Number(ordinal[1]):0;};
+    const rank=m=>{const v=String(m.round||'').toUpperCase().trim();if(m.source==='fitp_oop'&&/^\d+$/.test(v))return Number(v);if(/^(F|FINAL|FINALE|FINALS)$/.test(v))return 100;if(/SEMI|^SF$/.test(v))return 90;if(/QUART|^QF$/.test(v))return 80;const n=v.match(/(?:ROUND OF |^R)(\d+)/),word=v.match(/\b(FIRST|SECOND|THIRD|FOURTH|FIFTH|SIXTH)\s+ROUND\b/),ordinal=v.match(/\b([1-9])(?:ST|ND|RD|TH)\s+ROUND\b/);return n?70-Math.log2(Number(n[1])):word?10+['FIRST','SECOND','THIRD','FOURTH','FIFTH','SIXTH'].indexOf(word[1]):ordinal?9+Number(ordinal[1]):0;};
     const qualifier=m=>/^S?Q\d/i.test(String(m.round||''))||String(m.eventClassificationCode||'').toUpperCase()==='Q'||/(?:^|-)Q(?:-|$)/i.test(String(m.event||m.draw||''))||/QUALIF|(?:^|[-\s])QUAL(?:$|[-\s])|^Q\d/i.test([m.event,m.draw,m.round].join(' '));
     const ordered=[...list].sort((a,b)=>day(b.date).localeCompare(day(a.date))||Number(qualifier(a))-Number(qualifier(b))||rank(b)-rank(a));
     const last=ordered[0],status=String(last.status||'').toLowerCase(),round=String(last.round||'').trim();
@@ -3539,13 +3547,27 @@ function playerTournamentInProgress(t, matches = [], today = iso(new Date())) {
   }
   return false;
 }
+function participationEvidence(){
+  const rows=state.data.matches||[];
+  const confirmed=new Map((state.data.agenda||[]).filter(m=>m.source==='fitp_oop'&&m.outcomeConfirmed&&m.playerId&&(m.matchId||m.id)).map(m=>[agendaKey(m),m]));
+  if(!confirmed.size)return rows;
+  const result=rows.map(m=>{
+    if(m.source!=='fitp_oop')return m;
+    const k=agendaKey(m),a=confirmed.get(k);
+    confirmed.delete(k);
+    return a&&!m.outcomeConfirmed?a:m;
+  });
+  return result.concat([...confirmed.values()]);
+}
 function activeTournamentPlayers(today = iso(new Date())) {
-  const matches=state.data.matches||[];
+  const matches=participationEvidence();
   return new Set((state.data.tournaments||[]).filter(t=>playerTournamentInProgress(t,matches,today)).map(t=>t.playerId));
 }
 function weeklyActiveTournament(tournament, today = iso(new Date())) {
   if(tournament.manualEvent)return tournament;
-  const people=(tournament.people||[]).filter(person=>playerTournamentInProgress(person,state.data.matches||[],today));
+  const matches=participationEvidence();
+  const eligible=state.categoryFilters?.size||/^[MF]$/.test(state.sexFilter)?new Set(calendarEligiblePlayers().map(p=>p.id)):null;
+  const people=(tournament.people||[]).filter(person=>(!eligible||eligible.has(person.playerId))&&playerTournamentInProgress(person,matches,today));
   if(!people.length)return null;
   return {...tournament,people,playerIds:people.map(p=>p.playerId),players:people.map(p=>p.calendarListLabel?`${p.playerName} ${p.calendarListLabel}`:p.playerName)};
 }
@@ -6582,7 +6604,7 @@ async function load(preparedProjection = null, preparedDocuments = null, refresh
         manualMatches = Array.isArray(docs.manual?.matches)
           ? docs.manual.matches
           : [],
-        matches = mergeKnownMatches(previousMatches, jsonMatches, projectedMatches, manualMatches);
+        matches = mergeKnownMatches(previousMatches, jsonMatches, (projection?.agenda||[]).filter(m=>m.source==='fitp_oop'&&!m.agendaOnly), projectedMatches, manualMatches);
       const agenda = Array.isArray(docs.agenda?.agenda)
         ? docs.agenda.agenda
         : previous.agenda || [];

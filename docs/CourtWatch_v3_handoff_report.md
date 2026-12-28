@@ -13173,3 +13173,6 @@ Hotfix 52343452709 stopped before deployment: release-safety / verify failed thr
 ## FITP OOP separates venues and unnamed columns, checks footer references and refreshes the PDF cache.
 
 ## FITP OOP - Support wrapped court headers across multiple columns.
+
+## FITP live results and calendar
+One-time recovery of Giussano 27 December while live. Read absence flags and refresh draw caches. Reconcile pending slots and confirmed outcomes, numeric rounds, calendar demographics and Europe doubles.

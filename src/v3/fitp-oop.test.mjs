@@ -39,7 +39,7 @@ test('FITP avatar, active tournament and opponent use the shared elimination rul
  const js=fs.readFileSync(new URL('../../v3.js',import.meta.url),'utf8');
  const event={...t,circuit:'fitp',playerId:'p',entryStatus:'iscritto',playerName:'X'};
  const ctx=vm.createContext({circuit:x=>x.circuit,tournamentCancelled:()=>false,state:{data:{tournaments:[event],matches:[]}}});
- for(const name of ['playerTournamentInProgress','activeTournamentPlayers','weeklyActiveTournament','opponentTournamentInProgress']){
+ for(const name of ['agendaKey','participationEvidence','playerTournamentInProgress','activeTournamentPlayers','weeklyActiveTournament','opponentTournamentInProgress']){
  const a=js.indexOf('function '+name+'(');vm.runInContext(js.slice(a,js.indexOf('\n}',a)+2),ctx);}
  const loss={...event,source:'fitp_oop',matchType:'singles',event:'SM14',date:'2026-12-11',outcomeConfirmed:true,status:'completed',won:false};
  for(const [matches,active] of [[[loss],false],[[{...loss,won:true,round:'Semi final'}],true],[[loss,{...loss,matchType:'doubles',event:'DM14',won:true,round:'Semi final'}],true],[[{...loss,outcomeConfirmed:false}],true],[[{...loss,round:'Finale',won:true}],false]]){
@@ -163,4 +163,9 @@ test('FITP separates venues and flags unknown footer pairings',()=>{
  const pages=JSON.parse(execFileSync('python3',['src/v3/fitp-pdf.py'],{input}));
  assert.deepEqual(pages.map(p=>p.missed),[0,1]);
  assert.deepEqual(parse(pages,'20261228').map(r=>r.court),['Campo 1 · Appia','Campo 1 · Garden']);
+});
+test('FITP absent flag supplies W/O even when the score is empty',()=>{
+ const g=games([{...pair('Mario Rossi','Luca Verdi',12),IsAssente2:true,PrimoTeamVincitore:true}])[0];
+ assert.equal(g.score,'W/O');assert.equal(g.win,0);
+ assert.equal(games([pair('Mario Rossi','Luca Verdi',13)])[0].score,'');
 });

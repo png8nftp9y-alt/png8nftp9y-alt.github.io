@@ -44,8 +44,10 @@ export function drawRows(link,body){
  const games=d.partite||d.Partite;if(!Array.isArray(games))throw Error('partite assenti');
  return games.map(m=>{
  const teams=[1,2].map(n=>[String(n),n+'2'].map(i=>person(m['Nome'+i]||m['nome'+i],m['TestaSerie'+i]||m['TestaDiSerie'+i])).filter(p=>p.name));
- const score=fitpScore(m.Risultato||m.risultato);
+ const absent=[1,2].map(n=>/^(true|1)$/i.test(String(m['IsAssente'+n]??m['isAssente'+n])));
+ const score=fitpScore(m.Risultato||m.risultato)||(absent[0]!==absent[1]?'W/O':'');
  const winner=[m.PrimoTeamVincitore??m.primoTeamVincitore,m.SecondoTeamVincitore??m.secondoTeamVincitore].map(x=>x===true||x===1||x==="1"||x==="true");
+ if(score==='W/O'&&absent[0]!==absent[1]&&!winner.some(Boolean))winner[absent.indexOf(false)]=true;
  return {...link,teams,score,win:winner[0]===winner[1]?-1:winner.indexOf(true),date:day(m.DataPartita||m.Data||m.dataPartita),round:clean(m.Turno||m.turno||m.DescrizioneTurno||m.descrizioneTurno||m.NomeTurno||m.nomeTurno||m.RoundName),native:clean(m.IdPartita||m.idPartita)};
  });
  });
