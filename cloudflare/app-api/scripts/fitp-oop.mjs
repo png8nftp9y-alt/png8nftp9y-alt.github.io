@@ -121,8 +121,8 @@ async function acquire(t,i,second){
  let filesCache={};const nextFiles={};
  let savedDraws;
  const links=fitpDrawLinks(detail,id).filter(l=>published.some(s=>acceptsSlot(l.categoryCode,s))),games=[],slots=new Map(),conflicts=new Set();
- // One-time repair of the missing Giussano schedule, only while live.
- const repairDay=id==='F0B63EEB-C4D3-4C42-BCE5-B4473E54BB40'&&today>'2026-12-27'&&!progress.repairedDec27?'2026-12-27':'';
+ // One-time repair of the Giussano and Merate schedules, only while live.
+ const repairDay=['F0B63EEB-C4D3-4C42-BCE5-B4473E54BB40','D6413494-6DC1-421F-AB49-11694645D5EA'].includes(id)&&today>'2026-12-27'&&!progress.repairedDec27?'2026-12-27':'';
  let incomplete=false,stop=false,files=[],slotIssues=false;
  function failed(source,e){
   if(source.startsWith('OOP'))slotIssues=true;
@@ -136,10 +136,10 @@ async function acquire(t,i,second){
   try{
    const section=sections.get(link.phaseId);
    const saved=checkpoint?.[link.phaseId];
-   if(progress.absenceV2&&saved&&Date.now()-saved.at<25*60000&&saved.tournamentId===link.tournamentId&&saved.winner===section?.HasWinner){
+   if(progress.drawLabelsV3&&saved&&Date.now()-saved.at<25*60000&&saved.tournamentId===link.tournamentId&&saved.winner===section?.HasWinner){
     phases[link.phaseId]=saved;games.push(...saved.rows);continue;
    }
-   if(progress.absenceV2&&reuseClosed(section,closed[link.phaseId],Date.now())){
+   if(progress.drawLabelsV3&&reuseClosed(section,closed[link.phaseId],Date.now())){
     savedDraws??=await read('catalog/'+id+'/draws');
     const prior=Array.isArray(savedDraws)?savedDraws.filter(g=>g.phaseId===link.phaseId&&g.tournamentId===link.tournamentId):[];
     if(prior.length){games.push(...prior);nextClosed[link.phaseId]=closed[link.phaseId];metrics.drawReused++;continue;}
@@ -223,7 +223,7 @@ async function acquire(t,i,second){
  if(mode==='results'){
   bindProfiles(detail,games,owners);
   if(drawsComplete&&games.length){
-   progress.absenceV2=true;
+   progress.drawLabelsV3=true;
    const fingerprint=hashOf(JSON.stringify(games));
    if(progress.linked!==fingerprint){await archive.put(prefix+'linked.json',games);progress.linked=fingerprint;}
   }

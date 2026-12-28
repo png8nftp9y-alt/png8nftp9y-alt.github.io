@@ -177,3 +177,22 @@ test('daily FITP heading takes precedence over tournament end and filename',()=>
  assert.equal(read('Orario di martedì 29 dicembre 2026','20261228.pdf'),'2026-12-29');
  assert.equal(read('Orario di 29/12/2026','20261229.pdf'),'2026-12-29');
 });
+test('FITP final counts down from actual draw depth and carries Q, seed and rank only in that draw',()=>{
+ const first={...pair('Mario Rossi','A B',1),Turno:1,PostoRiservato1:true,TestaDiSerie1:4,Categoria1:'3.2'};
+ const rows=drawRows({categoryCode:'SM14',shortPhase:'FINALE'},{results:[{partite:[first,...[2,3,4,5,6].map(i=>({...pair('X Y','Mario Rossi',i),Turno:i}))]},{partite:[{...pair('X Y','Mario Rossi',9),Turno:1}]}]});
+ assert.deepEqual(rows.slice(0,6).map(r=>r.roundLabel),['1° turno','2° turno','1/8','QF','SF','F']);
+ const p=rows[1].teams[1][0];assert.deepEqual([p.entry,p.seed,p.fitpRanking],['Q',4,'3.2']);
+ assert.equal(rows[6].teams[1][0].entry,'');
+});
+test('FITP retains intermediate draw when a qualifier is still missing',()=>{
+ const g=drawRows({categoryCode:'SM14',shortPhase:'INTERMEDIO'},{results:[{partite:[{...pair('Mario Rossi','',12),Turno:1,PostoRiservato2:true}]}]});
+ const [row]=project(t,players,slots('Q'),g,true);
+ assert.equal(row.roundLabel,'Tabellone intermedio');assert.equal(row.opponentEntryTypes[0],'Q');assert.equal(row.opponentPending,true);
+});
+test('FITP opponent screen keeps live matches and their category',()=>{
+ const js=fs.readFileSync(new URL('../../v3.js',import.meta.url),'utf8');
+ const ctx=vm.createContext({circuit:m=>m.circuit,iso:()=> '2026-12-28',withoutPucItfReferences:x=>x,opponentTournamentWindow:x=>x});
+ vm.runInContext(js.slice(js.indexOf('function opponentHistoryProjection('),js.indexOf('function opponentTournamentInProgress(')),ctx);
+ const r=ctx.opponentHistoryProjection({tournaments:[{circuit:'fitp',matches:[{source:'fitp_oop',roundLabel:'QF'}]}]});
+ assert.equal(r.tournaments[0].matches[0].roundLabel,'QF');
+});

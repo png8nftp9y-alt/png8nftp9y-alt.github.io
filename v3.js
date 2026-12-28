@@ -1757,6 +1757,7 @@ function agendaLongCourt(m) {
   return agendaCourtName(m).length > 17;
 }
 function pendingOpponentHtml(m, agenda = false) {
+  if(agenda&&m.source==='fitp_oop'&&m.opponentEntryTypes?.[0]==='Q')return 'Avversario da definire'+participantDesignationHtml('Q');
   if (m.agendaOnly === true) return "Avversario non definito";
   const possible = Array.isArray(m.possibleOpponents)
     ? m.possibleOpponents.map(readablePerson).filter(Boolean)
@@ -1806,7 +1807,7 @@ function partnerHtml(m, tournament = false) {
     .join('<span class="teamSeparator">/</span>');
 }
 function opponentHtml(m, x, agenda = false) {
-  if (!x.op) return pendingOpponentHtml(m, agenda);
+  if (!x.op || (m.source==="fitp_oop" && m.opponentPending && m.opponentEntryTypes?.[0]==="Q")) return pendingOpponentHtml(m, agenda);
   const club = m.opponentClub
       ? ` · circolo ${esc(displayPlayerClub(m.opponentClub))}`
       : "",
@@ -1834,7 +1835,7 @@ function opponentHtml(m, x, agenda = false) {
           "opponent",
           name,
           index,
-          content,
+          content+(agenda===false&&m.source==='fitp_oop'&&m.opponentFitpRankings?.[index]?' <span class="teRanking">· '+esc(m.opponentFitpRankings[index])+' FITP</span>':''),
           courtWatchPlayerByName(name)
             ? "opponentPlayerLink courtWatchOpponent"
             : "",
@@ -2416,16 +2417,17 @@ function renderFilters() {
     )
     .join("");
   $("toggleAll").textContent =
-    state.selected.size > all.length - state.selected.size
+    state.selected.size > eligibleIds.size - state.selected.size
       ? "Deseleziona tutti"
       : "Seleziona tutti";
   document.querySelectorAll("[data-filter]").forEach((b) => {
+    b.disabled=!eligibleIds.has(b.dataset.filter);
+    if(b.disabled)return;
     bindPlayerHold(b, b.dataset.filter);
     b.onclick = () => {
       if (Date.now() < suppressPlayerFilterUntil) return;
       const selecting = !state.selected.has(b.dataset.filter);
-      if (selecting && !eligibleIds.has(b.dataset.filter))
-        clearDemographicFilters();
+      if (selecting && !eligibleIds.has(b.dataset.filter)) return;
       selecting
         ? state.selected.add(b.dataset.filter)
         : state.selected.delete(b.dataset.filter);
@@ -2456,8 +2458,9 @@ function renderAgendaFilters(players, eligibleIds) {
     if (focused) [...options.querySelectorAll("[data-agenda-player]")].find((input) => input.dataset.agendaPlayer === focused)?.focus({preventScroll: true});
   }
   document.querySelectorAll("[data-agenda-player]").forEach((input) => {
+    input.disabled=!eligibleIds.has(input.dataset.agendaPlayer);
     input.onchange = () => {
-      if (input.checked && !eligibleIds.has(input.dataset.agendaPlayer)) clearDemographicFilters();
+      if (input.checked && !eligibleIds.has(input.dataset.agendaPlayer)) {input.checked=false;return;}
       input.checked ? state.selected.add(input.dataset.agendaPlayer) : state.selected.delete(input.dataset.agendaPlayer);
       saveUiState();
       renderHome();
@@ -2466,8 +2469,7 @@ function renderAgendaFilters(players, eligibleIds) {
 }
 function wireAgendaFilters() {
   $("agendaSelectAll").onclick = () => {
-    clearDemographicFilters();
-    state.selected = new Set((state.data?.players || []).map((player) => player.id));
+    applyDemographicSelection();
     saveUiState();
     renderHome();
   };
@@ -2560,7 +2562,7 @@ function agendaEventCode(m) {
   return gender && kind ? gender + kind + age : "";
 }
 function agendaRoundCode(m) {
-  if(m.source==='fitp_oop')return String(m.round||'').trim();
+  if(m.source==='fitp_oop')return m.roundLabel||(/^\d+$/.test(String(m.round))?'':String(m.round||'').trim());
   if (m.circuit === "itf") { const round=itfRoundPresentation(m, typeof state === 'undefined' ? [] : state.data?.matches || []); if(round)return round.code; }
   const raw = readableText([m.round, m.roundName, m.stage, m.phase, m.group, m.format, m.drawFormat].filter(Boolean).join(" ")),
     source = readableText(`${m.event || ""} ${m.draw || ""}`),
@@ -4055,6 +4057,7 @@ function matchResultText(match) {
   return value + (retired && !/\brit\.?\b/i.test(value) ? " Rit." : "");
 }
 function opponentHistoryRanking(person) {
+  if(person?.fitpRanking)return String(person.fitpRanking)+' FITP';
   if(person?.itfJuniorRanking)return Number.isInteger(person.itfJuniorRanking.ranking)&&person.itfJuniorRanking.ranking>0?itfRankingText(person.itfJuniorRanking):"";
   if (!person?.ranking) return "";
   const category = /14$/.test(person.rankingCategory || "")
@@ -4072,6 +4075,8 @@ function opponentHistoryRoundLabel(value, roundRobin = false) {
     : round || "—";
 }
 function fullMatchRoundLabel(match, contextMatches = []) {
+  if(match?.source==='fitp_oop'&&match.roundLabel)return match.roundLabel;
+  if(match?.source==='fitp_oop'&&/^\d+$/.test(String(match.round)))return '—';
   if (match?.circuit === "itf" || /^([BGMW]-[SD]-[MQ]-)/i.test(String(match?.event||""))) { const round=itfRoundPresentation(match, contextMatches, typeof state === 'undefined' ? [] : state.data?.matches || []); if(round)return round.full; }
   const raw = readableText(
       match?.round || match?.roundName || match?.stage || match?.phase || match?.group || "",
@@ -4276,7 +4281,7 @@ function opponentHistoryProjection(data) {
   // Legacy unlabelled tournament histories were produced by the Europe reader.
   data = {...data, tournaments: (data.tournaments || []).map(t => ({...t, circuit: t.circuit || t.sourceCircuit || 'tennis-europe'}))};
   data = withoutPucItfReferences(data);
-  return {...data, tournaments: opponentTournamentWindow(data.tournaments.map(t => ({...t, historyMatchCount: Math.max(Number(t.historyMatchCount)||0, (t.matches || []).filter(m => circuit({...m, circuit: m.circuit || circuit(t)}) === circuit(t)).length), matches: (t.matches || []).filter(m => ['tennis-europe','itf'].includes(circuit(t)) && circuit({...m, circuit: m.circuit || circuit(t)}) === circuit(t))})), iso(new Date()))};
+  return {...data, tournaments: opponentTournamentWindow(data.tournaments.map(t => ({...t, historyMatchCount: Math.max(Number(t.historyMatchCount)||0, (t.matches || []).filter(m => circuit({...m, circuit: m.circuit || circuit(t)}) === circuit(t)).length), matches: (t.matches || []).filter(m => (['tennis-europe','itf'].includes(circuit(t)) || (circuit(t)==='fitp'&&m.source==='fitp_oop')) && circuit({...m, circuit: m.circuit || circuit(t)}) === circuit(t))})), iso(new Date()))};
 }
 function opponentTournamentInProgress(tournament, today = iso(new Date())) {
   const id=tournament.playerId||"opponent:"+String(tournament.competitionId||tournament.id||""),competitionId=tournament.competitionId||tournament.id||"";
@@ -4481,7 +4486,7 @@ async function fetchOpponentHistory(name, event = "", profileId = "", refresh = 
         "&asOf=" +
         encodeURIComponent(asOf) +
         "&event=" +
-        encodeURIComponent(event || "") + (typeof TextDecoder === "function" ? "&streamProfile=1" : ""),
+        encodeURIComponent(event || "") + (/^\d{6,12}$/.test(String(profileId))&&/^(?:[SD][MFX]|singolare|doppio)/i.test(event||'')?'&sourceCircuit=fitp':'') + (typeof TextDecoder === "function" ? "&streamProfile=1" : ""),
       privateApiOptions({ cache: "no-store", signal: controller.signal }),
     ).then(async (response) => {
     if (!response.ok) throw Error("opponent history");
@@ -6347,8 +6352,7 @@ function wire() {
   };
   $("datePopover").onclick = (e) => e.stopPropagation();
   $("toggleAll").onclick = () => {
-    const all = state.data.players || [];
-    clearDemographicFilters();
+    const all = calendarEligiblePlayers();
     state.selected.size > all.length - state.selected.size
       ? state.selected.clear()
       : all.forEach((p) => state.selected.add(p.id));
@@ -6576,6 +6580,11 @@ async function load(preparedProjection = null, preparedDocuments = null, refresh
           (projection ? (projectedPlayers.has(p.id) || (previousPlayers.has(p.id) && (!verifiedMembership || verifiedMembership.has(p.id))) || confirmedCourtWatchPlayers.has(p.id)) : Array.isArray(previous.players) ? previousPlayers.has(p.id) : true))
         .map((player) => {
           const projected = projectedPlayers.get(player.id);
+          if(!player.sex&&!player.gender){
+            const old=previousPlayers.get(player.id),seed=membershipPlayers.find(p=>p.id===player.id);
+            const sex=old?.sex||old?.gender||seed?.sex||seed?.gender;
+            if(sex)player={...player,sex};
+          }
           const itf=projected&&Object.hasOwn(projected,"itfJuniorRanking")?projected.itfJuniorRanking:previousPlayers.get(player.id)?.itfJuniorRanking;
           if(itf!==undefined)player={...player,itfJuniorRanking:itf};
           const retained =

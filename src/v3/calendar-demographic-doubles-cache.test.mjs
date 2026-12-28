@@ -79,3 +79,11 @@ test('alternate gender fields and localized values respect the selection',()=>{
 test('Europe partner copy marked agenda-only with descriptive event',()=>{
  const c=matchContext();assert.equal(c.mergeAgenda([{...stale,agendaOnly:true,event:'Boys Doubles 14 Main Draw'}],[final]).length,1);
 });
+test('calendar select all respects the current sex and age instead of resetting them',()=>{
+ const c=calendarContext(),btn={};
+ c.$=()=>btn;c.saveUiState=()=>{};c.renderHome=()=>{};
+ vm.runInContext(slice('$("toggleAll").onclick =','document.querySelectorAll("[data-home-route]")'),c);
+ c.state.selected.clear();btn.onclick();assert.deepEqual([...c.state.selected],['u18f']);
+ btn.onclick();assert.equal(c.state.selected.size,0);
+ c.state.sexFilter='M';btn.onclick();assert.deepEqual([...c.state.selected],['brambilla']);
+});
