@@ -85,6 +85,7 @@ for (const t of map) {
     startDate: t.startDate || previous.startDate || '', endDate: t.endDate || previous.endDate || '',
     sourceUrl: t.sourceUrl || previous.sourceUrl || '', eventsUrl: t.eventsUrl || previous.eventsUrl || '',
     acceptanceListUrl: t.acceptanceListUrl || previous.acceptanceListUrl || '',
+    ...Object.fromEntries(['surface','environment','indoorOutdoor','courtConditionsSource','factsheetUrl'].map(field=>[field,t[field]||previous[field]||mapData.metadataByCompetitionId?.[String(id).toUpperCase()]?.[field]||'']).filter(([,value])=>value)),
     firstSeenAt: previous.firstSeenAt || iso(mapData.generatedAt), lastSeenAt: iso(mapData.generatedAt),
     inCurrentMap: true,
   };

@@ -40,7 +40,7 @@ export async function fetchTournamentPresentation(c,fetcher){
   const data=await response.json(),rows=data.tournaments;
   const tournaments=Array.isArray(rows)?rows:rows&&typeof rows==='object'?Object.entries(rows).map(([id,t])=>({...t,competitionId:id})):[];
   if(c!=='tennis-europe')return tournaments;
-  return [...tournaments,...Object.entries(data.categoriesByCompetitionId||{}).map(([competitionId,tournamentCategory])=>({competitionId,tournamentCategory}))];
+  return [...Object.entries(data.metadataByCompetitionId||{}).map(([competitionId,t])=>({...t,competitionId})),...tournaments,...Object.entries(data.categoriesByCompetitionId||{}).map(([competitionId,tournamentCategory])=>({competitionId,tournamentCategory}))];
  }));
  const map=new Map();
  for(const result of results)if(result.status==='fulfilled')for(const row of result.value){

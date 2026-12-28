@@ -56,6 +56,39 @@ const parsed=value=>{try{return JSON.parse(value||'{}')}catch{return {}}};
 const rows=async(db,sql,values)=>(await db.prepare(sql).bind(...values).all()).results||[];
 const reverseScore=value=>String(value||'').split(/\s+/).map(set=>{const m=set.match(/^(\d+)(\(\d+\))?-(\d+)(\(\d+\))?$/);return m?`${m[3]}${m[4]||''}-${m[1]}${m[2]||''}`:set}).join(' ');
 
+// Reconcile only an unplayed copy of a known knockout doubles slot. Source
+// records remain untouched; a complete result supplies the team evidence.
+export function canonicalEuropeDoublesSources(sources,participants){
+ const people=new Map();for(const p of participants){const group=people.get(p.match_id)||[];group.push(p);people.set(p.match_id,group);}
+ const samePerson=(a,b)=>a.source_player_id&&b.source_player_id?String(a.source_player_id).toLowerCase()===String(b.source_player_id).toLowerCase():nameKey(a.display_name)===nameKey(b.display_name);
+ const samePair=(a,b)=>a.length===2&&b.length===2&&a.every(p=>b.some(q=>samePerson(p,q)));
+ const facts=sources.map(source=>{
+  const raw=parsed(source.match_payload),t=parsed(source.tournament_payload),members=people.get(source.match_id)||[];
+  const event=String(raw.event||raw.draw||''),code=event.match(/\b[BG]D(?:12|14|16|18)\b/i)?.[0]?.toUpperCase()||'';
+  const round=normalized(raw.round||raw.roundName||'').replace(/^(?:f|finals)$/,'final').replace(/^sf$/,'semi final').replace(/^qf$/,'quarter final');
+  const knockout=/^(?:final|semi final|quarter final|round of (?:128|64|32|16|8|4|2))$/.test(round)&&!raw.roundRobin&&!raw.isRoundRobin&&!/robin|girone|group|pool/i.test([event,raw.round,raw.format,t.format].join(' '));
+  const teams=[...new Set(members.map(p=>p.team_index))].map(index=>members.filter(p=>p.team_index===index));
+  let draw='';try{const u=new URL(raw.drawUrl||raw.drawSourceUrl);draw=u.searchParams.get('draw')||u.pathname.match(/\/draws?\/([^/]+)/i)?.[1]||'';}catch{}
+  const date=String(source.played_date||'').slice(0,10),competition=String(raw.competitionId||t.competitionId||source.source_tournament_id||source.tournament_id||'').toUpperCase();
+  const scope=code&&knockout&&/^\d{4}-\d{2}-\d{2}$/.test(date)&&competition?JSON.stringify([competition,date,code,/qualif/i.test(event)?'qualifying':'main',round]):'';
+  const score=String(raw.score||raw.result||'').trim();
+  const complete=scope&&teams.length===2&&teams.every(team=>team.length===2)&&raw.status==='completed'&&(new Set(members.filter(p=>Number(p.is_winner)===1).map(p=>p.team_index)).size===1||/\d\s*-\s*\d|W\/?O/i.test(score));
+  const pending=scope&&!raw.manual&&!raw.manualEvent&&!score&&(!raw.status||/^(?:scheduled|pending|planned|not_started)$/i.test(raw.status));
+  return {source,scope,draw,members,teams,complete,pending};
+ });
+ const results=new Map();for(const fact of facts)if(fact.complete){const list=results.get(fact.scope)||[];list.push(fact);results.set(fact.scope,list);}
+ return facts.filter(fact=>{
+  if(!fact.pending)return true;
+  const proofs=(results.get(fact.scope)||[]).filter(proof=>{
+   if(fact.draw&&proof.draw&&fact.draw!==proof.draw)return false;
+   if(fact.members.length===2)return proof.teams.some(team=>samePair(fact.members,team));
+   return fact.members.length===4&&fact.teams.length===2&&fact.teams.every(team=>team.length===2)&&fact.teams.some(team=>proof.teams.some(other=>samePair(team,other)));
+  });
+  // Ambiguous parallel results are never used to remove an unplayed encounter.
+  return proofs.length!==1;
+ }).map(fact=>fact.source);
+}
+
 async function personalHistory(db,player,circuit){
  const name=normalized(player.name),variants=[...new Set([name,name.split(' ').reverse().join(' ')])];
  if(!name)return {player,tournaments:[],matches:[]};
@@ -89,7 +122,8 @@ async function personalHistory(db,player,circuit){
 export function historyFromSources(player,circuit,native,aliases,sources){
  // Participants are read by the same indexed match lookup as the source row.
  // No per-player/per-40-match HTTP round trips and no incomplete history cap.
- const participants=sources.flatMap(source=>JSON.parse(source.history_participants||'[]'));
+ let participants=sources.flatMap(source=>JSON.parse(source.history_participants||'[]'));
+ if(circuit==='tennis-europe'){sources=canonicalEuropeDoublesSources(sources,participants);const retained=new Set(sources.map(row=>row.match_id));participants=participants.filter(p=>retained.has(p.match_id));}
  const isSelf=p=>native?(String(p.source_player_id).toLowerCase()===native.toLowerCase()||aliases.has(JSON.stringify([p.match_id,p.participant_key]))):nameKey(p.normalized_name||p.display_name)===nameKey(player.name);
  const selfRows=participants.filter(isSelf);
  const countries=[...new Set(selfRows.map(p=>String(p.nationality||'').toUpperCase()).filter(Boolean))];

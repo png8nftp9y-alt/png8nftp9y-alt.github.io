@@ -18,9 +18,9 @@ export function mergePersonalHistoryTournament(history,previous){
  return merged;
 }
 export function hasPersonalDrawPresence(entry){
- return entry?.drawConfirmed===true||/(?:draw_confirmed|official_draw|confirmed_in_official_draw)/i.test(`${entry?.calendarState||''} ${entry?.entryStatus||''}`);
+ return entry?.drawConfirmed===true||/(?:draw_confirmed|official_draw|confirmed_in_official_draw|started_confirmed_in_draw)/i.test(`${entry?.calendarState||''} ${entry?.entryStatus||''}`);
 }
-export function personalLiveEntry(entry){
+export function personalLiveEntry(entry,today=new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Rome'}).format(new Date())){
  const result={...entry};
  const cancelled=entry?.cancelled===true||entry?.canceled===true||/cancelled|canceled|annullat/i.test([entry?.status,entry?.entryStatus,entry?.tournamentStatus,entry?.source?.status].join(' '));
  if((!cancelled||['itf','tennis-europe'].includes(entry.circuit))&&hasPersonalDrawPresence(entry)&&['itf','tennis-europe'].includes(entry.circuit)){
@@ -28,7 +28,14 @@ export function personalLiveEntry(entry){
   return {...result,...(['itf','tennis-europe'].includes(entry.circuit)?{cancelled:false,canceled:false,drawConfirmed:true}:{}),status:/withdrawn|removed|excluded|ritirat|cancelled|canceled/i.test(String(entry.status||''))?'detected':entry.status,
    calendarState:'draw_confirmed',entryStatus:'official_draw',acceptanceCode:'',acceptancePosition:null,acceptanceList:'',calendarListLabel:''};
  }
+ if(entry.status==='excluded'&&entry.entryStatus==='absent_from_draw'&&entry.calendarDecision==='removed_started_not_in_draw')return result;
  if(personalTournamentWithdrawn(entry))return {...result,status:'withdrawn',entryStatus:'withdrawn',calendarListLabel:''};
+ // The configured Europe engine already uses this rule. Apply it to personal
+ // projections too; an acceptance row or a generic player-list URL is not draw proof.
+ const start=String(entry.qualificationStartDate||entry.startDate||'');
+ if(entry.circuit==='tennis-europe'&&!entry.manual&&!entry.manualEvent&&/^\d{4}-\d{2}-\d{2}$/.test(start)&&Number.isFinite(Date.parse(start+'T00:00:00Z'))&&new Date(start+'T00:00:00Z').toISOString().slice(0,10)===start&&start<=today){
+  return {...result,status:'excluded',entryStatus:'absent_from_draw',calendarDecision:'removed_started_not_in_draw',calendarListLabel:''};
+ }
  if(!['itf','tennis-europe'].includes(entry.circuit))return result;
  const raw=String(entry.acceptanceCode||'').trim().toUpperCase();
  const code=({MAIN:'MD',QUALIFYING:'Q',ALTERNATES:'A',WITHDRAWN:'W'})[raw]||raw;
