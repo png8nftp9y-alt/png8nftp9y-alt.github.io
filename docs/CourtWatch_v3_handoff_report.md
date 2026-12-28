@@ -13169,3 +13169,5 @@ Hotfix 52343452709 stopped before deployment: release-safety / verify failed thr
 ## Calendar group selection and FITP diagnostics. Exercise real demographic filters in the selection fixture and skip demographic matching with no active filter. Show incomplete total alongside deferred tournaments. PDF exceptions still open.
 
 ## FITP live court suffixes, multiline rest qualifiers and explicitly pending times. Refresh parsed PDF cache. Load actual doubles reconciliation in ITF ranking UI fixture. Remaining PDF gaps require live checks.
+
+## FITP OOP separates venues and unnamed columns, checks footer references and refreshes the PDF cache.

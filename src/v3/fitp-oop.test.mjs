@@ -156,3 +156,11 @@ test('retain FITP court suffixes, multiline rest and explicit TBA',()=>{
  assert.deepEqual([rows[0].afterRest,rows[0].notBefore,rows[0].time],[true,true,'12:00']);
  assert.ok(rows[1].courtPending&&rows[1].schedulePending&&!rows[1].clockMissing);
 });
+test('FITP separates venues and flags unknown footer pairings',()=>{
+ const word=(x,y,t)=>'<word xMin="'+x+'" xMax="'+(x+2)+'" yMin="'+y+'" yMax="'+(y+2)+'">'+t+'</word>';
+ const page=(venue,ref)=>'<page>'+word(100,1,venue)+word(100,12,'Orario di lunedi')+word(1,24,'No.')+['Campo 1','09:00','ROSSI','vs','BIANCHI'].map((t,i)=>word(100,24+i*12,t)).join('')+word(50,90,ref)+word(300,90,'Direttore')+word(340,90,'di')+word(360,90,'gara')+'</page>';
+ const input='<doc>'+page('Appia','ROSSI vs BIANCHI')+page('Garden','NERI vs VERDI')+'</doc>';
+ const pages=JSON.parse(execFileSync('python3',['src/v3/fitp-pdf.py'],{input}));
+ assert.deepEqual(pages.map(p=>p.missed),[0,1]);
+ assert.deepEqual(parse(pages,'20261228').map(r=>r.court),['Campo 1 · Appia','Campo 1 · Garden']);
+});

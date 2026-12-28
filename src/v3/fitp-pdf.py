@@ -13,6 +13,17 @@ def parse(words):
   lines[-1][1].append((x,t))
  for _,line in lines:line.sort()
  def text(line):return ' '.join(t for x,t in line)
+ # Separate the officials' area before counting or aligning court columns.
+ footer=[]
+ for k,(_,line) in enumerate(lines):
+  if re.search(r'(?i)direttore di gara|odg pubblicato|giudice arbitro',text(line)):
+   footer=lines[k:];lines=lines[:k]
+   break
+ notes=''
+ if footer:
+  boundary=min((x for x,t in footer[0][1] if t.lower() in ('direttore','giudice','odg')),default=0)
+  notes=' '.join(t for _,line in footer for x,t in line if x<boundary-12)
+ words=[(x,yy,t) for yy,line in lines for x,t in line]
  for i,(y,line) in enumerate(lines):
   courts=[((x+line[j+1][0])/2,'Campo '+line[j+1][1]) for j,(x,t) in enumerate(line[:-1]) if t.upper() in ('CAMPO','COURT') and re.fullmatch(r'\w+',line[j+1][1])]
   if not courts:
@@ -22,6 +33,13 @@ def parse(words):
   # Map multi-word venue names to the actual centres of the match columns.
   if line and line[0][1].lower().rstrip('.')=='no':
    axes=sorted(set(round(xx) for xx,yy,t in words if yy>y and t.lower().strip('.')=='vs'))
+   # An unnamed column still has a centred time, category and separator.
+   if len(axes)>len(courts)>0 and all(b-a>75 for a,b in zip(axes,axes[1:])):
+    blank=[a for a in axes if not any(abs(a-xx)<35 for xx,t in line[1:])]
+    if blank and all(any(abs(a-xx)<50 and yy>y and re.fullmatch(r'\d{1,2}[:.]\d\d',t) for xx,yy,t in words) for a in blank):
+     courts.extend((a,'Campo da definire · '+str(axes.index(a)+1)) for a in blank)
+     courts.sort()
+     break
    axes=[a for a in axes if any(abs(a-xx)<30 for xx,t in line[1:])]
    if axes and all(b-a>45 for a,b in zip(axes,axes[1:])):
     labels=[' '.join(t for xx,t in line[1:] if min(axes,key=lambda a:abs(xx-a))==axis) for axis in axes]
@@ -53,13 +71,16 @@ def parse(words):
    courts=sorted(map(align,courts))
    break
  else:
-  if words and not any(t.lower().strip('.')=='vs' for x,y,t in words):return dict(header='',cells=[])
+  if not re.search(r'(?i)\bvs\b',notes) and words and not any(t.lower().strip('.')=='vs' for x,y,t in words):return dict(header='',cells=[])
   return dict(header='',cells=[],missed=max(1,sum(t.lower().strip('.')=='vs' for x,y,t in words)),total=len(words),issue='header')
  header=' '.join(text(l) for _,l in lines[:i])
- for stop in range(i+1,len(lines)):
-  if re.search(r'(?i)direttore di gara|odg pubblicato|giudice arbitro',text(lines[stop][1])):
-   lines=lines[:stop]
+ venue=''
+ for k in range(i):
+  if re.search(r'(?i)orario di\b',text(lines[k][1])) and k:
+   venue=re.sub(r'(?i)\s*REVISED\b','',text(lines[k-1][1])).strip()
    break
+ labels=[label for _,label in courts]
+ courts=[(x,label+(' · '+str(j+1) if labels.count(label)>1 else '')) for j,(x,label) in enumerate(courts)]
  cells=[]
  for j,(x,court) in enumerate(courts):
   left=(x+courts[j-1][0])/2 if j else (x-(courts[1][0]-x)/2 if len(courts)>1 else 0)
@@ -108,7 +129,21 @@ def parse(words):
     block=[note]+block
    cells.append(dict(court=court,lines=block,position=n+1))
  total=sum(t.lower().strip('.')=='vs' for x,y,t in words)
- return dict(header=header,cells=cells,total=total,missed=abs(total-len(cells)))
+ refs=len(re.findall(r'(?i)(?<!\w)vs\.?(?!\w)',notes))
+ missed=abs(total-len(cells))
+ if refs:
+  # Unknown footer-only matches must still trigger a coverage warning.
+  import unicodedata
+  def tokens(value):
+   return set(re.findall('[A-Z]{3,}',unicodedata.normalize('NFKD',value.upper())))
+  names=tokens(' '.join(t for c in cells for t in c['lines'] if not re.search(r'(?i)singolare|doppio|inizio|riposo|prima|seguire',t)))
+  pieces=re.split(r'(?i)\s*//\s*|(?:-\s*){3,}|\.{4,}',notes)
+  for piece in pieces:
+   if not re.search(r'(?i)\bvs\b',piece):continue
+   # A truncated surname is only a reference if a unique grid name matches.
+   keys=tokens(piece)-{'DELLA','DEL','ORE','VINCENTE','PARTITA','ATTENZIONE','QUALIFICATI','SINGOLARE'}
+   if not keys&names and not any(len(t)>=5 and sum(n.startswith(t) and len(n)==len(t)+1 for n in names)==1 for t in keys):missed+=1
+ return dict(header=header,venue=venue,cells=cells,total=total,missed=missed,noteRefs=refs)
 def documents(root):
  groups=[]
  for page in root.findall('.//{*}page'):
@@ -125,5 +160,11 @@ def documents(root):
    delta=max(y for _,y,_ in prev)+12-min(y for _,y,_ in words)
    prev.extend((x,y+delta,t) for x,y,t in words)
   else:groups.append((width,words))
- return [parse(words) for _,words in groups]
+ pages=[parse(words) for _,words in groups]
+ venues={p.get('venue') for p in pages if p.get('venue') and p['cells']}
+ if len(venues)>1:
+  for p in pages:
+   if p.get('venue'):
+    for c in p['cells']:c['court']+=' · '+re.sub(r'(?i)\s+S\.?S\.?D\.?\s*(?:A\.?\s*R\.?\s*L\.?)?$','',p['venue'])
+ return pages
 print(json.dumps(documents(ET.parse(sys.stdin.buffer))))

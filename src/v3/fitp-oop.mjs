@@ -27,7 +27,7 @@ export function parse(pages,file,onIssue){
  const start=Math.max(lines.indexOf("ORARIO_ASSENTE"),lines.indexOf(category),lines.slice(0,separator).findLastIndex(s=>/orario (?:e campo )?da definire|inizio|seguire|riposo|prima|\d[:.]\d\d/i.test(s)));
  const a=lines.slice(start+1,separator).join(' '),b=lines.slice(separator+1).join(' ').split(/(?=giudice arbitro|ordine di gioco|avviso|pubblicato)/i)[0].trim();
  if(!a||!b){if(onIssue){onIssue(court,position);continue;}throw Error('partecipanti assenti');}
- out.push({schedulePending:/orario (?:e campo )?da definire/i.test(label),courtPending:/orario e campo da definire/i.test(label),clockMissing:lines.includes("ORARIO_ASSENTE"),date,court,courtMatchNumber:pos,time:clock?clock[1].padStart(2,'0')+':'+clock[2]:'',followedBy:/seguire/i.test(label),notBefore:/non\s+prima/i.test(label),afterRest:/riposo/i.test(label),category,a,b});
+ out.push({schedulePending:/orario (?:e campo )?da definire/i.test(label),courtPending:court.startsWith('Campo da definire')||/orario e campo da definire/i.test(label),clockMissing:lines.includes("ORARIO_ASSENTE"),date,court,courtMatchNumber:pos,time:clock?clock[1].padStart(2,'0')+':'+clock[2]:'',followedBy:/seguire/i.test(label),notBefore:/non\s+prima/i.test(label),afterRest:/riposo/i.test(label),category,a,b});
  }
  }
  return annotateCourtAnchors(out);

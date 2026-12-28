@@ -159,7 +159,7 @@ async function acquire(t,i,second){
   if(!Array.isArray(list)||list.some(f=>typeof f!=='string'))throw Error('elenco orari');
   files=activeFiles(list,today);metrics.pdfSkipped+=list.length-files.length;
  }catch(e){failed('OOP_LIST',e);}
- if(files.length&&progress.pdfV4)try{filesCache=await read('catalog/'+id+'/pdf-v4')||{};}catch{console.warn(id,'PDF cache unavailable');}
+ if(files.length&&progress.pdfV5)try{filesCache=await read('catalog/'+id+'/pdf-v5')||{};}catch{console.warn(id,'PDF cache unavailable');}
  for(const file of files){
  const d=day(file);
  const path='v2/puc/competizione/ordine-di-gioco/download?'+new URLSearchParams({competitionId:id,fileName:file});
@@ -172,6 +172,7 @@ async function acquire(t,i,second){
   }else{
    const pages=decode(bytes);
    let invalid=false;
+   for(const page of pages)if(page.noteRefs)console.log(id,'OOP_NOTE_REFERENCES',d,page.noteRefs);
    for(const page of pages)if(page.missed){invalid=true;console.warn(id,'PDF_COVERAGE',d,page.missed,page.total,page.issue||'cells');}
    parsed=parse(pages,file,(court,n)=>{invalid=true;console.warn(id,'OOP_CELL',d,court,n);});
    if(!parsed.length)throw Error('PDF senza incontri riconosciuti');
@@ -192,8 +193,8 @@ async function acquire(t,i,second){
   schedule[id]=updateSchedule(published,[...slots.values()],today);
   progress.cost=1+files.length;
   const payload=JSON.stringify(nextFiles),digest=hashOf(payload);
-  if(progress.pdfV4!==digest&&files.length)try{await archive.put(prefix+'pdf-v4.json',payload);progress.pdfV4=digest;}catch(e){failed('ARCHIVE',e);}
-  if(!files.length)delete progress.pdfV4;
+  if(progress.pdfV5!==digest&&files.length)try{await archive.put(prefix+'pdf-v5.json',payload);progress.pdfV5=digest;}catch(e){failed('ARCHIVE',e);}
+  if(!files.length)delete progress.pdfV5;
  }
  if(conflicts.size)console.warn(id,'OOP_CONFLICTS',conflicts.size);
  for(const [kind,items] of [['draws',games],['slots',[...slots.values()]]]){
