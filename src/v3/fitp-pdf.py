@@ -25,6 +25,9 @@ def parse(words):
   notes=' '.join(t for _,line in footer for x,t in line if x<boundary-12)
  words=[(x,yy,t) for yy,line in lines for x,t in line]
  for i,(y,line) in enumerate(lines):
+  # Wrapped court headings can start above the No. row.
+  if i+1<len(lines) and lines[i+1][0]-y<=16 and lines[i+1][1][0][1].lower().rstrip('.')=='no' and re.search(r'(?i)\b(?:campo|court) +\d+',text(line)):
+   continue
   courts=[((x+line[j+1][0])/2,'Campo '+line[j+1][1]) for j,(x,t) in enumerate(line[:-1]) if t.upper() in ('CAMPO','COURT') and re.fullmatch(r'\w+',line[j+1][1])]
   if not courts:
    courts=[(x,'Campo '+m[1]) for x,t in line if (m:=re.fullmatch(r'(?i)(?:campo|court|c\.)[-.:]?(\d+)',t))]
@@ -43,6 +46,10 @@ def parse(words):
    axes=[a for a in axes if any(abs(a-xx)<30 for xx,t in line[1:])]
    if axes and all(b-a>45 for a,b in zip(axes,axes[1:])):
     labels=[' '.join(t for xx,t in line[1:] if min(axes,key=lambda a:abs(xx-a))==axis) for axis in axes]
+    if i and y-lines[i-1][0]<=16 and re.search(r'(?i)\b(?:campo|court) +\d+',text(lines[i-1][1])):
+     for index,axis in enumerate(axes):
+      upper=text([(xx,t) for xx,t in lines[i-1][1] if min(axes,key=lambda a:abs(xx-a))==axis])
+      if upper:labels[index]=upper+' '+labels[index]
     if all(labels) and all(any(abs(xx-a)<50 for a in axes) for xx,t in line[1:]):
      courts=[]
      for j,(axis,label) in enumerate(zip(axes,labels)):
