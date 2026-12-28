@@ -126,3 +126,25 @@ test('each tournament assigned once, filter draws and emit only OOP matches',()=
  const rows=project(t,players,[s],gs,true);assert.equal(rows.length,1);assert.equal(rows[0].won,true);assert.equal(rows[0].date,s.date);
  assert.deepEqual(updateSchedule([s],[],'2025-09-02'),[s]);
 });
+import {fitpScore,cleanFitpRows} from '../../cloudflare/app-api/lib/fitp-live-normalize.mjs';
+test('match tiebreak and walkovers across snapshots',()=>{
+ assert.equal(fitpScore('36 61 108'),'3-6 6-1 10-8');
+ for(const s of ['n.d','N.D.','n. d.'])assert.equal(fitpScore(s),'W/O');
+ const [row]=cleanFitpRows([{source:'fitp_oop',result:'3-6 6-1 108'}]);
+ assert.equal(row.retirementChecked,true);assert.equal(row.score,'3-6 6-1 10-8');
+});
+test('alternatives, native identity and distinct group records',()=>{
+ const p={...players[0],membershipCard:'001111'};
+ const list=[p,p,{...p,id:'other'}];
+ const pending=project(t,list,slots('Luca Verdi o Andrea Blu'),[],true);
+ assert.equal(pending.length,2);assert.deepEqual(pending[0].opponentOptions,['Luca Verdi','Andrea Blu']);
+ const rows=project(t,list,slots('Luca Verdi o Andrea Blu'),games([pair('Mario Rossi','Luca Verdi',3),pair('Luca Verdi','Andrea Blu',4,'61 62')]),true);
+ const clean=cleanFitpRows([...pending,...rows,{...pending[0],court:'Campo 5',time:'19:30'}]);
+ assert.equal(clean.length,3);assert.equal(clean.filter(x=>x.opponent==='Luca Verdi').length,2);
+});
+test('named courts with identical labels stay separate',()=>{
+ const word=(x,y,t)=>`<word xMin="${x}" xMax="${x+2}" yMin="${y}" yMax="${y+2}">${t}</word>`;
+ const xml='<doc><page>'+word(1,1,'No.')+[100,220].map(x=>['OSIO','09:00','AA','vs','BB'].map((s,i)=>word(x,i*10+1,s)).join('')).join('')+'</page></doc>';
+ const [page]=JSON.parse(execFileSync('python3',['src/v3/fitp-pdf.py'],{input:xml}));
+ assert.equal(new Set(page.cells.map(c=>c.court)).size,2);
+});

@@ -19,6 +19,20 @@ def parse(words):
    courts=[(x,'Campo '+m[1]) for x,t in line if (m:=re.fullmatch(r'(?i)(?:campo|court|c\.)[-.:]?(\d+)',t))]
   if not courts and re.search(r'(?i)\b(?:campi|courts)\b',text(line)):
    courts=[(x,'Campo '+t) for x,t in line if t.isdigit()]
+  # Map multi-word venue names to the actual centres of the match columns.
+  if line and line[0][1].lower().rstrip('.')=='no':
+   axes=sorted(set(round(xx) for xx,yy,t in words if yy>y and t.lower().strip('.')=='vs'))
+   axes=[a for a in axes if any(abs(a-xx)<30 for xx,t in line[1:])]
+   if axes and all(b-a>45 for a,b in zip(axes,axes[1:])):
+    labels=[' '.join(t for xx,t in line[1:] if min(axes,key=lambda a:abs(xx-a))==axis) for axis in axes]
+    if all(labels) and all(any(abs(xx-a)<50 for a in axes) for xx,t in line[1:]):
+     courts=[]
+     for j,(axis,label) in enumerate(zip(axes,labels)):
+      m=re.match(r'(?i)campo (\d+)\b',label)
+      label='Campo '+m[1] if m else label
+      if labels.count(labels[j])>1:label+=' · '+str(j+1)
+      courts.append((axis,label))
+     break
   if courts:
    # A venue name can be a court heading. Require a matching VS column below it.
    axes=[xx for xx,yy,t in words if yy>y and t.lower().strip('.')=='vs']
@@ -89,9 +103,13 @@ def documents(root):
   words=coordinates(page)
   if not words:continue
   width=page.get('width')
-  new=any(re.fullmatch(r'(?i)(?:campo|court|campi|courts|c\.)(?:[-.:]?\d+)?',t) for x,y,t in words)
+  new=any(t.lower()=='no.' for x,y,t in words) or any(t.lower() in ('campo','court','campi','courts') and any(abs(yy-y)<3 and xx>x and xx-x<55 and u.isdigit() for xx,yy,u in words) for x,y,t in words)
   if groups and not new and width and width==groups[-1][0]:
    prev=groups[-1][1]
+   top=min(y for _,y,_ in words)
+   bottom=max(y for _,y,_ in prev)
+   words=[(x,y,t) for x,y,t in words if not (t.lower()=='vs' and y-top<4 and any(u.lower()=='vs' and bottom-yy<4 and abs(x-xx)<2 for xx,yy,u in prev))]
+   if not words:continue
    delta=max(y for _,y,_ in prev)+12-min(y for _,y,_ in words)
    prev.extend((x,y+delta,t) for x,y,t in words)
   else:groups.append((width,words))

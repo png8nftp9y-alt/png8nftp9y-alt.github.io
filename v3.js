@@ -1837,7 +1837,7 @@ function opponentHtml(m, x, agenda = false) {
             : "",
         );
       })
-      .join('<span class="teamSeparator">/</span>');
+      .join(m.source==='fitp_oop'&&m.opponentOptions?.length>1?' oppure ':'<span class="teamSeparator">/</span>');
   const sharedPair = agenda === true && names.length === 2 &&
     (x.isDouble || m.matchType === "doubles" || m.eventType === "doubles" || m.partner) &&
     names.some((name,i)=>{

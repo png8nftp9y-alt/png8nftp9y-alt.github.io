@@ -1,3 +1,4 @@
+import {cleanFitpRows} from './fitp-live-normalize.mjs';
 export async function fitpOopRows(bucket,players,tournaments){
  if(!bucket?.get||!players.length)return [];
  const allowed=new Set(players.map(x=>x.id)),rows=new Map();
@@ -23,6 +24,7 @@ async function fitpDoc(bucket){
  const object=await bucket.get('fitp/oop-v1/live/matches.json');
  const doc=object?await object.json():{};
  if(!doc||typeof doc!=='object'||!Object.values(doc).every(Array.isArray))throw Error('invalid_fitp_snapshot');
+ for(const id of Object.keys(doc))doc[id]=cleanFitpRows(doc[id]);
  cache.set(bucket,{doc,until:now+60000});return doc;
 }
 export async function fitpOpponent(bucket,card,history,exclude){

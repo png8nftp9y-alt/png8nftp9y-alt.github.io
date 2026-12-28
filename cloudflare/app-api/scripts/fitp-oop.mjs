@@ -1,3 +1,4 @@
+import {cleanFitpRows} from '../lib/fitp-live-normalize.mjs';
 import {createHash} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 
@@ -30,6 +31,7 @@ if(merge){
    summary.missing.push(i);summary.deferred+=ids.length;continue;
   }
   for(const k of ['done','errors','deferred','retried','pdfRead','pdfSkipped','pdfReused','drawReused'])summary[k]=(summary[k]||0)+part.stats[k];
+  if(part.stats.partial)summary.missing.push(i);
   summary.failed.push(...part.stats.failed);
   if(part.stats.blocked){summary.blocked=true;summary.stopReason=part.stats.stopReason;}
   for(const id of ids){
@@ -60,7 +62,9 @@ if(merge){
 }else{
 const targets=groups[index],workers=1,metrics={pdfRead:0,pdfReused:0,pdfSkipped:0,drawReused:0};
 const ids=targets.map(t=>t.competitionId);
-const players=targets.length?await selectedFitpLinksPlayers(await openReadOnlyD1({archive,hydrateProfiles:false,hydrateMatches:false})):[];
+const selectedPlayers=targets.length?await selectedFitpLinksPlayers(await openReadOnlyD1({archive,hydrateProfiles:false,hydrateMatches:false})):[];
+const players=[...new Map(selectedPlayers.map(p=>[p.id,p])).values()];
+console.log('FITP_SELECTION',{selected:selectedPlayers.length,unique:players.length});
 const gate=fitpGate({halt:()=>Date.now()>=deadline});
 const halt=()=>Boolean(gate.reason())||Date.now()>=deadline;
 const lanes=Array.from({length:workers},()=>pacedFitpFetch(async(url,init)=>{
@@ -155,7 +159,7 @@ async function acquire(t,i,second){
   if(!Array.isArray(list)||list.some(f=>typeof f!=='string'))throw Error('elenco orari');
   files=activeFiles(list,today);metrics.pdfSkipped+=list.length-files.length;
  }catch(e){failed('OOP_LIST',e);}
- if(files.length&&progress.pdfV2)try{filesCache=await read('catalog/'+id+'/pdf-v2')||{};}catch{console.warn(id,'PDF cache unavailable');}
+ if(files.length&&progress.pdfV3)try{filesCache=await read('catalog/'+id+'/pdf-v3')||{};}catch{console.warn(id,'PDF cache unavailable');}
  for(const file of files){
  const d=day(file);
  const path='v2/puc/competizione/ordine-di-gioco/download?'+new URLSearchParams({competitionId:id,fileName:file});
@@ -188,8 +192,8 @@ async function acquire(t,i,second){
   schedule[id]=updateSchedule(published,[...slots.values()],today);
   progress.cost=1+files.length;
   const payload=JSON.stringify(nextFiles),digest=hashOf(payload);
-  if(progress.pdfV2!==digest&&files.length)try{await archive.put(prefix+'pdf-v2.json',payload);progress.pdfV2=digest;}catch(e){failed('ARCHIVE',e);}
-  if(!files.length)delete progress.pdfV2;
+  if(progress.pdfV3!==digest&&files.length)try{await archive.put(prefix+'pdf-v3.json',payload);progress.pdfV3=digest;}catch(e){failed('ARCHIVE',e);}
+  if(!files.length)delete progress.pdfV3;
  }
  if(conflicts.size)console.warn(id,'OOP_CONFLICTS',conflicts.size);
  for(const [kind,items] of [['draws',games],['slots',[...slots.values()]]]){
@@ -226,7 +230,7 @@ async function acquire(t,i,second){
   const fresh=new Set(rows.map(r=>r.playerId+'|'+r.id));
   for(const [k,m] of merged)if(!m.score&&m.date>=today&&[...slots.values()].some(slot=>slot.date===m.date)&&!fresh.has(k))merged.delete(k);
  }
- const next=[...merged.values()];
+ const next=cleanFitpRows([...merged.values()]);
  if(JSON.stringify(old)!==JSON.stringify(next)){data[id]=next;}
  const pending=rows.filter(m=>m.opponentPending).length;
  console.log(JSON.stringify({id,files:files.length,slots:slots.size,draws:links.length,games:games.length,observed:rows.length,pending,results:rows.filter(m=>m.score).length}));
@@ -234,9 +238,22 @@ async function acquire(t,i,second){
  return !incomplete;
  }catch(e){console.error(id,String(e.message).slice(0,100));return false;}
 }
-const stats=await fullPass(queue,workers,acquire,halt);
+const processed=new Set(),successful=new Set();
+async function checked(t,i,second){
+ const ok=await acquire(t,i,second);
+ processed.add(t.competitionId);
+ if(ok)successful.add(t.competitionId);
+ if(!second&&processed.size%5===0&&processed.size<ids.length){
+  const failed=[...processed].filter(id=>!successful.has(id));
+  await save({done:successful.size,errors:failed.length,failed,deferred:ids.length-processed.size,retried:0,partial:true});
+ }
+ return ok;
+}
+async function save(stats){
 const pick=obj=>Object.fromEntries(ids.filter(id=>obj[id]).map(id=>[id,obj[id]]));
 const part={run,today,ids,state:pick(state),data:pick(data),schedule:mode==='oop'?pick(schedule):{},stats:{...stats,...metrics,blocked:Boolean(gate.reason()),stopReason:gate.reason()}};
 await archive.put(root+'/'+stage(index)+'.json',part);
-console.log('FITP_SHARD',index,JSON.stringify(part.stats));
+if(!stats.partial)console.log('FITP_SHARD',index,JSON.stringify(part.stats));
+}
+await save(await fullPass(queue,workers,checked,halt));
 }
