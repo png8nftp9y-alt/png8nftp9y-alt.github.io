@@ -68,7 +68,7 @@ export function bindProfiles(detail,games,owners){
  const set=ids.get(name(p.name));if(set?.size>1)p.ambiguous=true;p.profileId=set?.size===1?[...set][0]:'';
  }
 }
-export function project(t,players,slots,games){
+export function project(t,players,slots,games,onlyScheduled=false){
  const out=new Map(),used=new Set();
  const emit=(g,slot)=>{
  const {a,b,category,...timing}=slot||{};
@@ -85,18 +85,17 @@ export function project(t,players,slots,games){
  }
  };
  for(const s of slots){
- const age=s.category.match(/\bu(?:nder)?\s*(\d+)/i)?.[1];
- const candidates=games.filter(g=>(!g.date||g.date===s.date)&&(!/doppio/i.test(s.category)||g.categoryCode.startsWith('D'))&&(!/singolare/i.test(s.category)||g.categoryCode.startsWith('S'))&&g.teams.every(t=>t.length&&!t.some(p=>/^(bye|q\d*)$/i.test(p.name)))&&(!age||g.categoryCode.endsWith(age))&&(!/femmin/i.test(s.category)||g.categoryCode[1]==='F')&&(!/masch/i.test(s.category)||g.categoryCode[1]==='M')&&[0,1].some(i=>fits(s.a,g.teams[i],games,g)&&fits(s.b,g.teams[1-i],games,g)));
+ const candidates=games.filter(g=>(!g.date||g.date===s.date)&&acceptsSlot(g.categoryCode,s)&&g.teams.every(t=>t.length&&!t.some(p=>/^(bye|q\d*)$/i.test(p.name)))&&[0,1].some(i=>fits(s.a,g.teams[i],games,g)&&fits(s.b,g.teams[1-i],games,g)));
  if(candidates.length===1){const g=candidates[0];used.add(g);emit(g,s);continue;}
  for(const [own,other] of [[s.a,s.b],[s.b,s.a]]){
  const found=players.filter(p=>[p.name,...p.aliases||[]].some(n=>name(n)===name(person(own).name)));
  if(found.length!==1)continue;
  const owner=found[0],id=['fitp_pending',t.competitionId,s.date,s.court,s.courtMatchNumber].join('_');
  const {a,b,category,...timing}=s;
- out.set(owner.id+'|'+id,{...timing,id,matchId:id,source:'fitp_oop',circuit:'fitp',competitionId:t.competitionId,tournamentName:t.name,playerId:owner.id,playerName:owner.name,event:category,draw:category,opponent:'Avversario da definire',opponentPending:true,status:'scheduled',matchType:/doppio/i.test(category)?'doubles':'singles'});
+ out.set(owner.id+'|'+id,{...timing,id,matchId:id,source:'fitp_oop',circuit:'fitp',competitionId:t.competitionId,tournamentName:t.name,playerId:owner.id,playerName:owner.name,event:category,draw:category,opponent:/^(?:q\d*|bye)$/i.test(other)||/\s+(o|oppure)\s+/i.test(other)?'Avversario da definire':other,opponentPending:true,status:'scheduled',matchType:/doppio/i.test(category)?'doubles':'singles'});
  }
  }
- for(const g of games)if(!used.has(g)&&g.score&&g.teams.every(t=>t.length&&!t.some(p=>/^(bye|q\d*)$/i.test(p.name))))emit(g,null);
+ if(!onlyScheduled)for(const g of games)if(!used.has(g)&&g.score&&g.teams.every(t=>t.length&&!t.some(p=>/^(bye|q\d*)$/i.test(p.name))))emit(g,null);
  return [...out.values()];
 }
 
@@ -143,4 +142,45 @@ export async function fullPass(queue,workers,acquire,halt){
  const retries=retry.length;
  await drain(retry,true);
  return {targets:queue.length,attempted:attempted.size,done:done.size,errors:failed.size,failed:[...failed],retried:retries-retry.length,deferred:pending.length,remaining:queue.length-done.size};
+}
+
+// Reserve one start at a time, even when several lanes finish together.
+export function fitpGate({now=Date.now,wait=ms=>new Promise(r=>setTimeout(r,ms)),halt}){
+ let next=0,interval=500,bad=0,tail=Promise.resolve(),reason='';
+ function before(){
+  const turn=tail.then(async()=>{
+   if(reason||halt())throw Error(reason?'FITP paused':'budget');
+   if(next>now())await wait(next-now());
+   if(reason||halt())throw Error(reason?'FITP paused':'budget');
+   next=now()+interval;
+  });
+  tail=turn.catch(()=>{});return turn;
+ }
+ function record(status,valid){
+  if(status===403||status===429){reason='HTTP '+status;return;}
+  if(valid){bad=0;return;}
+  interval=Math.min(2000,interval*2);
+  next=Math.max(next,now()+interval);
+  if(++bad>=5)reason='repeated invalid responses';
+ }
+ return {before,record,reason:()=>reason};
+}
+
+export function splitLive(targets,state,n){
+ const groups=Array.from({length:n},()=>[]),loads=groups.map(()=>0);
+ const cost=t=>state[t.competitionId]?.cost||3;
+ for(const t of [...targets].sort((a,b)=>cost(b)-cost(a)||a.competitionId.localeCompare(b.competitionId))){
+  const i=loads.indexOf(Math.min(...loads));groups[i].push(t);loads[i]+=cost(t);
+ }
+ return groups;
+}
+export function acceptsSlot(code,slot){
+ const cat=norm(slot.category),age=cat.match(/\bU(?:NDER)?\s*(\d+)/)?.[1];
+ if(!/^[SD][MFX]\d*$/.test(code))return true;
+ return (!/DOPPIO/.test(cat)||code[0]==='D')&&(!/SINGOLARE/.test(cat)||code[0]==='S')&&
+ (!/FEMMIN/.test(cat)||code[1]==='F')&&(!/MASCH/.test(cat)||code[1]==='M')&&
+ (!age||code.length===2||code.slice(2)===age);
+}
+export function updateSchedule(old,current,today){
+ return [...old.filter(s=>s.date<today),...current.filter(s=>s.date>=today)];
 }

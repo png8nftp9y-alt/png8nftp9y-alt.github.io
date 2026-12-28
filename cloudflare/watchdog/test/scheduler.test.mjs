@@ -199,3 +199,8 @@ test('FITP OOP every twenty minutes, no duplicate in current slot',async()=>{
  const again=await tick(cron,[{status:'completed',created_at:new Date(now-60000).toISOString()}],null,now);
  assert.equal(again.filter(r=>r.method==='POST').length,0);
 });
+test('results use separate FITP dispatch ten minutes after OOP',async()=>{
+ const requests=await tick('17,37,57 * * * *');
+ const posts=requests.filter(r=>r.method==='POST');
+ assert.equal(posts.length,1);assert.match(posts[0].url,/courtwatch-fitp-results-live/);
+});

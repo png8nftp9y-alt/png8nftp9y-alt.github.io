@@ -105,3 +105,24 @@ test('all 112 first, one tail retry, counts are unique',async()=>{
  const stopped=await fullPass(catalog,8,async()=>true,()=>true);
  assert.equal(stopped.deferred,112);assert.equal(stopped.done,0);
 });
+import {fitpGate} from './fitp-oop.mjs';
+test('no synchronized restart, isolated empty result slows down, repeated failures stop',async()=>{
+ let time=0;const g=fitpGate({now:()=>time,wait:async ms=>{time+=ms},halt:()=>false});
+ await Promise.all(Array.from({length:8},()=>g.before()));assert.equal(time,3500);
+ g.record(204,false);await g.before();assert.equal(time,4500);
+ g.record(200,true);for(let n=0;n<4;n++)g.record(200,false);
+ assert.equal(g.reason(),'');g.record(200,false);
+ await assert.rejects(g.before(),/paused/);
+ for(const status of [403,429]){
+  const h=fitpGate({halt:()=>false});h.record(status,false);await assert.rejects(h.before(),/paused/);
+ }
+});
+import {splitLive,acceptsSlot,updateSchedule} from './fitp-oop.mjs';
+test('each tournament assigned once, filter draws and emit only OOP matches',()=>{
+ const list=Array.from({length:110},(_,i)=>({competitionId:String(i)}));
+ const groups=splitLive(list,{},8);assert.equal(new Set(groups.flat()).size,110);assert.equal(groups.flat().length,110);
+ const s=slots('Marco Verde')[1];assert.equal(acceptsSlot('SM14',s),true);assert.equal(acceptsSlot('SF14',s),false);
+ const gs=games([pair('Mario Rossi','Marco Verde',1,'61 62'),pair('Mario Rossi','Altra Persona',2,'62 62')]);
+ const rows=project(t,players,[s],gs,true);assert.equal(rows.length,1);assert.equal(rows[0].won,true);assert.equal(rows[0].date,s.date);
+ assert.deepEqual(updateSchedule([s],[],'2025-09-02'),[s]);
+});

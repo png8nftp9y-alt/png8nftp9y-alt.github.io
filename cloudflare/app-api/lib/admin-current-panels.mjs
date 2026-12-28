@@ -37,11 +37,14 @@ export function renderCurrentApplication(doc,diagnostics){
  return '<h2>Diagnostica applicativa</h2><table><thead><tr><th>Controllo</th><th>Stato</th><th>Generazione</th><th>Dettaglio</th></tr></thead><tbody>'+items.map(x=>`<tr><td><b>${esc(x.label)}</b></td><td><span class="pill ${tone(x.status)}">${esc(x.status||'non disponibile')}</span></td><td>${esc(stamp(x.generatedAt))}</td><td>${esc(x.detail||'—')}</td></tr>`).join('')+'</tbody></table>'+(!doc?'<p class="pill warn">Stati workflow non disponibili.</p>':'');
 }
 async function fitpLiveCoverage(archive){
+ return (await Promise.all(['oop','results'].map(async mode=>{
+ const label=mode==='oop'?'Ordine di gioco':'Risultati da OOP';
  try{
-  const c=await (await archive?.get('fitp/oop-v1/live/coverage.json'))?.json();
+  const c=await (await archive?.get('fitp/oop-v1/live/'+mode+'-coverage.json'))?.json();
   if(!c||!['done','targets','errors','deferred','retried'].every(k=>Number.isSafeInteger(c[k])))throw Error('missing');
-  return `<h3>FITP · OOP e risultati live</h3><p>Ultimo controllo · ${esc(stamp(c.at))}</p><p>Completati <b>${c.done} su ${c.targets}</b> · Con errori ${c.errors} · Da verificare ${c.deferred} · Ritentati ${c.retried} · Mai completati ${Number.isSafeInteger(c.initial)?c.initial:'—'}</p>${c.blocked?'<p>Richieste sospese dalla fonte FITP</p>':''}`;
- }catch{return '<p>FITP · Copertura live non disponibile</p>';}
+  return `<h3>FITP · ${label}</h3><p>Ultimo controllo · ${esc(stamp(c.at))}</p><p>Completati <b>${c.done} su ${c.targets}</b> · Con errori ${c.errors} · Da verificare ${c.deferred} · Ritentati ${c.retried} · Mai completati ${Number.isSafeInteger(c.initial)?c.initial:'—'}</p>${c.blocked?`<p>Acquisizione sospesa · ${esc(c.stopReason||"FITP")}</p>`:''}`;
+ }catch{return `<p>FITP · ${label} · Copertura non disponibile</p>`;}
+ }))).join('');
 }
 export async function adminPanelResponse(view,env,url,headers){
  try{

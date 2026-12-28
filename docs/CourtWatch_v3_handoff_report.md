@@ -13149,3 +13149,6 @@ Apply the existing started-Europe official-draw requirement to personal projecti
 
 ## FITP live full catalog acquisition
 Rome D-2 through end+2. Eight staggered workers with two-second pauses per lane, global stop on 403 or 429. One tail retry. Compare same-name current and future PDF bytes and reuse parsed slots, skipping dated past files. Recheck winner phases every six hours. Show coverage in application diagnostics. Validate duration and coverage in production. Watchdog schedules FITP OOP at 07, 27 and 47 UTC minutes with the existing GitHub pause control. Verify both deployments, queue capacity and real PDF coverage.
+
+## FITP live schedule and results
+Eight independent shards per workflow with one publisher. Schedule at 07/27/47, results at 17/37/57 using stored OOP slots only. Separate watchdog switches, progress and coverage. Retry failed tournaments once at the tail where feasible. Preserve last published rows on missing shards. Production coverage, source behavior, costs and timing require verification.
