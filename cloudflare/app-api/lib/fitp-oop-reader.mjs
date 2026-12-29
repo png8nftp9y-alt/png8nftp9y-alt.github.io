@@ -50,3 +50,19 @@ export async function fitpOpponent(bucket,card,history,exclude){
  }
  return out;
 }
+
+const categoryCache=new WeakMap();
+export async function fitpSinglesCategories(bucket){
+ const now=Date.now(),hit=categoryCache.get(bucket);
+ if(hit&&hit.until>now)return hit.pending;
+ const pending=(async()=>{
+  const object=await bucket.get('fitp/oop-v1/live/singles-categories.json');
+  return object?await object.json():{};
+ })();
+ categoryCache.set(bucket,{until:now+60000,pending});
+ try{return await pending;}
+ catch(error){
+  if(categoryCache.get(bucket)?.pending===pending)categoryCache.delete(bucket);
+  throw error;
+ }
+}

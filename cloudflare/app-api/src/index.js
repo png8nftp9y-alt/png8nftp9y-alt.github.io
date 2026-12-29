@@ -3,7 +3,7 @@ import {annotateAgendaTimeZones} from '../lib/agenda-time-zones.mjs';
 import {enrichItfOopDrawLabels} from '../lib/itf-oop-draw-labels.mjs';
 import {opponentItfOopHistory} from '../lib/opponent-itf-oop.mjs';
 import {renderOopAdmin} from '../lib/admin-itf-oop.mjs';
-import {fitpOopRows,fitpOpponent} from '../lib/fitp-oop-reader.mjs';
+import {fitpOopRows,fitpOpponent,fitpSinglesCategories} from '../lib/fitp-oop-reader.mjs';
 import {readItfOop,mergeItfOopMatches} from '../lib/itf-oop.mjs';
 import {playerCircuitIdentities as oopPlayerIdentities} from '../lib/player-circuit-profiles.mjs';
 import {loadObservedCoverage,renderObservedCoverage} from '../lib/admin-observed-coverage.mjs';
@@ -415,7 +415,7 @@ async function protectedApp(request,env,path,url,timing=playerLoadTiming()){
     const agendaAdvances=agendaAdvancementRows(advancementSource?JSON.parse(advancementSource.value):[],players,matches);
     for(const player of players)player.circuitProfiles=linkedProfiles.get(player)||[];await enrichFitpMetadata(env.DB,players,scopedData[4]);await enrichPlayerBirthMetadata(env.DB,players,scopedData[5]);
     if(env.ARCHIVE?.get&&players.some(p=>!p.sex&&!p.gender))try{
-      const categories=await (await env.ARCHIVE.get('fitp/oop-v1/live/singles-categories.json'))?.json();
+      const categories=await fitpSinglesCategories(env.ARCHIVE);
       for(const player of players)if(!player.sex&&!player.gender&&['M','F'].includes(categories?.[player.id]))player.sex=categories[player.id];
     }catch{console.warn('fitp_singles_categories_unavailable');}
     const selectedIds=new Set(players.map(p=>p.id));const scoped=(rows,field)=>(playerId||group==='others')?rows.filter(row=>selectedIds.has(row[field])):rows;const manualRows=calendarEventTournaments(await calendarEvents(env.DB,user.id,group),selectedIds);const acceptanceIds=await acceptanceAvailability;const snapshot=()=>({group,...(playerId?{playerId}:{}),matchHistoryComplete:!fastPhase,matchHistoryRange:focusedRange||(fastPhase?{from:recentHistoryFrom,until:null}:null),membershipIds,generatedAt:manifest?.generated_at||new Date().toISOString(),schemaVersion:manifest?.schema_version||'',...(url.searchParams.get('oopDiagnostics')==='1'?{oopDiagnostics:oop.diagnostics}:{}),players:scoped(applyOverrides(players,overrides,'player'),'id'),tournaments:decorateItfAcceptanceAvailability([...scoped(applyOverrides(tournaments,overrides,'tournament'),'playerId').map(t=>personalLiveEntry(t)),...manualRows],acceptanceIds),matches:[...matches,...agendaAdvances]});return progressive?progressiveSnapshot(snapshot(),async()=>{if(!await rankPlayers())throw Error('rankings_unavailable');return snapshot()},{completeHistory:focusedRange?undefined:async(signal)=>{

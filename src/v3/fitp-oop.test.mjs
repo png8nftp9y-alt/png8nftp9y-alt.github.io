@@ -210,3 +210,19 @@ test('retirement comes from the official flag, not an incomplete score',()=>{
  const [first,second]=games([{...pair('A','B',1,'76 10'),IsRitirato2:true},pair('C','D',2,'36 61 108')]);
  assert.equal(first.retired,true);assert.equal(second.retired,false);
 });
+import {fitpSinglesCategories} from '../../cloudflare/app-api/lib/fitp-oop-reader.mjs';
+test('FITP singles cache shares reads including absent documents, retries errors',async()=>{
+ let reads=0;
+ const bucket={async get(){reads++;return null}};
+ await Promise.all([fitpSinglesCategories(bucket),fitpSinglesCategories(bucket)]);
+ await fitpSinglesCategories(bucket);assert.equal(reads,1);
+ let n=0;
+ const other={async get(){if(!n++)throw Error('offline');return {json:async()=>({a:'F'})}}};
+ await assert.rejects(fitpSinglesCategories(other));
+ assert.equal((await fitpSinglesCategories(other)).a,'F');
+ await fitpSinglesCategories(other);assert.equal(n,2);
+});
+test('FITP does not read a surname ending in prima as a clock',()=>{
+ const [m]=parse([{header:'Orario di giovedì 31 dicembre 2026',cells:[{court:'Campo 5',lines:['Inizio ore: 13:00','Singolare Femminile Open','A B o LANCIAPRIMA ANNA','vs','C D o E F']}]}],'20261231.pdf');
+ assert.equal(m.a,'A B o LANCIAPRIMA ANNA');assert.equal(m.time,'13:00');
+});
