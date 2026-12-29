@@ -2358,8 +2358,28 @@ function playerDemographics(player) {
   const stored = PLAYER_DEMOGRAPHICS[player?.id] || [];
   return {
     birthYear: Number(player?.birthYear || String(player?.birthDate || player?.dateOfBirth || "").match(/^(\d{4})-\d{2}-\d{2}/)?.[1] || stored[0]),
-    sex: [player?.sex,player?.gender,stored[1]].map(v=>String(v||'').trim().toUpperCase()).map(v=>/^(M|MALE|MASCHILE|MASCHIO|BOYS?|B|UOMO)$/.test(v)?'M':/^(F|FEMALE|FEMMINILE|FEMMINA|GIRLS?|G|DONNA|WOMEN|W)$/.test(v)?'F':'').find(Boolean)||'',
+    sex: [player?.sex,player?.gender,stored[1]].map(v=>String(v||'').trim().toUpperCase()).map(v=>/^(M|MALE|MASCHILE|MASCHIO|BOYS?|B|UOMO)$/.test(v)?'M':/^(F|FEMALE|FEMMINILE|FEMMINA|GIRLS?|G|DONNA|WOMEN|W)$/.test(v)?'F':'').find(Boolean)||singlesSex(player?.id),
   };
+}
+function singlesSex(id) {
+  const d=typeof state==='undefined'?null:state.data;
+  if(!id||!d)return '';
+  let cache=singlesSex.cache;
+  if(!cache||cache.data!==d||cache.matches!==d.matches||cache.agenda!==d.agenda||cache.tournaments!==d.tournaments){
+    const byId=new Map();
+    for(const rows of [d.matches,d.agenda,d.tournaments])for(const m of rows||[]){
+      if(!m.playerId||m.matchType==='doubles'||m.partner)continue;
+      const raw=[m.event,m.draw,m.categoryCode,m.eventCode,m.playerTypeCode,m.tournamentDescription].filter(Boolean).join(' ').toUpperCase();
+      if(/\b(?:MIXED|MISTO|DOPPIO|DOUBLES?|[BGMWX]D\d*|D[MFX]\d*)\b/.test(raw))continue;
+      const f=/\b(?:SF(?:U?\d+|O\d+)|[GW]S(?:U?\d+)?|SINGOLARE FEMMINILE|(?:GIRLS?|WOMEN|FEMALE)\s+SINGLES?)\b/.test(raw)||/^SF$/.test(m.event)&&m.source==='fitp_oop';
+      const b=/\b(?:SM(?:U?\d+|O\d+)?|[BM]S(?:U?\d+)?|SINGOLARE MASCHILE|(?:BOYS?|MEN|MALE)\s+SINGLES?)\b/.test(raw);
+      if(!f&&!b)continue;
+      const value=f===b?'':f?'F':'M';
+      byId.set(m.playerId,byId.has(m.playerId)&&byId.get(m.playerId)!==value?'':value);
+    }
+    cache=singlesSex.cache={data:d,matches:d.matches,agenda:d.agenda,tournaments:d.tournaments,byId};
+  }
+  return cache.byId.get(id)||'';
 }
 function playerAgeCategory(player, year = state.month.getFullYear()) {
   const birthYear = playerDemographics(player).birthYear;
@@ -2535,12 +2555,15 @@ function matchTournamentKey(m) {
   return t ? tournamentKey(t) : "";
 }
 function agendaGenderClass(m) {
-  if(m.source==='fitp_oop')return m.event?.[1]==='F'?'girls':m.event?.[1]==='M'?'boys':'';
+  if(m.source==='fitp_oop')return agendaEventCode(m)[1]==='F'?'girls':agendaEventCode(m)[1]==='M'?'boys':'';
   const code = agendaEventCode(m).toUpperCase();
   return /^[GW]/.test(code) ? "girls" : /^[BM]/.test(code) ? "boys" : "";
 }
 function agendaEventCode(m) {
-  if(m.source==='fitp_oop'&&/^[SD][MFX]/.test(m.event||''))return m.event;
+  if(m.source==='fitp_oop'){
+    const event=fitpObservedCategoryKey(m.event),draw=fitpObservedCategoryKey(m.draw);
+    return event.length>2 ? event : draw && (!event||draw.startsWith(event)) ? draw : event;
+  }
   if (m.circuit === "itf") return itfEventCode(m);
   const raw = readableText(`${m.event || ""} ${m.draw || ""}`),
     direct = raw.match(/\b(BS|GS|BD|GD|XD)\s*U?(\d{2})\b/i);
@@ -2562,7 +2585,7 @@ function agendaEventCode(m) {
   return gender && kind ? gender + kind + age : "";
 }
 function agendaRoundCode(m) {
-  if(m.source==='fitp_oop')return m.roundLabel||(/^\d+$/.test(String(m.round))?'':String(m.round||'').trim());
+  if(m.source==='fitp_oop')return String(m.roundLabel||(/^\d+$/.test(String(m.round))?'':m.round||'')).trim().toUpperCase().replace(/^TABELLONE\s+/,'TAB. ');
   if (m.circuit === "itf") { const round=itfRoundPresentation(m, typeof state === 'undefined' ? [] : state.data?.matches || []); if(round)return round.code; }
   const raw = readableText([m.round, m.roundName, m.stage, m.phase, m.group, m.format, m.drawFormat].filter(Boolean).join(" ")),
     source = readableText(`${m.event || ""} ${m.draw || ""}`),
@@ -3187,7 +3210,7 @@ function renderAgenda() {
                       chronologicalMeta = mixedChronological
                         ? `<div class="agendaChronologicalTournament"><div>${itemTKey ? `<button data-open-tournament="${esc(itemTKey)}">${esc(itemName)}</button>` : `<span>${esc(itemName)}</span>`}<small>${esc(itemPlace)}</small></div><div class="agendaTournamentBadges">${agendaCircuitBadges(m, itemTournament || m, categoryPlans.get(m).header)}</div></div>`
                         : "";
-                    return `<article class="agendaItem${loss}${win}${agendaLongCourt(m) ? " agendaLongCourt" : ""}" data-stable-match="${esc(m.id || [m.playerId,m.competitionId || m.tournamentName,m.date,m.event,m.round,m.opponent].join("|"))}"><div class="agendaWhen"><div class="agendaRoundLabels">${round ? (oopUrl ? `<a class="type roundCode agendaRoundOopLink" ${whenAttrs.trim()}>${esc(round)}</a>` : `<span class="type roundCode">${esc(round)}</span>`) : ""}${agendaDrawCodeHtml(m, itemTournament)}</div>${categoryPlans.get(m).matchCategories.has(m) ? `<div class="agendaRoundLabels">${agendaTournamentCategoryBadge(categoryPlans.get(m).matchCategories.get(m))}</div>` : ""}<${whenTag} class="agendaWhenDetails${oopUrl ? " agendaWhenLink" : ""}"${whenAttrs}><small class="agendaCourtField${m.court ? "" : " agendaFieldEmpty"}">${m.court ? esc(agendaCourtName(m)) : "—"}</small>${schedule.restText ? `<small class="agendaRestLabel"><span>${esc(schedule.restText)}</span>${schedule.restDetail ? `<em>${esc(schedule.restDetail)}</em>` : ""}</small>` : ""}<small class="agendaCourtMatch${numberText ? "" : " agendaFieldEmpty"}">${numberText ? `<span>${esc(numberText)}</span>${schedule.numberDetail ? `<em>${esc(schedule.numberDetail)}</em>` : ""}` : "—"}</small><time class="${schedule.timeText ? "" : "agendaFieldEmpty"}">${schedule.timeText ? esc(schedule.timeText) : "—"}</time>${agendaItalianTimeHtml(m)}</${whenTag}></div><div class="agendaMatchBody">${chronologicalMeta}<div class="agendaTitle">${agendaPlayerTeamLinksHtml(m)}</div><p class="versus">${opponentHtml(m, x, true)}</p>${agendaResultHtml(m, x)}${x.condition ? `<p class="condition">${esc(readableText(x.condition))}</p>` : ""}</div></article>`;
+                    return `<article class="agendaItem${loss}${win}${agendaLongCourt(m) ? " agendaLongCourt" : ""}" data-stable-match="${esc(m.id || [m.playerId,m.competitionId || m.tournamentName,m.date,m.event,m.round,m.opponent].join("|"))}"><div class="agendaWhen"><div class="agendaRoundLabels${m.source==='fitp_oop'?' fitpAgendaLabels':''}">${round ? (oopUrl && m.source!=='fitp_oop' ? `<a class="type roundCode agendaRoundOopLink" ${whenAttrs.trim()}>${esc(round)}</a>` : `<span class="type roundCode">${esc(round)}</span>`) : ""}${agendaDrawCodeHtml(m, itemTournament)}</div>${categoryPlans.get(m).matchCategories.has(m) ? `<div class="agendaRoundLabels">${agendaTournamentCategoryBadge(categoryPlans.get(m).matchCategories.get(m))}</div>` : ""}<${whenTag} class="agendaWhenDetails${oopUrl ? " agendaWhenLink" : ""}"${whenAttrs}><small class="agendaCourtField${m.court ? "" : " agendaFieldEmpty"}">${m.court ? esc(agendaCourtName(m)) : "—"}</small>${schedule.restText ? `<small class="agendaRestLabel"><span>${esc(schedule.restText)}</span>${schedule.restDetail ? `<em>${esc(schedule.restDetail)}</em>` : ""}</small>` : ""}<small class="agendaCourtMatch${numberText ? "" : " agendaFieldEmpty"}">${numberText ? `<span>${esc(numberText)}</span>${schedule.numberDetail ? `<em>${esc(schedule.numberDetail)}</em>` : ""}` : "—"}</small><time class="${schedule.timeText ? "" : "agendaFieldEmpty"}">${schedule.timeText ? esc(schedule.timeText) : "—"}</time>${agendaItalianTimeHtml(m)}</${whenTag}></div><div class="agendaMatchBody">${chronologicalMeta}<div class="agendaTitle">${agendaPlayerTeamLinksHtml(m)}</div><p class="versus">${opponentHtml(m, x, true)}</p>${agendaResultHtml(m, x)}${x.condition ? `<p class="condition">${esc(readableText(x.condition))}</p>` : ""}</div></article>`;
                   })
                   .join("")}</div>`,
             )
@@ -4308,9 +4331,42 @@ function opponentFitpClubText(metadata) {
   const city = String(metadata?.clubCity || "").trim();
   const region = String(metadata?.clubRegion || "").trim();
   const words = value => String(value).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('it-IT').replace(/[^a-z0-9]+/g, ' ').trim();
-  if (!city || !region) return name;
-  if ((` ${words(name)} `).includes(` ${words(city)} `)) return `${name} (${region.toLocaleUpperCase('it-IT')})`;
-  return `${name} (${city}, ${region.toLocaleUpperCase('it-IT')})`;
+  const province=String(metadata?.clubProvince||'').trim().toUpperCase();
+  const loc=[city && !(` ${words(name)} `).includes(` ${words(city)} `)?city:'',/^[A-Z]{2}$/.test(province)?province:'',region.toLocaleUpperCase('it-IT')].filter(Boolean);
+  return loc.length?`${name} (${loc.join(', ')})`:name;
+}
+function opponentAgeLabel(profile,year=new Date().getFullYear()){
+  const birth=Number(profile?.birthYear);
+  if(!Number.isInteger(birth)||birth<1900||birth>year||profile?.birthYearStatus==='conflict')return '';
+  const age=year-birth;
+  if(age>=35)return 'O'+Math.min(90,5*Math.floor(age/5));
+  return age>18?'O18':'U'+[10,12,14,16,18].find(limit=>age<=limit);
+}
+function opponentSeasonAge(data,today=iso(new Date())){
+  const year=Number(today.slice(0,4)),known=opponentAgeLabel(data.profile,year);
+  if(known)return known;
+  const meta=data.fitpMetadata||{};
+  const official=String(meta.ageCategory||data.profile?.fitpAgeCategory||'').trim().toUpperCase().replace(/^UNDER\s*/,'U').replace(/^OVER\s*/,'O').replace(/\s/g,'');
+  if((!meta.ageCategoryYear||Number(meta.ageCategoryYear)===year)&&/^(?:U(?:10|12|14|16|18)|O(?:18|35|40|45|50|55|60|65|70|75|80|85|90))$/.test(official))return official;
+  const under=[],over=[];
+  for(const t of data.tournaments||[])for(const m of t.matches||[]){
+    const date=String(m.date||m.matchDate||t.startDate||'').slice(0,10);
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||date.slice(0,4)!==today.slice(0,4)||date>today)continue;
+    if(m.walkover||m.bye||m.cancelled||m.opponentPending||/scheduled|cancel|postpon|walkover|withdraw|\bbye\b|\bw\s*\/?\s*o\b/i.test([m.status,m.score,m.result].join(' ')))continue;
+    if(!(m.score||m.result||m.outcomeConfirmed||typeof m.won==='boolean'||/completed|finished/i.test(m.status||'')))continue;
+    for(const field of [m.event,m.categoryCode,m.draw,m.category]){
+      const raw=String(field||'').toUpperCase();
+      const values=new Set([...raw.matchAll(/\b(?:(?:[SD][MFX]|[BGX][SD])\s*(U|O)?|([UO])(?:NDER|VER)?)\s*[- ]?(10|12|14|16|18|35|40|45|50|55|60|65|70|75|80|85|90)\b/g)].map(x=>(x[1]||x[2]||'U')+x[3]));
+      if(values.size>1)break;
+      if(!values.size)continue;
+      const code=[...values][0],age=Number(code.slice(1));
+      if(code[0]==='U'&&age<=18)under.push(age);
+      if(code[0]==='O'&&age>=18)over.push(age);
+      break;
+    }
+  }
+  if(under.length&&over.length)return '';
+  return under.length?'U'+Math.min(...under)+'*':over.length?'O'+Math.max(...over)+'*':'';
 }
 function opponentEuropeRankingText(profile) {
   if (!profile) return '';
@@ -4381,6 +4437,14 @@ function renderOpponentHistory(data) {
         `<span class="opponentRankingShared"><span class="opponentRankingPair">${international.map(label => row(label)).join('')}</span><span class="opponentRankingSharedDate">${esc(commonDate)}</span></span>`;
     } else {
       profileRanking.innerHTML = rankingLines.map((label, index) => row(label, index === 0 && Boolean(data.fitpMetadata?.ranking))).join('');
+    }
+  }
+  if(profileRanking){
+    const age=opponentSeasonAge(data);
+    if(age){
+      const hint=age.endsWith('*')?' title="Categoria presunta dalle gare della stagione in corso" aria-label="'+esc(age.slice(0,-1))+' categoria presunta"':'';
+      profileRanking.innerHTML='<span class="opponentAgeBadge"'+hint+'>'+esc(age.replace(/\*$/, ''))+'</span>'+profileRanking.innerHTML;
+      profileRanking.hidden=false;
     }
   }
   const nationality = $("opponentProfileCurrentNationality");
@@ -5877,6 +5941,8 @@ async function changePlayerGroup(targetGroup, fromHistory = false) {
     const targetKey = "courtwatch-v3-ui-state-v1" + (targetGroup === "others" ? "-others" : "");
     const current = validUiState(JSON.parse(localStorage.getItem(UI_STATE_CACHE) || "{}"));
     const mirrored = validUiState(JSON.parse(localStorage.getItem(targetKey) || "{}"));
+    const filtersKey=ui=>JSON.stringify([ui.sexFilter||"all",Array.isArray(ui.categoryFilters)?[...ui.categoryFilters].sort():[]]);
+    if(filtersKey(current)!==filtersKey(mirrored))delete mirrored.selected;
     for (const key of ["agenda", "month", "agendaMode", "categoryFilters", "sexFilter", "scrollY"])
       if ((!fromHistory || key !== "scrollY") && Object.prototype.hasOwnProperty.call(current, key)) mirrored[key] = current[key];
     localStorage.setItem(targetKey, JSON.stringify(mirrored));
@@ -5916,11 +5982,15 @@ async function changePlayerGroup(targetGroup, fromHistory = false) {
     CALENDAR_CACHE = "courtwatch-v3-calendar-v1" + suffix;
     UI_STATE_CACHE = "courtwatch-v3-ui-state-v1" + GROUP_CACHE_SUFFIX;
     restoredUi = savedUiState();
+    state.sexFilter = /^[MF]$/.test(restoredUi.sexFilter) ? restoredUi.sexFilter : "all";
+    state.categoryFilters = new Set((Array.isArray(restoredUi.categoryFilters) ? restoredUi.categoryFilters : [restoredUi.categoryFilter]).filter(v=>CATEGORY_VALUES.includes(v)));
+    state.demographicEligibility = null;
     state.knownPlayerIds = Array.isArray(restoredUi.knownPlayerIds) ? new Set(restoredUi.knownPlayerIds) : new Set(projection.players.map(player => player.id));
     state.data = projection;
     state.initialMatchProjectionPending=projection.membershipOnly===true;
     durableProjectionFallback = cached;
     state.selected = new Set(Array.isArray(restoredUi.selected) ? restoredUi.selected : projection.players.map(player => player.id));
+    state.reconcileSelection(projection.players);
     uiSelectionRestored = true;
     uiScrollRestoreCancelled = true;
     removedCourtWatchPlayers.clear(); confirmedCourtWatchPlayers.clear();

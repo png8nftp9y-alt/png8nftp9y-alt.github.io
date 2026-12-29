@@ -13192,3 +13192,5 @@ ITF discovery 2026-12-29T16:29:27.032Z: 0 newly discovered future tournaments; M
 ## FITP singles category fallback by observed ID from exact membership matches. Recover Settimo once while live. Use official retirement flags. Check filter preservation and reset separately.
 
 ## Cache FITP category reads for one minute and parse complete clock words in OOP cells.
+
+## Reconcile group filters and singles evidence, show FITP categories on pending rows, add opponent age and club province. Mark estimated age from current season matches. Test observed qualifier with unchanged OOP.

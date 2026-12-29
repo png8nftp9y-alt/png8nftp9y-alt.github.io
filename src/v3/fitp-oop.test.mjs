@@ -226,3 +226,49 @@ test('FITP does not read a surname ending in prima as a clock',()=>{
  const [m]=parse([{header:'Orario di giovedì 31 dicembre 2026',cells:[{court:'Campo 5',lines:['Inizio ore: 13:00','Singolare Femminile Open','A B o LANCIAPRIMA ANNA','vs','C D o E F']}]}],'20261231.pdf');
  assert.equal(m.a,'A B o LANCIAPRIMA ANNA');assert.equal(m.time,'13:00');
 });
+
+import {clubProvince} from '../../cloudflare/app-api/lib/club-provinces.mjs';
+test('Q is the only observed player, existing schedule and unobserved Rossi',()=>{
+ const g=games([{...pair('Mario Rossi','Andrea Della Carità',1),PostoRiservato2:true}]);
+ const rows=project(t,[{id:'q',name:'Andrea Della Carità'}],slots('Q'),g,true);
+ assert.equal(rows.length,1);
+ assert.deepEqual([rows[0].playerId,rows[0].opponent,rows[0].playerEntryType,rows[0].courtMatchNumber],['q','Mario Rossi','Q',2]);
+});
+const uiSource=fs.readFileSync(new URL('../../v3.js',import.meta.url),'utf8');
+function uiSlice(start,end){return uiSource.slice(uiSource.indexOf(start),uiSource.indexOf(end,uiSource.indexOf(start)+1))}
+test('FITP pending Mainetti, category and uppercase rounds',()=>{
+ const c={};vm.createContext(c);vm.runInContext(uiSlice('function agendaGenderClass(','function agendaGenderLabel(')+uiSlice('function fitpObservedCategoryKey(','function fitpObservedDrawRows('),c);
+ const row={source:'fitp_oop',event:'Singolare Femminile Under 14',roundLabel:'Tabellone iniziale'};
+ assert.equal(c.agendaEventCode(row),'SF14');assert.equal(c.agendaGenderClass(row),'girls');
+ assert.equal(c.agendaRoundCode(row),'TAB. INIZIALE');assert.equal(c.agendaRoundCode({...row,roundLabel:'1° turno'}),'1° TURNO');
+});
+test('opponent club municipality, province and year categories',()=>{
+ const c={displayPlayerClub:s=>s};vm.createContext(c);vm.runInContext(uiSlice('function opponentFitpClubText(','function opponentEuropeRankingText('),c);
+ const m={club:'TC Brianza',clubCity:'Monza',clubRegion:'Lombardia',clubProvince:clubProvince('Monza','Lombardia')};
+ assert.equal(c.opponentFitpClubText(m),'TC Brianza (Monza, MB, LOMBARDIA)');
+ assert.equal(c.opponentFitpClubText({...m,club:'TC Monza'}),'TC Monza (MB, LOMBARDIA)');
+ assert.deepEqual([2016,2014,2012,2010,2008,2007,1991,1986,null].map(birthYear=>c.opponentAgeLabel({birthYear},2026)),['U10','U12','U14','U16','U18','O18','O35','O40','']);
+});
+test('Altri uses consistent singles evidence, ignores mixed doubles and restores eligible selection',()=>{
+ const data={matches:['SF14','BS16','GS18','DX14','SM14','SF14'].map((event,i)=>({event,playerId:[1,2,3,4,5,5][i]})),players:[1,2,3,4,5].map(id=>({id}))};
+ const c={PLAYER_DEMOGRAPHICS:{},state:{data,month:new Date(),sexFilter:'F',categoryFilters:new Set()}};
+ vm.createContext(c);vm.runInContext(uiSlice('function playerDemographics(','function renderFilters('),c);
+ assert.deepEqual(Array.from(c.calendarEligiblePlayers(),p=>p.id),[1,3]);c.state.sexFilter='M';
+ assert.deepEqual(Array.from(c.calendarEligiblePlayers(),p=>p.id),[2]);
+});
+test('opponent age prioritizes birth, official category, then current season evidence',()=>{
+ const c={};vm.createContext(c);vm.runInContext(uiSlice('function opponentAgeLabel(','function opponentEuropeRankingText('),c);
+ const matches=['SF16','Girls Singles Under 14','GS12'].map(event=>({event,date:'2026-03-01',status:'completed'}));
+ const data={tournaments:[{matches}]},age=()=>c.opponentSeasonAge(data,'2026-12-29');
+ assert.equal(age(),'U12*');matches.pop();assert.equal(age(),'U14*');
+ matches.push({event:'SF10',date:'2025-12-01',won:true},{event:'SF10',date:'2026-12-30',won:true},{event:'SF10',date:'2026-12-29',walkover:true,won:true});
+ assert.equal(age(),'U14*');data.fitpMetadata={ageCategory:'Under 12'};assert.equal(age(),'U12');
+ data.profile={birthYear:2016};assert.equal(age(),'U10');
+ assert.equal(c.opponentSeasonAge({},'2026-12-29'),'');
+});
+test('estimated category is displayed without an asterisk',()=>{
+ const c={profileRanking:{innerHTML:'3.2 FITP'},esc:x=>x,data:{},opponentSeasonAge:()=> 'U14*'};
+ vm.runInNewContext(uiSlice('  if(profileRanking){\n    const age=opponentSeasonAge(data);','  const nationality = $("opponentProfileCurrentNationality");'),c);
+ assert.match(c.profileRanking.innerHTML,/>U14<\/span>3.2 FITP/);
+ assert.ok(!c.profileRanking.innerHTML.includes('*'));
+});

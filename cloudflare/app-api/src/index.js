@@ -38,6 +38,7 @@ import {readFitpLinksLite} from '../lib/fitp-draw-links-lite.mjs';
 import {personalPlayerList} from '../lib/personal-player-list.mjs';
 import {loadObservedBirthAdmin} from '../lib/admin-observed-birth.mjs';
 import {enrichPlayerBirthMetadata,playerBirthMetadataRows} from '../lib/player-birth-metadata.mjs';
+import {clubProvince} from '../lib/club-provinces.mjs';
 import {enrichFitpMetadata,fitpMetadataRows} from '../lib/fitp-player-metadata.mjs';
 import {runtimeDocumentReader,FRONTEND_DOCUMENTS} from '../lib/runtime-document-reader.mjs';
 import {adminRuntimeDocuments} from '../lib/admin-runtime-documents.mjs';
@@ -185,7 +186,8 @@ async function universalOpponentHistory(env,options){
   const [profiles,current]=await Promise.all([
    resolveCircuitProfiles(env.DB,[person]),
    currentTennisEuropePlayerRanking(env,{playerId:person.canonicalId||person.id||options.profileId,name:person.name,identity:person,includeItf:false}),
-   enrichFitpMetadata(env.DB,[person])
+   enrichFitpMetadata(env.DB,[person]),
+   ...(!person.birthYear&&!person.birthDate&&!person.dateOfBirth&&(person.canonicalId||person.id)?[enrichPlayerBirthMetadata(env.DB,[person])]:[])
   ]);
   person.circuitProfiles=profiles.get(person)||person.circuitProfiles||circuitProfiles(person);
   return {person,profiles,current};
@@ -201,8 +203,8 @@ async function universalOpponentHistory(env,options){
  summary.catch(()=>{});
  function pack({person,profiles,current},historyProfile){
   const profile=opponentEuropeProfile({person,historyProfile,rankings:current.rankings,latestRankingDates:current.latestRankingDates,event:options.event});
-  return {fitpMetadata:(person.fitpRanking||person.fitpMetadataUpdatedAt||(person.club&&playerCircuitIdentities(person).some(p=>p.circuit==='fitp')))?{club:person.club||'',...(person.fitpClubCity&&person.fitpClubRegion?{clubCity:person.fitpClubCity,clubRegion:person.fitpClubRegion}:{}),ranking:person.fitpRanking||'',updatedAt:person.fitpMetadataUpdatedAt||null,source:person.fitpRankingSource||'',observedAt:person.fitpRankingObservedAt||null}:null,
-   profile:{...profile,itfJuniorRanking:person.itfJuniorRanking||null},
+  return {fitpMetadata:(person.fitpAgeCategory||person.fitpRanking||person.fitpMetadataUpdatedAt||(person.club&&playerCircuitIdentities(person).some(p=>p.circuit==='fitp')))?{club:person.club||'',...(person.fitpAgeCategory?{ageCategory:person.fitpAgeCategory,ageCategoryYear:person.fitpAgeCategoryYear||null}:{}),...(person.fitpClubCity&&person.fitpClubRegion?{clubCity:person.fitpClubCity,clubRegion:person.fitpClubRegion,clubProvince:clubProvince(person.fitpClubCity,person.fitpClubRegion)}:{}),ranking:person.fitpRanking||'',updatedAt:person.fitpMetadataUpdatedAt||null,source:person.fitpRankingSource||'',observedAt:person.fitpRankingObservedAt||null}:null,
+   profile:{...profile,...(person.birthYearStatus==='conflict'?{birthYear:null,birthYearStatus:'conflict'}:{}),itfJuniorRanking:person.itfJuniorRanking||null},
    circuitProfiles:[...new Map([...(profiles.get(person)||circuitProfiles(person)),...(identity?.circuitProfiles||[])].map(p=>[p.circuit,p])).values()]};
  }
  const [history,entries,other]=await measure('opponent_history',()=>Promise.all([
