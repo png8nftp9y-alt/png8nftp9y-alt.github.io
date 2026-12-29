@@ -8,7 +8,7 @@ import {privateR2Client} from '../lib/private-r2-client.mjs';
 import {selectedFitpLinksPlayers} from '../lib/fitp-draw-links-lite-producer.mjs';
 import {fitpDrawLinks} from '../lib/fitp-draw-links.mjs';
 import {pacedFitpFetch} from '../lib/fitp-paced-fetch.mjs';
-import {splitLive,acceptsSlot,updateSchedule,fitpGate,activeFiles,reuseClosed,fullPass,liveCatalog,mergeSlot,day,parse,drawRows,project,bindProfiles} from '../../../src/v3/fitp-oop.mjs';
+import {singlesCategories,splitLive,acceptsSlot,updateSchedule,fitpGate,activeFiles,reuseClosed,fullPass,liveCatalog,mergeSlot,day,parse,drawRows,project,bindProfiles} from '../../../src/v3/fitp-oop.mjs';
 const mode=process.argv[2],merge=process.argv[3]==='merge',count=8,index=Number(process.env.SHARD);
 if(!['oop','results'].includes(mode)||!process.env.GITHUB_RUN_ID||(!merge&&(!Number.isInteger(index)||index<0||index>=count)))throw Error('invalid live job');
 const run=process.env.GITHUB_RUN_ID+'-'+process.env.GITHUB_RUN_ATTEMPT,deadline=Date.now()+205000;
@@ -54,6 +54,16 @@ if(merge){
   if(Buffer.byteLength(body)>16000000)throw Error('FITP snapshot capacity');
   await archive.put(root+'/matches.json',body);
   if(JSON.stringify(await read('matches'))!==body)throw Error('readback');
+ }
+ if(mode==='results'&&!summary.remaining&&!summary.missing.length){
+  const values=new Map();
+  for(const t of eligible)for(const [id,value] of Object.entries(state[t.competitionId]?.singlesCategories||{})){
+   if(!values.has(id))values.set(id,new Set());
+   values.get(id).add(value);
+  }
+  const categories=Object.fromEntries([...values].filter(([,v])=>v.size===1).map(([id,v])=>[id,[...v][0]]));
+  if(JSON.stringify(await read('singles-categories'))!==JSON.stringify(categories))await archive.put(root+'/singles-categories.json',categories);
+  console.log('FITP_SINGLES_CATEGORIES',Object.keys(categories).length);
  }
  await archive.put(root+'/'+mode+'-state.json',state);
  await archive.put(root+'/'+mode+'-coverage.json',summary);
@@ -116,13 +126,14 @@ async function acquire(t,i,second){
  try{
  const prefix=root+'/catalog/'+id+'/',progress=state[id],published=schedule[id]||[];
  const detail=mode==='results'?await loadPath('v3/puc/competizione/dettaglio',{competitionUid:id}):{Tournaments:[]};
+ if(mode==='results')progress.singlesCategories=singlesCategories(detail,owners);
  const sections=new Map(detail.Tournaments.flatMap(t=>(t.Sections||[]).map(x=>[x.SectionCode,x])));
  const closed=progress.closed||{},nextClosed={};
  let filesCache={};const nextFiles={};
  let savedDraws;
  const links=fitpDrawLinks(detail,id).filter(l=>published.some(s=>acceptsSlot(l.categoryCode,s))),games=[],slots=new Map(),conflicts=new Set();
- // One-time repair of the Giussano and Merate schedules, only while live.
- const repairDay=['F0B63EEB-C4D3-4C42-BCE5-B4473E54BB40','D6413494-6DC1-421F-AB49-11694645D5EA'].includes(id)&&today>'2026-12-27'&&!progress.repairedDec27?'2026-12-27':'';
+ // One-time repair of the Giussano, Merate and Settimo schedules, only while live.
+ const repairDay=['19022DB1-3EFF-416F-8939-695F3C1ED4E7','F0B63EEB-C4D3-4C42-BCE5-B4473E54BB40','D6413494-6DC1-421F-AB49-11694645D5EA'].includes(id)&&today>'2026-12-27'&&!progress.repairedDec27?'2026-12-27':'';
  let incomplete=false,stop=false,files=[],slotIssues=false;
  function failed(source,e){
   if(source.startsWith('OOP'))slotIssues=true;

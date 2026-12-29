@@ -196,3 +196,17 @@ test('FITP opponent screen keeps live matches and their category',()=>{
  const r=ctx.opponentHistoryProjection({tournaments:[{circuit:'fitp',matches:[{source:'fitp_oop',roundLabel:'QF'}]}]});
  assert.equal(r.tournaments[0].matches[0].roundLabel,'QF');
 });
+import {singlesCategories} from './fitp-oop.mjs';
+test('FITP singles filters include four players without metadata and ignore mixed events',()=>{
+ const owners=Array.from({length:16},(_,i)=>({id:'player'+i,membershipCard:String(100000+i),sex:i<12?(i%2?'M':'F'):''}));
+ const event=(Gender,list,kind='Singolare')=>({Gender,TournamentDescription:kind+' Under 14',Participants:list.map(p=>({MembershipCard:p.membershipCard}))});
+ const Tournaments=[event('M',owners.filter((_,i)=>i%2)),event('F',owners.filter((_,i)=>!(i%2))),event('M',owners,'Doppio')];
+ const info=singlesCategories({Tournaments},owners);
+ assert.equal(owners.filter(p=>p.sex||info[p.id]).length,16);
+ assert.equal(info.player12,'F');assert.equal(info.player13,'M');
+ assert.equal(singlesCategories({Tournaments:[...Tournaments,event('M',[owners[12]])]},owners).player12,undefined);
+});
+test('retirement comes from the official flag, not an incomplete score',()=>{
+ const [first,second]=games([{...pair('A','B',1,'76 10'),IsRitirato2:true},pair('C','D',2,'36 61 108')]);
+ assert.equal(first.retired,true);assert.equal(second.retired,false);
+});

@@ -13188,3 +13188,5 @@ Run 52385443880 failed before acquisition: 123 of 124 walkover/recovery tests pa
 ## FITP live draw labels, seeds, qualification and ranking within each section. Restore opponent match display and preserve demographic filters. One-time Merate Dec 27 repair.
 
 ITF discovery 2026-12-29T16:29:27.032Z: 0 newly discovered future tournaments; Meta ordinary only for new IDs; incomplete queue preserved.
+
+## FITP singles category fallback by observed ID from exact membership matches. Recover Settimo once while live. Use official retirement flags. Check filter preservation and reset separately.
