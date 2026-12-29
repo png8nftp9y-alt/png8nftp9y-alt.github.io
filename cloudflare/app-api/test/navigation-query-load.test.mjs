@@ -1,3 +1,4 @@
+import {personalTournamentWithdrawn} from '../lib/personal-live-entry.mjs';
 import {opponentItfOopHistory} from '../lib/opponent-itf-oop.mjs';
 import {annotateAgendaTimeZones} from '../lib/agenda-time-zones.mjs';
 import {enrichItfOopDrawLabels} from '../lib/itf-oop-draw-labels.mjs';
@@ -20,11 +21,13 @@ test('complete profile assembler overlaps independent reads and returns every se
  const phase=()=>{let release;const wait=new Promise(r=>release=r),seen=[];return {seen,read(name,value){seen.push(name);if(seen.length===4)release();return wait.then(()=>value);}};};
  const initial=phase(),final=phase();const person={name:'Test Person',sourcePlayerId:'123456',sourceCircuit:'fitp',circuitProfiles:[]};
  const context={opponentItfOopHistory,annotateAgendaTimeZones,enrichItfOopDrawLabels,itfDrawParticipationTournaments,enrichItfJuniorRankings,opponentItfDocumentHistory,localEuropeOpponentIdentity,enrichIdentityNationalities,opponentEuropeProfile,linkedOpponentIdentity:async()=>person,searchIdentityProfile:async()=>person,
-  tennisEuropeOpponentHistory:()=>initial.read('history',{profile:null,tournaments:[]}),playerEntryTournaments:()=>initial.read('entries',[{name:'Tournament',circuit:'fitp'}]),otherCircuitOpponentHistory:()=>initial.read('other',[]),
+  tennisEuropeOpponentHistory:()=>initial.read('history',{profile:null,tournaments:[]}),playerEntryTournaments:()=>initial.read('entries',[{name:'Tournament',circuit:'fitp',event:'SM14'},{name:'Withdrawn',circuit:'fitp',event:'SM10',acceptanceCode:' W-1 '}]),otherCircuitOpponentHistory:()=>initial.read('other',[]),
   playerCircuitIdentities:()=>[],resolveCircuitProfiles:(db,players)=>final.read('links',new Map([[players[0],[{circuit:'fitp'}]]])),
   enrichPersonalTournamentPresentation:rows=>final.read('presentation',rows),currentTennisEuropePlayerRanking:()=>final.read('rankings',{rankings:[]}),enrichFitpMetadata:()=>final.read('fitp',undefined),
   opponentTournamentWindow:x=>x,circuitProfiles:()=>[],tennisEuropeNameKey:x=>x,optionalRows:async()=>[],Intl,Date,Map,Set};
+  context.personalTournamentWithdrawn=personalTournamentWithdrawn;
  vm.createContext(context);vm.runInContext(code.slice(start,end)+';globalThis.run=universalOpponentHistory;',context);
  const output=await context.run({DB:{prepare(){return{bind(){return{first:()=>initial.read('configured',null)}}}}}},{name:'Test Person',profileId:'canonical',asOf:'2026-10-24'});
+ assert.deepEqual(Array.from(output.ageEntries,e=>e.event),['SM14']);
  assert.equal(initial.seen.length,4);assert.equal(final.seen.length,4);assert.equal(output.tournaments[0].name,'Tournament');assert.equal(output.circuitProfiles[0].circuit,'fitp');
 });
