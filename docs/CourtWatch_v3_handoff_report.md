@@ -13196,3 +13196,5 @@ ITF discovery 2026-12-29T16:29:27.032Z: 0 newly discovered future tournaments; M
 ## Reconcile group filters and singles evidence, show FITP categories on pending rows, add opponent age and club province. Mark estimated age from current season matches. Test observed qualifier with unchanged OOP.
 
 ## Use official entries and matches before the opponent display window for age estimates. Reset each January.
+
+## Use the real withdrawal helper in both ITF opponent history tests. Trim W codes for age evidence.

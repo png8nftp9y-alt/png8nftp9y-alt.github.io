@@ -212,7 +212,7 @@ async function universalOpponentHistory(env,options){
   playerEntryTournaments(env,identity||{name:request.name,sourceCircuit:request.sourceCircuit||(tennisEuropeNativeId(request.profileId)?'tennis-europe':''),sourcePlayerId:request.profileId},request),
   otherCircuitOpponentHistory(env.DB,{...request,identity:identity||(tennisEuropeNativeId(request.profileId)?{sourceCircuit:'tennis-europe',sourcePlayerId:request.profileId}:null)})
  ]));
- const ageEntries=entries.filter(t=>!personalTournamentWithdrawn(t)&&!/^W$/i.test(t.acceptanceCode||'')).map(t=>({
+ const ageEntries=entries.filter(t=>!personalTournamentWithdrawn(t)&&!/^W$/i.test(String(t.acceptanceCode||'').trim())).map(t=>({
    startDate:t.startDate,event:t.event,draw:t.draw,categoryCode:t.categoryCode,category:t.category,ageCategory:t.ageCategory
  }));
  const confirmedPresence=await itfDrawParticipationTournaments(env.DB,[identity||{name:request.name,sourceCircuit:request.sourceCircuit,sourcePlayerId:request.profileId}]);
