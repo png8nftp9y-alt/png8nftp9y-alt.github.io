@@ -182,15 +182,32 @@ async function universalOpponentHistory(env,options){
   const exact=[...new Map(identityRows.filter(row=>tennisEuropeNameKey(row.display_name)===tennisEuropeNameKey(options.name)).map(row=>[row.circuit+'|'+row.official_id,row])).values()];
   if(exact.length===1){let payload={};try{payload=JSON.parse(exact[0].payload)}catch{}Object.assign(person,payload,{name:options.name,sourceCircuit:exact[0].circuit,officialId:exact[0].official_id,circuits:[exact[0].circuit]});}
   if(identity)Object.assign(person,identity,{name:options.name});
-  if(/^\d{6,12}$/.test(requestedFitpCard)&&!person.membershipCard&&!playerCircuitIdentities(person).some(x=>x.circuit==='fitp'))person.membershipCard=requestedFitpCard;
+  if(/^\d{6,12}$/.test(requestedFitpCard)){
+   person.requestedFitpCard=String(requestedFitpCard);
+   if(!person.membershipCard&&!playerCircuitIdentities(person).some(x=>x.circuit==='fitp'))person.membershipCard=person.requestedFitpCard;
+  }
   await enrichIdentityNationalities(env.DB,[person]);
   const [profiles,current]=await Promise.all([
    resolveCircuitProfiles(env.DB,[person]),
    currentTennisEuropePlayerRanking(env,{playerId:person.canonicalId||person.id||options.profileId,name:person.name,identity:person,includeItf:false}),
    ...(!person.birthYear&&!person.birthDate&&!person.dateOfBirth&&(person.canonicalId||person.id)?[enrichPlayerBirthMetadata(env.DB,[person])]:[])
   ]);
-  person.circuitProfiles=profiles.get(person)||person.circuitProfiles||circuitProfiles(person);
-  await enrichFitpMetadata(env.DB,[person]);
+  const previous=person.circuitProfiles||[];
+  const resolved=profiles.get(person)||person.circuitProfiles||circuitProfiles(person);
+  const cards=new Set();
+  const addCard=id=>{if(/^\d{6,12}$/.test(String(id||'')))cards.add(String(id));};
+  addCard(person.requestedFitpCard);
+  addCard(person.membershipCard);
+  if((person.sourceCircuit||person.circuit)==='fitp')addCard(person.sourcePlayerId||person.officialId);
+  for(const link of [...previous,...resolved]){
+   for(const id of playerCircuitIdentities({circuitProfiles:[link]}))if(id.circuit==='fitp')addCard(id.profileId);
+  }
+  person.circuitProfiles=resolved;
+  if(cards.size===1)person.membershipCard=[...cards][0];
+  if(cards.size>1){
+   person.fitpCardConflict=true;
+   person.circuitProfiles=resolved.filter(p=>p.circuit!=='fitp');
+  }else await enrichFitpMetadata(env.DB,[person]);
   return {person,profiles,current};
  });
  // Attach the error handler now, even if a historical read fails first.
@@ -204,14 +221,28 @@ async function universalOpponentHistory(env,options){
  summary.catch(()=>{});
  function pack({person,profiles,current},historyProfile){
   const profile=opponentEuropeProfile({person,historyProfile,rankings:current.rankings,latestRankingDates:current.latestRankingDates,event:options.event});
-  return {fitpMetadata:(person.fitpAgeCategory||person.fitpRanking||person.fitpMetadataUpdatedAt||(person.club&&playerCircuitIdentities(person).some(p=>p.circuit==='fitp')))?{club:person.club||'',...(person.fitpAgeCategory?{ageCategory:person.fitpAgeCategory,ageCategoryYear:person.fitpAgeCategoryYear||null}:{}),...(person.fitpClubCity&&person.fitpClubRegion?{clubCity:person.fitpClubCity,clubRegion:person.fitpClubRegion,clubProvince:clubProvince(person.fitpClubCity,person.fitpClubRegion)}:{}),ranking:person.fitpRanking||'',updatedAt:person.fitpMetadataUpdatedAt||null,source:person.fitpRankingSource||'',observedAt:person.fitpRankingObservedAt||null}:null,
+  return {fitpMetadata:!person.fitpCardConflict&&(person.fitpAgeCategory||person.fitpRanking||person.fitpMetadataUpdatedAt||(person.club&&playerCircuitIdentities(person).some(p=>p.circuit==='fitp')))?{club:person.club||'',...(person.fitpAgeCategory?{ageCategory:person.fitpAgeCategory,ageCategoryYear:person.fitpAgeCategoryYear||null}:{}),...(person.fitpClubCity&&person.fitpClubRegion?{clubCity:person.fitpClubCity,clubRegion:person.fitpClubRegion,clubProvince:clubProvince(person.fitpClubCity,person.fitpClubRegion)}:{}),ranking:person.fitpRanking||'',updatedAt:person.fitpMetadataUpdatedAt||null,source:person.fitpRankingSource||'',observedAt:person.fitpRankingObservedAt||null}:null,
    profile:{...profile,...(person.birthYearStatus==='conflict'?{birthYear:null,birthYearStatus:'conflict'}:{}),itfJuniorRanking:person.itfJuniorRanking||null},
-   circuitProfiles:[...new Map([...(profiles.get(person)||circuitProfiles(person)),...(identity?.circuitProfiles||[])].map(p=>[p.circuit,p])).values()]};
+   circuitProfiles:[...new Map([...(profiles.get(person)||circuitProfiles(person)),...(identity?.circuitProfiles||[])].filter(p=>!person.fitpCardConflict||p.circuit!=='fitp').map(p=>[p.circuit,p])).values()]};
  }
- const [history,entries,other]=await measure('opponent_history',()=>Promise.all([
+ // Share the resolved FITP card across profile, entries, results and OOP.
+ const linkedHistory=metadata.then(async({person})=>{
+  const conflict=person.fitpCardConflict;
+  const fitpCard=conflict?'':playerCircuitIdentities(person).find(p=>p.circuit==='fitp')?.profileId||'';
+  const base=identity||{name:request.name,sourceCircuit:request.sourceCircuit||(tennisEuropeNativeId(request.profileId)?'tennis-europe':''),sourcePlayerId:request.profileId};
+  const linked=fitpCard?{...base,membershipCard:fitpCard}:base;
+  if(conflict&&!playerCircuitIdentities(base).some(p=>p.circuit!=='fitp'))return {entries:[],other:[],fitpCard:''};
+  const otherIdentity=fitpCard?linked:identity||(tennisEuropeNativeId(request.profileId)?base:null);
+  const [entries,other]=await Promise.all([
+   playerEntryTournaments(env,linked,request),
+   otherCircuitOpponentHistory(env.DB,{...request,identity:otherIdentity})
+  ]);
+  const safe=rows=>conflict?rows.filter(t=>t.circuit!=='fitp'):rows;
+  return {entries:safe(entries),other:safe(other),fitpCard};
+ });
+ const [history,{entries,other,fitpCard}]=await measure('opponent_history',()=>Promise.all([
   tennisEuropeOpponentHistory(env,{...request,profileId:te?.profileId||request.profileId,identity}),
-  playerEntryTournaments(env,identity||{name:request.name,sourceCircuit:request.sourceCircuit||(tennisEuropeNativeId(request.profileId)?'tennis-europe':''),sourcePlayerId:request.profileId},request),
-  otherCircuitOpponentHistory(env.DB,{...request,identity:identity||(tennisEuropeNativeId(request.profileId)?{sourceCircuit:'tennis-europe',sourcePlayerId:request.profileId}:null)})
+  linkedHistory
  ]));
  const ageEntries=entries.filter(t=>!personalTournamentWithdrawn({...t,acceptanceCode:String(t.acceptanceCode||'').trim()})).map(t=>({
    startDate:t.startDate,event:t.event,draw:t.draw,categoryCode:t.categoryCode,category:t.category,ageCategory:t.ageCategory
@@ -221,7 +252,6 @@ async function universalOpponentHistory(env,options){
  const itfHistoryIssues=[];
  const acquiredItf=await measure('opponent_itf_history',()=>opponentItfDocumentHistory(env.DB,{identity:identity||{sourceCircuit:request.sourceCircuit,sourcePlayerId:request.profileId},entries,existing:[...history.tournaments,...other],asOf,excludeMatchId:request.excludeMatchId,onIncomplete:issue=>itfHistoryIssues.push(issue),archive:env.ARCHIVE}));
  let oopHistory=await measure('opponent_itf_oop',()=>opponentItfOopHistory(env.ARCHIVE,identity||{sourceCircuit:request.sourceCircuit,sourcePlayerId:request.profileId,name:request.name},[...entries,...history.tournaments,...other,...acquiredItf],request.excludeMatchId));
- const fitpCard=requestedFitpCard||playerCircuitIdentities(identity||{}).find(p=>p.circuit==='fitp')?.profileId||(request.sourceCircuit==='fitp'?request.profileId:'');
  if(fitpCard)try{oopHistory=await measure('opponent_fitp_oop',()=>fitpOpponent(env.ARCHIVE,fitpCard,oopHistory,request.excludeMatchId,ageEntries));}catch{console.error('fitp_opponent_oop_unavailable');}
  const [info,presented]=await Promise.all([summary,measure('opponent_presentation',()=>enrichPersonalTournamentPresentation(oopHistory,env.RUNTIME_DOCUMENTS))]);
  const {person}=info;

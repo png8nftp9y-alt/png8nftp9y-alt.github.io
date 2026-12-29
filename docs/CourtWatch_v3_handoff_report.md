@@ -13209,3 +13209,6 @@ ITF discovery 2026-12-29T16:29:27.032Z: 0 newly discovered future tournaments; M
 
 ## FITP conditional agenda and opponent lookup
 Trace multi-round conditional singles and reconcile pending slots by draw match. Resolve linked profiles before reading FITP metadata. Cover direct, linked, absent and conflicting cards. No schema change.
+
+## Shared FITP identity for opponent history
+Use the same verified membership for FITP metadata, entries, results and OOP. Suppress conflicting FITP identities. Check overlapping independent reads in three pairs and assert FITP lookup after profile resolution. No schema change.
