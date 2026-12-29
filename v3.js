@@ -5948,8 +5948,6 @@ async function changePlayerGroup(targetGroup, fromHistory = false) {
     const targetKey = "courtwatch-v3-ui-state-v1" + (targetGroup === "others" ? "-others" : "");
     const current = validUiState(JSON.parse(localStorage.getItem(UI_STATE_CACHE) || "{}"));
     const mirrored = validUiState(JSON.parse(localStorage.getItem(targetKey) || "{}"));
-    const filtersKey=ui=>JSON.stringify([ui.sexFilter||"all",Array.isArray(ui.categoryFilters)?[...ui.categoryFilters].sort():[]]);
-    if(filtersKey(current)!==filtersKey(mirrored))delete mirrored.selected;
     for (const key of ["agenda", "month", "agendaMode", "categoryFilters", "sexFilter", "scrollY"])
       if ((!fromHistory || key !== "scrollY") && Object.prototype.hasOwnProperty.call(current, key)) mirrored[key] = current[key];
     localStorage.setItem(targetKey, JSON.stringify(mirrored));
@@ -5989,15 +5987,14 @@ async function changePlayerGroup(targetGroup, fromHistory = false) {
     CALENDAR_CACHE = "courtwatch-v3-calendar-v1" + suffix;
     UI_STATE_CACHE = "courtwatch-v3-ui-state-v1" + GROUP_CACHE_SUFFIX;
     restoredUi = savedUiState();
-    state.sexFilter = /^[MF]$/.test(restoredUi.sexFilter) ? restoredUi.sexFilter : "all";
-    state.categoryFilters = new Set((Array.isArray(restoredUi.categoryFilters) ? restoredUi.categoryFilters : [restoredUi.categoryFilter]).filter(v=>CATEGORY_VALUES.includes(v)));
+    // The active filters are shared across groups, even without local storage.
     state.demographicEligibility = null;
     state.knownPlayerIds = Array.isArray(restoredUi.knownPlayerIds) ? new Set(restoredUi.knownPlayerIds) : new Set(projection.players.map(player => player.id));
     state.data = projection;
     state.initialMatchProjectionPending=projection.membershipOnly===true;
     durableProjectionFallback = cached;
     state.selected = new Set(Array.isArray(restoredUi.selected) ? restoredUi.selected : projection.players.map(player => player.id));
-    state.reconcileSelection(projection.players);
+    state.reconcileSelection?.(projection.players);
     uiSelectionRestored = true;
     uiScrollRestoreCancelled = true;
     removedCourtWatchPlayers.clear(); confirmedCourtWatchPlayers.clear();

@@ -13198,3 +13198,5 @@ ITF discovery 2026-12-29T16:29:27.032Z: 0 newly discovered future tournaments; M
 ## Use official entries and matches before the opponent display window for age estimates. Reset each January.
 
 ## Use the real withdrawal helper in both ITF opponent history tests. Trim W codes for age evidence.
+
+## Keep shared filters in memory and separate player selections. Skip redundant match evidence for profiles with a known birth year.

@@ -226,7 +226,7 @@ async function universalOpponentHistory(env,options){
  const {person}=info;
  if(!person.nationality&&history.profile?.nationality)person.nationality=history.profile.nationality;
  if(!identity&&!person.sourceCircuit&&history.profile?.profile_id){person.circuits=['tennis-europe'];person.profileSync={tennisEurope:{profileId:history.profile.profile_id}};}
- const ageMatches=presented.flatMap(t=>(t.matches||[]).filter(m=>!m.walkover&&!m.bye&&!m.cancelled&&!m.opponentPending).map(m=>({
+ const ageMatches=person.birthYear&&person.birthYearStatus!=='conflict'?[]:presented.flatMap(t=>(t.matches||[]).filter(m=>!m.walkover&&!m.bye&&!m.cancelled&&!m.opponentPending).map(m=>({
    date:m.date||m.matchDate||t.startDate,event:m.event,categoryCode:m.categoryCode,draw:m.draw,category:m.category,
    score:m.score,result:m.result,status:m.status,won:m.won,outcomeConfirmed:m.outcomeConfirmed
  })));
