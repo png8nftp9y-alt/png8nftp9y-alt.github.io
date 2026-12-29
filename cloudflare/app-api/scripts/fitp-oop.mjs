@@ -8,7 +8,7 @@ import {privateR2Client} from '../lib/private-r2-client.mjs';
 import {selectedFitpLinksPlayers} from '../lib/fitp-draw-links-lite-producer.mjs';
 import {fitpDrawLinks} from '../lib/fitp-draw-links.mjs';
 import {pacedFitpFetch} from '../lib/fitp-paced-fetch.mjs';
-import {singlesCategories,splitLive,acceptsSlot,updateSchedule,fitpGate,activeFiles,reuseClosed,fullPass,liveCatalog,mergeSlot,day,parse,drawRows,project,bindProfiles} from '../../../src/v3/fitp-oop.mjs';
+import {singlesCategories,splitLive,acceptsSlot,updateSchedule,fitpGate,activeFiles,phaseComplete,reuseClosed,fullPass,liveCatalog,mergeSlot,day,parse,drawRows,project,bindProfiles} from '../../../src/v3/fitp-oop.mjs';
 const mode=process.argv[2],merge=process.argv[3]==='merge',count=8,index=Number(process.env.SHARD);
 if(!['oop','results'].includes(mode)||!process.env.GITHUB_RUN_ID||(!merge&&(!Number.isInteger(index)||index<0||index>=count)))throw Error('invalid live job');
 const run=process.env.GITHUB_RUN_ID+'-'+process.env.GITHUB_RUN_ATTEMPT,deadline=Date.now()+205000;
@@ -147,18 +147,18 @@ async function acquire(t,i,second){
   try{
    const section=sections.get(link.phaseId);
    const saved=checkpoint?.[link.phaseId];
-   if(progress.drawLabelsV3&&saved&&Date.now()-saved.at<25*60000&&saved.tournamentId===link.tournamentId&&saved.winner===section?.HasWinner){
+   if(progress.drawLabelsV4&&saved&&Date.now()-saved.at<25*60000&&saved.tournamentId===link.tournamentId&&saved.winner===section?.HasWinner){
     phases[link.phaseId]=saved;games.push(...saved.rows);continue;
    }
-   if(progress.drawLabelsV3&&reuseClosed(section,closed[link.phaseId],Date.now())){
+   if(progress.drawLabelsV4&&reuseClosed(section,closed[link.phaseId],Date.now())){
     savedDraws??=await read('catalog/'+id+'/draws');
     const prior=Array.isArray(savedDraws)?savedDraws.filter(g=>g.phaseId===link.phaseId&&g.tournamentId===link.tournamentId):[];
-    if(prior.length){games.push(...prior);nextClosed[link.phaseId]=closed[link.phaseId];metrics.drawReused++;continue;}
+    if(phaseComplete(prior)){games.push(...prior);nextClosed[link.phaseId]=closed[link.phaseId];metrics.drawReused++;continue;}
    }
    const body=await loadPath('v3/puc/competizione/tabellone?'+new URLSearchParams({tournamentId:link.tournamentId,phaseId:link.phaseId}));
    const phase=drawRows(link,body);games.push(...phase);
    if(phase.length)phases[link.phaseId]={at:Date.now(),tournamentId:link.tournamentId,winner:section?.HasWinner,rows:phase};
-   if(section?.HasWinner===true&&phase.some(g=>g.score&&g.win>=0))nextClosed[link.phaseId]=Date.now();
+   if(section?.HasWinner===true&&phaseComplete(phase))nextClosed[link.phaseId]=Date.now();
   }catch(e){failed('DRAW',e);if(stop)break;}
  }
  const drawsComplete=!incomplete;
@@ -234,7 +234,7 @@ async function acquire(t,i,second){
  if(mode==='results'){
   bindProfiles(detail,games,owners);
   if(drawsComplete&&games.length){
-   progress.drawLabelsV3=true;
+   progress.drawLabelsV4=true;
    const fingerprint=hashOf(JSON.stringify(games));
    if(progress.linked!==fingerprint){await archive.put(prefix+'linked.json',games);progress.linked=fingerprint;}
   }
@@ -246,9 +246,16 @@ async function acquire(t,i,second){
  const k=row.playerId+'|'+row.id,prev=merged.get(k);
  if(prev?.score&&(!row.score||mode==='oop'))continue;
  if(row.opponentPending&&old.some(m=>m.playerId===row.playerId&&m.date===row.date&&m.court===row.court&&m.courtMatchNumber===row.courtMatchNumber&&!m.opponentPending&&(m.score||incomplete)))continue;
+ if(prev?.opponentPending&&row.opponentPending){
+  merged.set(k,row);
+  continue;
+ }
  merged.set(k,{...prev,...row,date:row.date||prev?.date||''});
  }
  for(const [k,m] of merged)if(m.opponentPending&&rows.some(r=>!r.opponentPending&&r.date===m.date&&r.court===m.court&&r.courtMatchNumber===m.courtMatchNumber&&r.playerId===m.playerId))merged.delete(k);
+ if(mode==='results'&&drawsComplete&&games.length){
+  for(const [k,m] of merged)if(m.conditionalFitp&&!m.score&&m.date>=today&&!rows.some(r=>r.id===m.id&&r.playerId===m.playerId))merged.delete(k);
+ }
  if(mode==='oop'&&!incomplete&&!slotIssues&&!stop&&drawsComplete&&slots.size){
   const fresh=new Set(rows.map(r=>r.playerId+'|'+r.id));
   for(const [k,m] of merged)if(!m.score&&m.date>=today&&[...slots.values()].some(slot=>slot.date===m.date)&&!fresh.has(k))merged.delete(k);

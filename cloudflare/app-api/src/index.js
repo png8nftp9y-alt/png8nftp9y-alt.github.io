@@ -182,6 +182,7 @@ async function universalOpponentHistory(env,options){
   const exact=[...new Map(identityRows.filter(row=>tennisEuropeNameKey(row.display_name)===tennisEuropeNameKey(options.name)).map(row=>[row.circuit+'|'+row.official_id,row])).values()];
   if(exact.length===1){let payload={};try{payload=JSON.parse(exact[0].payload)}catch{}Object.assign(person,payload,{name:options.name,sourceCircuit:exact[0].circuit,officialId:exact[0].official_id,circuits:[exact[0].circuit]});}
   if(identity)Object.assign(person,identity,{name:options.name});
+  if(/^\d{6,12}$/.test(requestedFitpCard)&&!person.membershipCard&&!playerCircuitIdentities(person).some(x=>x.circuit==='fitp'))person.membershipCard=requestedFitpCard;
   await enrichIdentityNationalities(env.DB,[person]);
   const [profiles,current]=await Promise.all([
    resolveCircuitProfiles(env.DB,[person]),
@@ -221,7 +222,7 @@ async function universalOpponentHistory(env,options){
  const acquiredItf=await measure('opponent_itf_history',()=>opponentItfDocumentHistory(env.DB,{identity:identity||{sourceCircuit:request.sourceCircuit,sourcePlayerId:request.profileId},entries,existing:[...history.tournaments,...other],asOf,excludeMatchId:request.excludeMatchId,onIncomplete:issue=>itfHistoryIssues.push(issue),archive:env.ARCHIVE}));
  let oopHistory=await measure('opponent_itf_oop',()=>opponentItfOopHistory(env.ARCHIVE,identity||{sourceCircuit:request.sourceCircuit,sourcePlayerId:request.profileId,name:request.name},[...entries,...history.tournaments,...other,...acquiredItf],request.excludeMatchId));
  const fitpCard=requestedFitpCard||playerCircuitIdentities(identity||{}).find(p=>p.circuit==='fitp')?.profileId||(request.sourceCircuit==='fitp'?request.profileId:'');
- if(fitpCard)try{oopHistory=await measure('opponent_fitp_oop',()=>fitpOpponent(env.ARCHIVE,fitpCard,oopHistory,request.excludeMatchId));}catch{console.error('fitp_opponent_oop_unavailable');}
+ if(fitpCard)try{oopHistory=await measure('opponent_fitp_oop',()=>fitpOpponent(env.ARCHIVE,fitpCard,oopHistory,request.excludeMatchId,ageEntries));}catch{console.error('fitp_opponent_oop_unavailable');}
  const [info,presented]=await Promise.all([summary,measure('opponent_presentation',()=>enrichPersonalTournamentPresentation(oopHistory,env.RUNTIME_DOCUMENTS))]);
  const {person}=info;
  if(!person.nationality&&history.profile?.nationality)person.nationality=history.profile.nationality;

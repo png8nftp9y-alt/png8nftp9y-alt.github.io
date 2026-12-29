@@ -27,15 +27,19 @@ async function fitpDoc(bucket){
  for(const id of Object.keys(doc))doc[id]=cleanFitpRows(doc[id]);
  cache.set(bucket,{doc,until:now+60000});return doc;
 }
-export async function fitpOpponent(bucket,card,history,exclude){
+export async function fitpOpponent(bucket,card,history,exclude,ageEntries=[]){
  if(!bucket?.get||!/^\d{6,12}$/.test(String(card||'')))return history;
  const out=history.slice();
  for(const [competitionId,list] of Object.entries(await fitpDoc(bucket))){
  const hits=new Map();
  for(const m of list){
- if(m.source!=='fitp_oop'||m.competitionId!==competitionId||m.id===exclude||!m.sides)continue;
+ if(m.source!=='fitp_oop'||m.competitionId!==competitionId||!m.sides)continue;
  const sides=m.sides,side=sides.findIndex(t=>t.some(p=>p.profileId===String(card)));
  if(side<0||sides.flat().filter(p=>p.profileId===String(card)).length!==1)continue;
+ const self=sides[side].find(p=>p.profileId===String(card));
+ const event=self.entryAge||m.event;
+ if(event&&m.fitpStart&&!ageEntries.some(t=>t.startDate===m.fitpStart&&t.event===event))ageEntries.push({startDate:m.fitpStart,event});
+ if(m.id===exclude)continue;
  const {sides:discard,playerId,playerName,opponent,partner,playerSeed,playerEntryType,opponentEntryTypes,opponentSeeds,partnerSeeds,partnerEntryTypes,opponentSourceIds,partnerSourceIds,ownSide,...base}=m;
  const won=m.outcomeConfirmed===true&&typeof m.won==='boolean'?(side===ownSide?m.won:!m.won):undefined;
  hits.set(m.id,{...base,won,advances:won,opponents:sides[1-side],partners:sides[side].filter(p=>p.profileId!==String(card))});

@@ -13202,3 +13202,5 @@ ITF discovery 2026-12-29T16:29:27.032Z: 0 newly discovered future tournaments; M
 ## Keep shared filters in memory and separate player selections. Skip redundant match evidence for profiles with a known birth year.
 
 ## Verify age evidence excludes withdrawals in opponent navigation and run Europe history with the same withdrawal helper.
+
+## Match alternative singles by feeder positions, preserve round labels, refresh unfinished draws and reconcile provisional agenda rows. Use personal FITP entries and verified ITF evidence.

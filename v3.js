@@ -2137,7 +2137,7 @@ function mergeAgenda(agenda, matches) {
     if (hasEurope && circuit(a) === "tennis-europe" && !a.manual && !a.agendaOnly) continue;
     const key = agendaKey(a),
       base = byKey.get(key) || {};
-    if(base.source==='fitp_oop'&&base.outcomeConfirmed&&!a.outcomeConfirmed)continue;
+    if(base.source==='fitp_oop'&&((base.outcomeConfirmed&&!a.outcomeConfirmed)||(!base.opponentPending&&a.opponentPending)||(base.roundLabel&&!a.roundLabel&&!a.outcomeConfirmed)))continue;
     byKey.set(key, { ...base, ...a });
   }
   // Draw and OOP use different local IDs for the same official ITF match.
@@ -2185,7 +2185,12 @@ function mergeAgenda(agenda, matches) {
        (m.opponentPending||!resolved(m))&&pendingValue(m.result)&&pendingValue(m.score)){
       const confirmed=rows.filter(r=>r!==m&&r.source===m.source&&r.playerId===m.playerId&&token(r.competitionId)===token(m.competitionId)&&
         r.date===m.date&&token(r.court)===token(m.court)&&Number(r.courtMatchNumber)===Number(m.courtMatchNumber)&&doubles(r)===doubles(m)&&resolved(r));
-      if(confirmed.length===1)return false;
+      if(new Set(confirmed.map(r=>r.matchId||r.id||token(r.opponent))).size===1)return false;
+      if(!confirmed.length&&m.time&&m.opponentOptions?.length){
+        const names=v=>token(v).normalize('NFD').replace(/[\u0300-\u036f]/g,'').split(/\s+/).sort().join(' ');
+        const resolvedAtTime=rows.filter(r=>r.source===m.source&&r.playerId===m.playerId&&token(r.competitionId)===token(m.competitionId)&&r.date===m.date&&r.time===m.time&&doubles(r)===doubles(m)&&resolved(r)&&m.opponentOptions.some(n=>names(n)===names(r.opponent)));
+        if(resolvedAtTime.length===1)return false;
+      }
     }
     if (m.manual || resolved(m) || !pendingValue(m.result) || !pendingValue(m.score)) return true;
     return !rows.some(other => other !== m && resolved(other) &&
@@ -2284,6 +2289,11 @@ function mergeKnownMatches(...sources) {
     if (match.agendaTimeAnnotated === true) for (const key of ["agendaTimeAnnotated","agendaTimingKey","italianDate","italianTime","italianTimeDifferent","agendaTimeZone","agendaTimeStatus"]) if (Object.hasOwn(match,key)) update[key]=match[key];
     if (match.source === "itf_oop") for (const key of ["playerSeed","playerEntryType","partnerSeeds","partnerEntryTypes","opponentSeeds","opponentEntryTypes"]) if (Object.hasOwn(match,key)) update[key]=match[key];
     const merged = { ...previous, ...update, ...retainedMatchRankingFields(previous, match) };
+    if(match.source==='fitp_oop'&&match.opponentPending&&!match.opponentOptions)delete merged.opponentOptions;
+    if(match.source==='fitp_oop'&&previous.conditionalFitp&&!match.conditionalFitp){
+      delete merged.conditionalFitp;
+      if(!match.condition)delete merged.condition;
+    }
     // The API explicitly checked the participants: no winning team exists yet.
     // Clear an obsolete cached loss without treating partial responses as resets.
     if (match.outcomeConfirmed === false) {
@@ -2358,7 +2368,7 @@ function playerDemographics(player) {
   const stored = PLAYER_DEMOGRAPHICS[player?.id] || [];
   return {
     birthYear: Number(player?.birthYear || String(player?.birthDate || player?.dateOfBirth || "").match(/^(\d{4})-\d{2}-\d{2}/)?.[1] || stored[0]),
-    sex: [player?.sex,player?.gender,stored[1]].map(v=>String(v||'').trim().toUpperCase()).map(v=>/^(M|MALE|MASCHILE|MASCHIO|BOYS?|B|UOMO)$/.test(v)?'M':/^(F|FEMALE|FEMMINILE|FEMMINA|GIRLS?|G|DONNA|WOMEN|W)$/.test(v)?'F':'').find(Boolean)||singlesSex(player?.id),
+    sex: [player?.sex,player?.gender,stored[1],Number(player?.itfJuniorRanking?.ranking)>0?player.itfJuniorRanking.category:''].map(v=>String(v||'').trim().toUpperCase()).map(v=>/^(M|MALE|MASCHILE|MASCHIO|BOYS?|B|UOMO)$/.test(v)?'M':/^(F|FEMALE|FEMMINILE|FEMMINA|GIRLS?|G|DONNA|WOMEN|W)$/.test(v)?'F':'').find(Boolean)||singlesSex(player?.id),
   };
 }
 function singlesSex(id) {
@@ -2369,7 +2379,11 @@ function singlesSex(id) {
     const byId=new Map();
     for(const rows of [d.matches,d.agenda,d.tournaments])for(const m of rows||[]){
       if(!m.playerId||m.matchType==='doubles'||m.partner)continue;
-      const raw=[m.event,m.draw,m.categoryCode,m.eventCode,m.playerTypeCode,m.tournamentDescription].filter(Boolean).join(' ').toUpperCase();
+      const native=String(m.matchId||m.id||'').match(/(?:^|_)([BGMW])-S-[MQ]-(?:KO|RR)(?:_|$)/i)?.[1];
+      const single=m.matchType==='singles'||m.matchTypeCode==='S'||/\b(?:singles?|singolare)\b/i.test([m.event,m.draw].join(' '));
+      const gender=single?String(m.playerTypeCode||m.gender||'').trim().toUpperCase():'';
+      const code=/^(?:B|M|BOYS?|MALE|MEN)$/.test(gender)?'BS':/^(?:G|W|F|GIRLS?|FEMALE|WOMEN)$/.test(gender)?'GS':'';
+      const raw=[native?native+'S':'',code,m.event,m.draw,m.categoryCode,m.eventCode,m.playerTypeCode,m.tournamentDescription].filter(Boolean).join(' ').toUpperCase().replace(/\b([BGMW])-S\b/g,'$1S');
       if(/\b(?:MIXED|MISTO|DOPPIO|DOUBLES?|[BGMWX]D\d*|D[MFX]\d*)\b/.test(raw))continue;
       const f=/\b(?:SF(?:U?\d+|O\d+)|[GW]S(?:U?\d+)?|SINGOLARE FEMMINILE|(?:GIRLS?|WOMEN|FEMALE)\s+SINGLES?)\b/.test(raw)||/^SF$/.test(m.event)&&m.source==='fitp_oop';
       const b=/\b(?:SM(?:U?\d+|O\d+)?|[BM]S(?:U?\d+)?|SINGOLARE MASCHILE|(?:BOYS?|MEN|MALE)\s+SINGLES?)\b/.test(raw);
@@ -4432,7 +4446,9 @@ function renderOpponentHistory(data) {
     profileClub.hidden = !club;
   }
   if (profileRanking) {
-    profileRanking.textContent = [opponentFitpRankingText(data.fitpMetadata), opponentEuropeRankingText(profile)].filter(Boolean).join('\n');
+    const teLinked=(data.circuitProfiles||[]).some(p=>p.circuit==='tennis-europe')||tournaments.some(t=>t.circuit==='tennis-europe');
+    const fitpOnly=!teLinked&&(data.fitpMetadata||(data.circuitProfiles||[]).some(p=>p.circuit==='fitp')||tournaments.some(t=>t.circuit==='fitp'));
+    profileRanking.textContent = [opponentFitpRankingText(data.fitpMetadata), opponentEuropeRankingText(fitpOnly&&profile?{...profile,europeRankingStatus:'unknown'}:profile)].filter(Boolean).join('\n');
     profileRanking.hidden = !profileRanking.textContent;
     const rankingLines = profileRanking.textContent.split('\n').filter(Boolean);
     const commonDate = rankingLines.at(-1);
@@ -6683,14 +6699,14 @@ async function load(preparedProjection = null, preparedDocuments = null, refresh
         jsonMatches = Array.isArray(docs.matches?.matches)
           ? docs.matches.matches
           : [],
-        previousMatches = Array.isArray(previous.matches) ? previous.matches : [],
+        previousMatches = (Array.isArray(previous.matches) ? previous.matches : []).filter(m=>!m.conditionalFitp||!projection||projection.membershipOnly||!Array.isArray(projection.matches)||!projectedPlayers.has(m.playerId)||m.date<iso(new Date())),
         manualMatches = Array.isArray(docs.manual?.matches)
           ? docs.manual.matches
           : [],
         matches = mergeKnownMatches(previousMatches, jsonMatches, (projection?.agenda||[]).filter(m=>m.source==='fitp_oop'&&!m.agendaOnly), projectedMatches, manualMatches);
       const agenda = Array.isArray(docs.agenda?.agenda)
         ? docs.agenda.agenda
-        : previous.agenda || [];
+        : (previous.agenda || []).filter(m=>!m.conditionalFitp||!projection||projection.membershipOnly||!Array.isArray(projection.matches)||!projectedPlayers.has(m.playerId)||m.date<iso(new Date()));
       const results = Array.isArray(docs.results?.results)
         ? docs.results.results
         : previous.results || [];

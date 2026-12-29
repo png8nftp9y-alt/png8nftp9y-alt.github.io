@@ -283,3 +283,52 @@ test('age uses personal entries before the tournament window and resets in Janua
  data.ageEntries.push({startDate:'2027-02-01',event:'SM10'});
  assert.equal(c.opponentSeasonAge(data,'2027-01-03'),'U10*');
 });
+
+import {phaseComplete} from './fitp-oop.mjs';
+test('FITP provisional singles require matching feeder positions, disappear after loss and resolve on win',()=>{
+ const s={...slots('Q')[1],a:'Mario Rossi o q',b:'q o Luca Verdi'};
+ const prev={...pair('Mario Rossi','',1),Turno:1,Posizione:15,PostoRiservato2:true};
+ const second={...pair('','Luca Verdi',2),Turno:1,Posizione:16,PostoRiservato1:true};
+ const next={...pair('','',3),Turno:2,Posizione:8};
+ const list=()=>drawRows({categoryCode:'SM14',phaseId:'x',tournamentId:1,phase:'Tabellone intermedio'},{results:[{partite:[prev,second,next]}]});
+ const run=()=>project(t,players,[s],list(),true);
+ assert.equal(run().length,1);assert.equal(run()[0].conditionalFitp,true);assert.equal(run()[0].roundLabel,'Tabellone intermedio');
+ assert.deepEqual(run()[0].opponentOptions,['Q','Luca Verdi']);
+ next.Posizione=6;assert.equal(run().length,0);next.Posizione=8;
+ prev.Nome2='Paolo Blu';next.Nome1='Paolo Blu';assert.equal(run().length,0);
+ next.Nome1='Mario Rossi';next.Nome2='Luca Verdi';
+ assert.equal(run().length,1);assert.equal(run()[0].opponent,'Luca Verdi');assert.equal(run()[0].conditionalFitp,undefined);
+});
+test('FITP fixed side gets round before opponent winner is known',()=>{
+ const a={...pair('A B','B C',4),Turno:1,Posizione:35};
+ const b={...pair('','Mario Rossi',5),Turno:2,Posizione:18};
+ const g=drawRows({categoryCode:'SM14',tournamentId:1,phaseId:'x',phase:'Tabellone finale'},{results:[{partite:[a,b,{...pair('','',6),Turno:7}]}]});
+ const [m]=project(t,players,slots('A B o B C'),g,true);
+ assert.equal(m.roundLabel,'2° turno');assert.ok(!m.conditionalFitp);
+});
+test('FITP doubles still open after first score, single draw labels and full final',()=>{
+ const g=drawRows({categoryCode:'DF',phase:'Tabellone Unico'},{results:[{partite:[{...pair('A B','C D',1,'64 64'),Turno:1},{...pair('A B','E F',2),Turno:2}]}]});
+ assert.equal(g[0].roundLabel,'SF');assert.equal(phaseComplete(g),false);
+ g[1].score='6-3 6-2';g[1].win=1;assert.equal(phaseComplete(g),true);
+});
+test('ITF native singles codes and positive rankings supply missing sex',()=>{
+ const c={PLAYER_DEMOGRAPHICS:{},state:{data:{matches:[{playerId:'x',event:'B-S-M-KO'},{playerId:'y',matchId:'abc_G-S-Q-KO_2'}]}}};
+ vm.createContext(c);vm.runInContext(uiSlice('function playerDemographics(','function renderFilters('),c);
+ assert.equal(c.playerDemographics({id:'x'}).sex,'M');assert.equal(c.playerDemographics({id:'y'}).sex,'F');
+ assert.equal(c.playerDemographics({itfJuniorRanking:{category:'B',ranking:8}}).sex,'M');
+ assert.equal(c.playerDemographics({itfJuniorRanking:{category:'B',ranking:null}}).sex,'');
+});
+test('FITP opponent age retains the lowest personal entry even when original match is excluded',async()=>{
+ const gs=games([pair('Mario Rossi','Luca Verdi',12)]);
+ const entrant={Name:'Luca',Surname:'Verdi',MembershipCard:'000456'};
+ bindProfiles({Tournaments:[16,14].map(age=>({Participants:[entrant],TournamentDescription:'Singolare Maschile Under '+age}))},gs,players);
+ const rows=project(t,players,slots('Luca Verdi'),gs,true);
+ const evidence=[],archive={async get(){return {json:async()=>({A:rows})}}};
+ assert.deepEqual(await fitpOpponent(archive,'000456',[],rows[0].id,evidence),[]);
+ assert.deepEqual(evidence,[{event:'U14',startDate:t.startDate}]);
+});
+test('FITP-only opponent suppresses the Europe absence message while retaining the FITP ranking',()=>{
+ const c={profileRanking:{},data:{fitpMetadata:{ranking:'3.2'},circuitProfiles:[{circuit:'fitp'}]},tournaments:[],profile:{europeRankingStatus:'unranked'},opponentFitpRankingText:m=>m.ranking+' FITP'};
+ vm.createContext(c);vm.runInContext(uiSlice('function opponentEuropeRankingText(','function opponentTournamentAcceptanceLabel(')+uiSlice('    const teLinked=','    profileRanking.hidden ='),c);
+ assert.equal(c.profileRanking.textContent,'3.2 FITP');
+});

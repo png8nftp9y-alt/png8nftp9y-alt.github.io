@@ -53,7 +53,7 @@ export async function fitpMetadataRows(db,players){
  const cards=[...new Set([...ids.values()].filter(Boolean))];if(!cards.length)return new Map();
  const found=new Map();
  try{for(let i=0;i<cards.length;i+=100){
-  const rows=(await db.prepare(`SELECT cards.value AS membership_card,m.club,m.ranking,m.updated_at,json_extract(o.payload,'$.ranking') AS observed_ranking,o.last_observed_at AS observed_at,json_extract(o.payload,'$.fitpEntryRanking') AS entry_ranking FROM json_each(?) AS cards LEFT JOIN fitp_player_metadata m ON m.membership_card=cards.value LEFT JOIN observed_players o ON o.source_key='fitp|id:'||cards.value`).bind(JSON.stringify(cards.slice(i,i+100))).all()).results||[];
+  const rows=(await db.prepare(`SELECT cards.value AS membership_card,m.club,m.ranking,m.updated_at,coalesce(json_extract(o.payload,'$.club'),json_extract(o.payload,'$.tennis_club_name'),json_extract(o.payload,'$.TennisClubName')) AS observed_club,json_extract(o.payload,'$.ranking') AS observed_ranking,o.last_observed_at AS observed_at,json_extract(o.payload,'$.fitpEntryRanking') AS entry_ranking FROM json_each(?) AS cards LEFT JOIN fitp_player_metadata m ON m.membership_card=cards.value LEFT JOIN observed_players o ON o.source_key='fitp|id:'||cards.value`).bind(JSON.stringify(cards.slice(i,i+100))).all()).results||[];
   for(const row of rows)found.set(row.membership_card,row);
  }}catch(error){if(/no such table: (?:main\.)?fitp_player_metadata/i.test(error.message))return found;throw error;}
  return found;
@@ -63,6 +63,7 @@ export async function enrichFitpMetadata(db,players,prepared){
  const found=prepared??await fitpMetadataRows(db,players);
  for(const p of players){const m=found.get(ids.get(p));if(!m)continue;
   if(m.club)p.club=m.club;
+  else if(!p.club&&typeof m.observed_club==='string')p.club=displayPlayerClub(m.observed_club);
   if(m.ranking){p.fitpRanking=m.ranking;p.ranking=m.ranking;}
   const entry=typeof m.entry_ranking==='string'?JSON.parse(m.entry_ranking):m.entry_ranking;
   const latest=entry||p.fitpEntryRanking;
