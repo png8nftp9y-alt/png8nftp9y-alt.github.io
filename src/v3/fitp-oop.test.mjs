@@ -332,3 +332,22 @@ test('FITP-only opponent suppresses the Europe absence message while retaining t
  vm.createContext(c);vm.runInContext(uiSlice('function opponentEuropeRankingText(','function opponentTournamentAcceptanceLabel(')+uiSlice('    const teLinked=','    profileRanking.hidden ='),c);
  assert.equal(c.profileRanking.textContent,'3.2 FITP');
 });
+test('FITP three alternatives trace two rounds, bind the qualifier and prune each eliminated player',()=>{
+ const s={...slots('Q')[1],a:'Lin A',b:'Monti B o Mainetti C o q'};
+ const first={...pair('Mainetti C','Pozzi D',701),Turno:1,Posizione:32,PostoRiservato2:true};
+ const second={...pair('Monti B','',702),Turno:2,Posizione:16};
+ const last={...pair('Lin A','',703),Turno:3,Posizione:8};
+ const all=['Lin A','Mainetti C','Monti B','Pozzi D'].map(name=>({name,id:name}));
+ const run=()=>project(t,all,[s],drawRows({categoryCode:'SM14',phaseId:'phase',tournamentId:10,phase:'Tabellone intermedio'},{results:[{partite:[first,second,last]}]}),true);
+ const find=name=>run().find(m=>m.playerId===name);
+ assert.equal(run().length,4);assert.match(find('Mainetti C').condition,/2 turni/);
+ assert.equal(find('Mainetti C').fitpDrawMatch,'phase|703');
+ assert.deepEqual(find('Lin A').opponentOptions,['Monti B','Mainetti C','Pozzi D']);
+ first.PrimoTeamVincitore=true;first.Risultato='60 60';second.Nome2='Mainetti C';
+ assert.equal(find('Pozzi D'),undefined);assert.match(find('Mainetti C').condition,/turno precedente/);
+ second.SecondoTeamVincitore=true;second.Risultato='62 63';last.Nome2='Mainetti C';
+ assert.equal(run().length,2);assert.equal(find('Monti B'),undefined);
+ assert.equal(find('Mainetti C').opponent,'Lin A');assert.equal(find('Mainetti C').conditionalFitp,undefined);
+ last.Nome2='Monti B';second.SecondoTeamVincitore=false;second.PrimoTeamVincitore=true;
+ assert.equal(find('Mainetti C'),undefined);
+});

@@ -2180,7 +2180,12 @@ function mergeAgenda(agenda, matches) {
   const doubles = m => m.matchType === 'doubles' || /doubles|doppio|\b[bg]d\d*/i.test(m.event || m.draw || '') || Boolean(m.partner);
   const resolved = m => !m.opponentPending && Boolean(String(m.opponent || '').trim()) && !/da definire/i.test(m.opponent);
   const pendingValue = value => !token(value) || /^(scheduled|programmat[oa]|not started|pending|da disputare)$/.test(token(value));
+  // The slot and the assigned draw match can have different IDs, times or courts.
+  const assigned=new Set(rows.filter(r=>r.source==='fitp_oop'&&r.fitpDrawMatch&&resolved(r)&&!r.manual&&!r.manualEvent)
+    .map(r=>[r.competitionId,r.playerId,r.date,r.fitpDrawMatch].join('|')));
   return reconcileEuropeDoublesCopies(rows).filter(m => {
+    if(m.source==='fitp_oop'&&m.fitpDrawMatch&&m.opponentPending&&!m.manual&&!m.manualEvent&&!m.score&&!m.result&&
+       assigned.has([m.competitionId,m.playerId,m.date,m.fitpDrawMatch].join('|')))return false;
     if(m.source==='fitp_oop'&&!m.manual&&!m.manualEvent&&m.playerId&&m.competitionId&&m.date&&m.court&&m.courtMatchNumber&&
        (m.opponentPending||!resolved(m))&&pendingValue(m.result)&&pendingValue(m.score)){
       const confirmed=rows.filter(r=>r!==m&&r.source===m.source&&r.playerId===m.playerId&&token(r.competitionId)===token(m.competitionId)&&
@@ -4503,7 +4508,7 @@ function renderOpponentHistory(data) {
 }
 function opponentHistoryKey(name, event = "", profileId = "") {
   const asOf = iso(new Date()),
-    requestKey = [profileId || "", readablePerson(name), asOf, event || "", "played-history-v9-local-canonical"].join("|");
+    requestKey = [profileId || "", readablePerson(name), asOf, event || "", "played-history-v11-local-canonical"].join("|");
   return { asOf, requestKey };
 }
 function preparedOpponentHistory(name, event = "", profileId = "") {

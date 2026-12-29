@@ -1,4 +1,4 @@
-import {displayPlayerClub} from './personal-player-metadata.mjs';
+import {displayPlayerClub,playerSourceMetadata} from './personal-player-metadata.mjs';
 import {playerCircuitIdentities} from './player-circuit-profiles.mjs';
 import {fitpClubLocation} from './fitp-club-location.mjs';
 export const FITP_METADATA_EPOCH=Date.UTC(2026,9,18);
@@ -53,7 +53,7 @@ export async function fitpMetadataRows(db,players){
  const cards=[...new Set([...ids.values()].filter(Boolean))];if(!cards.length)return new Map();
  const found=new Map();
  try{for(let i=0;i<cards.length;i+=100){
-  const rows=(await db.prepare(`SELECT cards.value AS membership_card,m.club,m.ranking,m.updated_at,coalesce(json_extract(o.payload,'$.club'),json_extract(o.payload,'$.tennis_club_name'),json_extract(o.payload,'$.TennisClubName')) AS observed_club,json_extract(o.payload,'$.ranking') AS observed_ranking,o.last_observed_at AS observed_at,json_extract(o.payload,'$.fitpEntryRanking') AS entry_ranking FROM json_each(?) AS cards LEFT JOIN fitp_player_metadata m ON m.membership_card=cards.value LEFT JOIN observed_players o ON o.source_key='fitp|id:'||cards.value`).bind(JSON.stringify(cards.slice(i,i+100))).all()).results||[];
+  const rows=(await db.prepare(`SELECT cards.value AS membership_card,m.club,m.ranking,m.updated_at,coalesce(json_extract(o.payload,'$.club'),json_extract(o.payload,'$.tennis_club_name'),json_extract(o.payload,'$.TennisClubName'),json_extract(o.payload,'$.raw.tennis_club_name'),json_extract(o.payload,'$.raw.TennisClubName')) AS observed_club,coalesce(json_extract(o.payload,'$.birthYear'),json_extract(o.payload,'$.raw.BirthYear'),substr(json_extract(o.payload,'$.raw.BirthDate'),1,4)) AS observed_year,json_extract(o.payload,'$.fitpAgeCategory') AS observed_age,json_extract(o.payload,'$.fitpAgeCategoryYear') AS observed_age_year,json_extract(o.payload,'$.ranking') AS observed_ranking,o.last_observed_at AS observed_at,json_extract(o.payload,'$.fitpEntryRanking') AS entry_ranking FROM json_each(?) AS cards LEFT JOIN fitp_player_metadata m ON m.membership_card=cards.value LEFT JOIN observed_players o ON o.source_key='fitp|id:'||cards.value`).bind(JSON.stringify(cards.slice(i,i+100))).all()).results||[];
   for(const row of rows)found.set(row.membership_card,row);
  }}catch(error){if(/no such table: (?:main\.)?fitp_player_metadata/i.test(error.message))return found;throw error;}
  return found;
@@ -64,6 +64,15 @@ export async function enrichFitpMetadata(db,players,prepared){
  for(const p of players){const m=found.get(ids.get(p));if(!m)continue;
   if(m.club)p.club=m.club;
   else if(!p.club&&typeof m.observed_club==='string')p.club=displayPlayerClub(m.observed_club);
+  if(!p.club&&typeof p.raw?.TennisClubName==='string')p.club=displayPlayerClub(p.raw.TennisClubName);
+  if(!p.club&&typeof p.raw?.tennis_club_name==='string')p.club=displayPlayerClub(p.raw.tennis_club_name);
+  if(!p.birthYear&&!p.birthDate&&!p.dateOfBirth&&p.birthYearStatus!=='conflict'){
+   const years=new Set([playerSourceMetadata(p).birthYear,playerSourceMetadata({birthYear:m.observed_year}).birthYear].filter(Boolean));
+   if(years.size===1)p.birthYear=[...years][0];
+  }
+  if(!p.fitpAgeCategory&&Number(m.observed_age_year)===new Date().getUTCFullYear()&&typeof m.observed_age==='string'){
+   p.fitpAgeCategory=m.observed_age;p.fitpAgeCategoryYear=Number(m.observed_age_year);
+  }
   if(m.ranking){p.fitpRanking=m.ranking;p.ranking=m.ranking;}
   const entry=typeof m.entry_ranking==='string'?JSON.parse(m.entry_ranking):m.entry_ranking;
   const latest=entry||p.fitpEntryRanking;

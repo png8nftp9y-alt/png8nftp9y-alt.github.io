@@ -187,10 +187,10 @@ async function universalOpponentHistory(env,options){
   const [profiles,current]=await Promise.all([
    resolveCircuitProfiles(env.DB,[person]),
    currentTennisEuropePlayerRanking(env,{playerId:person.canonicalId||person.id||options.profileId,name:person.name,identity:person,includeItf:false}),
-   enrichFitpMetadata(env.DB,[person]),
    ...(!person.birthYear&&!person.birthDate&&!person.dateOfBirth&&(person.canonicalId||person.id)?[enrichPlayerBirthMetadata(env.DB,[person])]:[])
   ]);
   person.circuitProfiles=profiles.get(person)||person.circuitProfiles||circuitProfiles(person);
+  await enrichFitpMetadata(env.DB,[person]);
   return {person,profiles,current};
  });
  // Attach the error handler now, even if a historical read fails first.
@@ -242,7 +242,7 @@ const adminHeaders={'Content-Type':'text/html; charset=utf-8','Cache-Control':'n
 const PUBLIC_DATA='https://stored-documents.invalid/dist/v3';
 
 // UI revision 215 is documented in the canonical handoff report.
-// The FITP agenda release serves v3.js?v=1798501000000000014-fitp-agenda through the app shell.
+// The FITP agenda release serves v3.js?v=1798501000000000015-fitp-branches through the app shell.
 
 const WORKFLOWS=[
   ['FITP risultati live','courtwatch-fitp-results-live.yml'],

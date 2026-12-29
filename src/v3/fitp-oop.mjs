@@ -106,39 +106,57 @@ const key=team=>name(team.map(x=>x.name).join(' '));
 function fits(raw,team,games,g){
  const s=norm(raw);if(/^Q\d*$/.test(s))return team.some(p=>p.entry===s||s==='Q'&&/^Q\d*$/.test(p.entry));
  const options=raw.split(/\s+(?:o|oppure)\s+/i).map(x=>name(person(x).name));
- if(!options.includes(key(team)))return false;
- if(options.length===1)return true;
- // An assigned next-round slot is authoritative even when the previous score is late.
- if(g.position&&Number(g.round)>1&&team.length===1&&options.length===2){
-  const i=g.teams.indexOf(team);
-  if(games.some(x=>x.phaseId===g.phaseId&&x.tournamentId===g.tournamentId&&Number(x.round)===Number(g.round)-1&&x.position===2*g.position-1+i&&feedMatches(raw,x)))return true;
+ if(options.length===1)return options.includes(key(team));
+ if(g.position&&Number(g.round)>1&&team.length===1){
+  const branch=drawBranch(g,g.teams.indexOf(team),games,options.length);
+  if(branch&&branchMatches(raw,branch))return true;
  }
- return games.some(x=>x.tournamentId===g.tournamentId&&x.phaseId===g.phaseId&&x.win>=0&&x.teams.every(t=>options.includes(key(t)))&&key(x.teams[x.win])===key(team));
+ return options.length===2&&options.includes(key(team))&&games.some(x=>x.tournamentId===g.tournamentId&&x.phaseId===g.phaseId&&x.win>=0&&x.teams.every(t=>options.includes(key(t)))&&key(x.teams[x.win])===key(team));
 }
 function alternatives(raw){return raw.split(/\s+(?:o|oppure)\s+/i).map(x=>x.trim()).filter(Boolean)}
-function feedMatches(raw,prior){
- const choices=alternatives(raw);
- return choices.length===2&&[0,1].some(i=>choices.every((v,n)=>{
-  const side=n===0?i:1-i;
-  return /^q\d*$/i.test(v)?prior.reserved?.[side]||prior.teams[side].some(p=>/^Q\d*$/.test(p.entry)):key(prior.teams[side])===name(person(v).name);
- }));
+// Expand only the requested side of this exact phase. An assigned name or
+// completed result prunes eliminated players, even when the PDF is unchanged.
+function drawBranch(g,i,games,limit){
+ const round=Number(g.round),team=g.teams[i];
+ if(!g.position||!g.phaseId||!Number.isInteger(round)||round<1||limit<1)return null;
+ const prev=round>1?games.filter(x=>x.phaseId===g.phaseId&&x.tournamentId===g.tournamentId&&Number(x.round)===round-1&&x.position===2*g.position-1+i):[];
+ const slot={players:team,reserved:g.reserved?.[i],depth:0};
+ if(prev.length!==1||limit===1)return team.length||slot.reserved?{leaves:[slot],live:[slot]}:null;
+ const h=prev[0];
+ const children=[0,1].map(side=>drawBranch(h,side,games,limit-1));
+ if(children.some(v=>!v))return team.length||slot.reserved?{leaves:[slot],live:[slot]}:null;
+ const leaves=children.flatMap(v=>v.leaves);
+ if(leaves.length>limit)return null;
+ const pool=h.win>=0&&h.score?children[h.win].live:children.flatMap(v=>v.live);
+ if(team.length&&!pool.some(v=>key(v.players)===key(team)||v.reserved&&!v.players.length))return null;
+ const live=team.length?[slot]:pool.map(v=>({...v,depth:v.depth+(h.win>=0&&h.score?0:1)}));
+ return {leaves,live};
+}
+function branchMatches(raw,branch){
+ const choices=alternatives(raw),leaves=branch.leaves.slice();
+ if(choices.length!==leaves.length)return false;
+ // Bind named players before assigning generic qualifier placeholders.
+ choices.sort((a,b)=>Number(/^q\d*$/i.test(a))-Number(/^q\d*$/i.test(b)));
+ for(const v of choices){
+  const idx=leaves.findIndex(x=>/^q\d*$/i.test(v)?x.reserved||x.players.some(p=>/^Q\d*$/.test(p.entry)):key(x.players)===name(person(v).name));
+  if(idx<0)return false;
+  leaves.splice(idx,1);
+ }
+ return true;
 }
 function locateFuture(s,games){
- if(!/singolare/i.test(s.category)||![s.a,s.b].some(v=>alternatives(v).length===2))return null;
+ if(!/singolare/i.test(s.category)||![s.a,s.b].some(v=>alternatives(v).length>1))return null;
  const matches=[];
  for(const g of games){
   if(!g.position||!g.phaseId||!acceptsSlot(g.categoryCode,s)||g.score||g.date&&g.date!==s.date||Number(g.round)<2)continue;
   for(const order of [[s.a,s.b],[s.b,s.a]]){
-   const sides=order.map((raw,i)=>{
-    const team=g.teams[i];
-    if(alternatives(raw).length===1)return fits(raw,team,games,g)?team:null;
-    const prev=games.filter(x=>x.phaseId===g.phaseId&&x.tournamentId===g.tournamentId&&Number(x.round)===Number(g.round)-1&&x.position===2*g.position-1+i&&feedMatches(raw,x));
-    if(prev.length!==1)return null;
-    const h=prev[0];
-    if(team.length&&!team.some(p=>h.teams.flat().some(q=>name(q.name)===name(p.name))))return null;
-    return team.length?team:h.win>=0&&h.score?h.teams[h.win]:h.teams.flat();
+   const branches=order.map((raw,i)=>{
+    const count=alternatives(raw).length;
+    if(count===1)return fits(raw,g.teams[i],games,g)?[{players:g.teams[i],depth:0}]:null;
+    const branch=drawBranch(g,i,games,count);
+    return branch&&branchMatches(raw,branch)?branch.live:null;
    });
-   if(sides.every(Boolean))matches.push({g,sides,order});
+   if(branches.every(Boolean))matches.push({g,branches,sides:branches.map(b=>b.flatMap(v=>v.players)),order});
   }
  }
  return matches.length===1?matches[0]:null;
@@ -188,7 +206,7 @@ export function project(t,players,slots,games,onlyScheduled=false){
  const found=players.filter(x=>p.profileId&&x.membershipCard?String(x.membershipCard)===p.profileId:[x.name,...x.aliases||[]].some(n=>name(n)===name(p.name)));if(found.length!==1)continue;
  const owner=found[0],id=['fitp',t.competitionId,g.phaseId,g.native||[g.round,...g.teams.map(key)].join('|')].join('_');
  const win=g.win>=0&&!!g.score?g.win===side:undefined,partners=team.filter(x=>x!==p);
- const row={sides:g.teams.map(team=>team.map(({name,profileId,fitpRanking,entryAge})=>({name,...(entryAge?{entryAge}:{}),profileId:profileId||'',fitpRanking:fitpRanking||''}))),ownSide:side,roundLabel:g.roundLabel,opponentFitpRankings:opp.map(x=>x.fitpRanking||''),partnerFitpRankings:partners.map(x=>x.fitpRanking||''),opponentSourceIds:opp.map(x=>x.profileId||''),partnerSourceIds:partners.map(x=>x.profileId||''),fitpStart:t.startDate,fitpEnd:t.endDate,...timing,id,matchId:id,circuit:'fitp',source:'fitp_oop',competitionId:t.competitionId,playerId:owner.id,playerName:owner.name,tournamentName:t.name,date:slot?.date||g.date,drawUrl:g.url,event:g.categoryCode,draw:g.category,round:g.round,matchType:g.categoryCode.startsWith('D')?'doubles':'singles',opponent:opp.map(x=>x.name).join(' / '),partner:partners.map(x=>x.name).join(' / '),playerEntryType:p.entry,playerSeed:p.seed,opponentEntryTypes:opp.map(x=>x.entry),opponentSeeds:opp.map(x=>x.seed),partnerEntryTypes:partners.map(x=>x.entry),partnerSeeds:partners.map(x=>x.seed),retirementChecked:true,retired:g.retired===true,walkover:g.score==='W/O',status:g.score==='W/O'?'walkover':g.score?'completed':'scheduled',score:g.score,result:g.score,scorePerspective:'winner',won:win,advances:win,outcomeConfirmed:win!==undefined};
+ const row={fitpDrawMatch:g.native?g.phaseId+'|'+g.native:'',sides:g.teams.map(team=>team.map(({name,profileId,fitpRanking,entryAge})=>({name,...(entryAge?{entryAge}:{}),profileId:profileId||'',fitpRanking:fitpRanking||''}))),ownSide:side,roundLabel:g.roundLabel,opponentFitpRankings:opp.map(x=>x.fitpRanking||''),partnerFitpRankings:partners.map(x=>x.fitpRanking||''),opponentSourceIds:opp.map(x=>x.profileId||''),partnerSourceIds:partners.map(x=>x.profileId||''),fitpStart:t.startDate,fitpEnd:t.endDate,...timing,id,matchId:id,circuit:'fitp',source:'fitp_oop',competitionId:t.competitionId,playerId:owner.id,playerName:owner.name,tournamentName:t.name,date:slot?.date||g.date,drawUrl:g.url,event:g.categoryCode,draw:g.category,round:g.round,matchType:g.categoryCode.startsWith('D')?'doubles':'singles',opponent:opp.map(x=>x.name).join(' / '),partner:partners.map(x=>x.name).join(' / '),playerEntryType:p.entry,playerSeed:p.seed,opponentEntryTypes:opp.map(x=>x.entry),opponentSeeds:opp.map(x=>x.seed),partnerEntryTypes:partners.map(x=>x.entry),partnerSeeds:partners.map(x=>x.seed),retirementChecked:true,retired:g.retired===true,walkover:g.score==='W/O',status:g.score==='W/O'?'walkover':g.score?'completed':'scheduled',score:g.score,result:g.score,scorePerspective:'winner',won:win,advances:win,outcomeConfirmed:win!==undefined};
  out.set(owner.id+'|'+id,row);
  }
  }
@@ -201,7 +219,7 @@ export function project(t,players,slots,games,onlyScheduled=false){
  const idx=future?.order.indexOf(own);
  const possible=alternatives(own).length>1;
  if(possible&&!future)continue;
- for(const option of alternatives(own)){
+ for(const option of (possible?future.sides[idx].map(p=>p.name):alternatives(own))){
  if(/^q\d*$/i.test(option))continue;
  const participant=future?.sides[idx]?.find(p=>name(p.name)===name(person(option).name));
  if(future&&(!participant||participant.ambiguous))continue;
@@ -209,9 +227,11 @@ export function project(t,players,slots,games,onlyScheduled=false){
  if(found.length!==1)continue;
  const owner=found[0],id=['fitp_pending',t.competitionId,s.date,s.court,s.courtMatchNumber].join('_');
  const {a,b,category,...timing}=s;
+ const winsNeeded=future?.branches[idx].find(v=>v.players.includes(participant))?.depth||0;
  const knownOther=future?.g.teams[1-idx];
- const options=knownOther?.length===1?[knownOther[0].name]:[...new Set(alternatives(other).map(x=>/^q$/i.test(x)?'Q':x))];
- const futureFields=future?{round:future.g.round,roundLabel:future.g.roundLabel,drawUrl:future.g.url,...(possible&&!future.g.teams[idx].length?{conditionalFitp:true,condition:'In caso di vittoria nel turno precedente'}:{})}:{};
+ const liveOther=future?.branches[1-idx];
+ const options=liveOther?liveOther.map(v=>v.players[0]?.name||'Q'):[...new Set(alternatives(other).map(x=>/^q$/i.test(x)?'Q':x))];
+ const futureFields=future?{fitpDrawMatch:future.g.native?future.g.phaseId+'|'+future.g.native:'',opponentSourceIds:liveOther.map(v=>v.players[0]?.profileId||''),opponentFitpRankings:liveOther.map(v=>v.players[0]?.fitpRanking||''),round:future.g.round,roundLabel:future.g.roundLabel,drawUrl:future.g.url,...(possible&&winsNeeded?{conditionalFitp:true,condition:winsNeeded===1?'In caso di vittoria nel turno precedente':'In caso di vittoria nei '+winsNeeded+' turni precedenti'}:{})}:{};
  const unresolved=!knownOther?.length&&/^(?:q\d*|bye)$/i.test(other);
  const open=/^q\d*$/i.test(other)?games.flatMap(g=>{
  if(!acceptsSlot(g.categoryCode,s)||g.date&&g.date!==s.date)return [];
