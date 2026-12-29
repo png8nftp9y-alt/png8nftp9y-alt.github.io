@@ -4349,15 +4349,11 @@ function opponentSeasonAge(data,today=iso(new Date())){
   const official=String(meta.ageCategory||data.profile?.fitpAgeCategory||'').trim().toUpperCase().replace(/^UNDER\s*/,'U').replace(/^OVER\s*/,'O').replace(/\s/g,'');
   if((!meta.ageCategoryYear||Number(meta.ageCategoryYear)===year)&&/^(?:U(?:10|12|14|16|18)|O(?:18|35|40|45|50|55|60|65|70|75|80|85|90))$/.test(official))return official;
   const under=[],over=[];
-  for(const t of data.tournaments||[])for(const m of t.matches||[]){
-    const date=String(m.date||m.matchDate||t.startDate||'').slice(0,10);
-    if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||date.slice(0,4)!==today.slice(0,4)||date>today)continue;
-    if(m.walkover||m.bye||m.cancelled||m.opponentPending||/scheduled|cancel|postpon|walkover|withdraw|\bbye\b|\bw\s*\/?\s*o\b/i.test([m.status,m.score,m.result].join(' ')))continue;
-    if(!(m.score||m.result||m.outcomeConfirmed||typeof m.won==='boolean'||/completed|finished/i.test(m.status||'')))continue;
-    for(const field of [m.event,m.categoryCode,m.draw,m.category]){
+  function collect(m){
+    for(const field of [m.event,m.categoryCode,m.draw,m.category,m.ageCategory]){
       const raw=String(field||'').toUpperCase();
       const values=new Set([...raw.matchAll(/\b(?:(?:[SD][MFX]|[BGX][SD])\s*(U|O)?|([UO])(?:NDER|VER)?)\s*[- ]?(10|12|14|16|18|35|40|45|50|55|60|65|70|75|80|85|90)\b/g)].map(x=>(x[1]||x[2]||'U')+x[3]));
-      if(values.size>1)break;
+      if(values.size>1||/\b(?:UNDER|U)\s*\d{2}\s*[/,&-]\s*\d{2}\b/.test(raw))break;
       if(!values.size)continue;
       const code=[...values][0],age=Number(code.slice(1));
       if(code[0]==='U'&&age<=18)under.push(age);
@@ -4365,8 +4361,19 @@ function opponentSeasonAge(data,today=iso(new Date())){
       break;
     }
   }
+  for(const t of data.ageEntries||[]){
+    if(/^\d{4}-\d{2}-\d{2}/.test(t.startDate||'')&&t.startDate.slice(0,4)===today.slice(0,4))collect(t);
+  }
+  const sources=data.ageMatches?[{matches:data.ageMatches}]:data.tournaments||[];
+  for(const t of sources)for(const m of t.matches||[]){
+    const date=String(m.date||m.matchDate||t.startDate||'').slice(0,10);
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||date.slice(0,4)!==today.slice(0,4)||date>today)continue;
+    if(m.walkover||m.bye||m.cancelled||m.opponentPending||/scheduled|cancel|postpon|walkover|withdraw|\bbye\b|\bw\s*\/?\s*o\b/i.test([m.status,m.score,m.result].join(' ')))continue;
+    if(!(m.score||m.result||m.outcomeConfirmed||typeof m.won==='boolean'||/completed|finished/i.test(m.status||'')))continue;
+    collect(m);
+  }
   if(under.length&&over.length)return '';
-  return under.length?'U'+Math.min(...under)+'*':over.length?'O'+Math.max(...over)+'*':'';
+  return under.length?'U'+Math.min(...under)+'*':over.length?'O'+Math.min(...over)+'*':'';
 }
 function opponentEuropeRankingText(profile) {
   if (!profile) return '';
@@ -4442,7 +4449,7 @@ function renderOpponentHistory(data) {
   if(profileRanking){
     const age=opponentSeasonAge(data);
     if(age){
-      const hint=age.endsWith('*')?' title="Categoria presunta dalle gare della stagione in corso" aria-label="'+esc(age.slice(0,-1))+' categoria presunta"':'';
+      const hint=age.endsWith('*')?' title="Categoria presunta da gare e iscrizioni della stagione in corso" aria-label="'+esc(age.slice(0,-1))+' categoria presunta"':'';
       profileRanking.innerHTML='<span class="opponentAgeBadge"'+hint+'>'+esc(age.replace(/\*$/, ''))+'</span>'+profileRanking.innerHTML;
       profileRanking.hidden=false;
     }

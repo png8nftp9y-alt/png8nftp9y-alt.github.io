@@ -13194,3 +13194,5 @@ ITF discovery 2026-12-29T16:29:27.032Z: 0 newly discovered future tournaments; M
 ## Cache FITP category reads for one minute and parse complete clock words in OOP cells.
 
 ## Reconcile group filters and singles evidence, show FITP categories on pending rows, add opponent age and club province. Mark estimated age from current season matches. Test observed qualifier with unchanged OOP.
+
+## Use official entries and matches before the opponent display window for age estimates. Reset each January.

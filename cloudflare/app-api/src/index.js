@@ -68,7 +68,7 @@ import {circuitProfileRows,resolveCircuitProfiles,circuitProfiles,playerCircuitI
 import {opponentTournamentWindow} from '../lib/opponent-tournament-window.mjs';
 import {opponentItfDocumentHistory} from '../lib/opponent-itf-document-history.mjs';
 import {otherCircuitOpponentHistory,boundedRows} from '../lib/opponent-canonical-history.mjs';
-import {mergePersonalLiveTournaments,mergePersonalHistoryTournament,personalProfileTournaments,personalLiveEntry} from '../lib/personal-live-entry.mjs';
+import {personalTournamentWithdrawn,mergePersonalLiveTournaments,mergePersonalHistoryTournament,personalProfileTournaments,personalLiveEntry} from '../lib/personal-live-entry.mjs';
 import {exactPersonalEntryProfiles} from '../lib/personal-entry-profiles.mjs';
 import {personalUnreleasedTournamentHistory} from '../lib/personal-unreleased-tournaments.mjs';
 import {personalCircuitHistory,personalItfHistory,canonicalEuropeDoublesSources} from '../lib/personal-tennis-europe-history.mjs';
@@ -212,6 +212,9 @@ async function universalOpponentHistory(env,options){
   playerEntryTournaments(env,identity||{name:request.name,sourceCircuit:request.sourceCircuit||(tennisEuropeNativeId(request.profileId)?'tennis-europe':''),sourcePlayerId:request.profileId},request),
   otherCircuitOpponentHistory(env.DB,{...request,identity:identity||(tennisEuropeNativeId(request.profileId)?{sourceCircuit:'tennis-europe',sourcePlayerId:request.profileId}:null)})
  ]));
+ const ageEntries=entries.filter(t=>!personalTournamentWithdrawn(t)&&!/^W$/i.test(t.acceptanceCode||'')).map(t=>({
+   startDate:t.startDate,event:t.event,draw:t.draw,categoryCode:t.categoryCode,category:t.category,ageCategory:t.ageCategory
+ }));
  const confirmedPresence=await itfDrawParticipationTournaments(env.DB,[identity||{name:request.name,sourceCircuit:request.sourceCircuit,sourcePlayerId:request.profileId}]);
  entries.push(...confirmedPresence);
  const itfHistoryIssues=[];
@@ -223,11 +226,15 @@ async function universalOpponentHistory(env,options){
  const {person}=info;
  if(!person.nationality&&history.profile?.nationality)person.nationality=history.profile.nationality;
  if(!identity&&!person.sourceCircuit&&history.profile?.profile_id){person.circuits=['tennis-europe'];person.profileSync={tennisEurope:{profileId:history.profile.profile_id}};}
+ const ageMatches=presented.flatMap(t=>(t.matches||[]).filter(m=>!m.walkover&&!m.bye&&!m.cancelled&&!m.opponentPending).map(m=>({
+   date:m.date||m.matchDate||t.startDate,event:m.event,categoryCode:m.categoryCode,draw:m.draw,category:m.category,
+   score:m.score,result:m.result,status:m.status,won:m.won,outcomeConfirmed:m.outcomeConfirmed
+ })));
  const tournaments=opponentTournamentWindow(presented,asOf);
  await enrichItfOopDrawLabels(env.DB,env.ARCHIVE,tournaments.flatMap(t=>t.matches||[]));
  annotateAgendaTimeZones(tournaments,tournaments.flatMap(t=>t.matches||[]));
  await measure('opponent_match_rankings',()=>enrichItfJuniorRankings(env.DB,[person],[],tournaments,{skipPlayers:Boolean(options.onProfile)}));
- return{...history,...pack(info,history.profile),historyPending:false,itfDocumentHistoryComplete:itfHistoryIssues.length===0,itfHistoryIssues,asOf,tournaments,sources:[...new Set(tournaments.map(t=>t.circuit||'tennis-europe'))]};
+ return{...history,...pack(info,history.profile),ageEntries,ageMatches,historyPending:false,itfDocumentHistoryComplete:itfHistoryIssues.length===0,itfHistoryIssues,asOf,tournaments,sources:[...new Set(tournaments.map(t=>t.circuit||'tennis-europe'))]};
 }
 function adminAuthorized(request,env){if(!env.ADMIN_TOKEN)return false;const value=request.headers.get('authorization')||'';if(!value.startsWith('Basic '))return false;try{const decoded=atob(value.slice(6)),i=decoded.indexOf(':');return i>=0&&decoded.slice(i+1)===env.ADMIN_TOKEN}catch{return false}}
 const adminHeaders={'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store','X-Frame-Options':'DENY','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer','Content-Security-Policy':"default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; frame-ancestors 'none'"};

@@ -272,3 +272,14 @@ test('estimated category is displayed without an asterisk',()=>{
  assert.match(c.profileRanking.innerHTML,/>U14<\/span>3.2 FITP/);
  assert.ok(!c.profileRanking.innerHTML.includes('*'));
 });
+test('age uses personal entries before the tournament window and resets in January',()=>{
+ const c={};vm.createContext(c);vm.runInContext(uiSlice('function opponentAgeLabel(','function opponentEuropeRankingText('),c);
+ const data={ageEntries:[{startDate:'2027-01-20',event:'Singolare Maschile Under 12'},{startDate:'2027-01-03',event:'BS14'}],ageMatches:[{date:'2026-12-29',event:'SM10',won:true}]};
+ assert.equal(c.opponentSeasonAge(data,'2026-12-29'),'U10*');
+ assert.equal(c.opponentSeasonAge(data,'2027-01-01'),'U12*');
+ data.ageMatches.push({date:'2027-01-02',event:'SM14',won:true});
+ data.ageEntries.push({startDate:'2027-02-01',event:'Under 10/12'});
+ assert.equal(c.opponentSeasonAge(data,'2027-01-03'),'U12*');
+ data.ageEntries.push({startDate:'2027-02-01',event:'SM10'});
+ assert.equal(c.opponentSeasonAge(data,'2027-01-03'),'U10*');
+});
