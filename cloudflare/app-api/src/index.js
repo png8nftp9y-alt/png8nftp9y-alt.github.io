@@ -242,6 +242,7 @@ const adminHeaders={'Content-Type':'text/html; charset=utf-8','Cache-Control':'n
 const PUBLIC_DATA='https://stored-documents.invalid/dist/v3';
 
 // UI revision 215 is documented in the canonical handoff report.
+// The FITP agenda release serves v3.js?v=1798501000000000014-fitp-agenda through the app shell.
 
 const WORKFLOWS=[
   ['FITP risultati live','courtwatch-fitp-results-live.yml'],
