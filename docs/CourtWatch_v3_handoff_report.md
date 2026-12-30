@@ -13212,3 +13212,5 @@ Trace multi-round conditional singles and reconcile pending slots by draw match.
 
 ## Shared FITP identity for opponent history
 Use the same verified membership for FITP metadata, entries, results and OOP. Suppress conflicting FITP identities. Check overlapping independent reads in three pairs and assert FITP lookup after profile resolution. No schema change.
+
+ITF discovery 2026-12-30T08:39:58.518Z: 0 newly discovered future tournaments; Meta ordinary only for new IDs; incomplete queue preserved.
