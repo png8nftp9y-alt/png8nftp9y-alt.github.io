@@ -269,6 +269,15 @@ export function mergeSlot(slots,conflicts,s){
  slots.set(k,s);return true;
 }
 
+// Exact user-authorized exclusion. The official document explicitly states
+// no play on the 1 January holiday. A replacement PDF must be parsed normally.
+export function excludedOopPdf(competitionId,file,sha256){
+ if(String(competitionId).toUpperCase()==='AE3025E8-4AB2-4E1C-81E3-5E4AA048EFAC'&&
+    file==='orariodigioco_20270101.pdf'&&
+    sha256==='0dd3eae1b675fcbf14d1fd5f1cfaf2b475e225790cd6f6734cd611c6d72ab2d4')return {date:'2027-01-01',reason:'official_no_play_holiday'};
+ return null;
+}
+
 export function activeFiles(files,today){
  return [...new Set(files)].filter(file=>!day(file)||day(file)>=today).sort((a,b)=>day(a).localeCompare(day(b)));
 }

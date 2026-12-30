@@ -8,7 +8,7 @@ import {privateR2Client} from '../lib/private-r2-client.mjs';
 import {selectedFitpLinksPlayers} from '../lib/fitp-draw-links-lite-producer.mjs';
 import {fitpDrawLinks} from '../lib/fitp-draw-links.mjs';
 import {pacedFitpFetch} from '../lib/fitp-paced-fetch.mjs';
-import {singlesCategories,splitLive,acceptsSlot,updateSchedule,fitpGate,activeFiles,phaseComplete,reuseClosed,fullPass,liveCatalog,mergeSlot,day,parse,drawRows,project,bindProfiles} from '../../../src/v3/fitp-oop.mjs';
+import {singlesCategories,splitLive,acceptsSlot,updateSchedule,fitpGate,excludedOopPdf,activeFiles,phaseComplete,reuseClosed,fullPass,liveCatalog,mergeSlot,day,parse,drawRows,project,bindProfiles} from '../../../src/v3/fitp-oop.mjs';
 const mode=process.argv[2],merge=process.argv[3]==='merge',count=8,index=Number(process.env.SHARD);
 if(!['oop','results'].includes(mode)||!process.env.GITHUB_RUN_ID||(!merge&&(!Number.isInteger(index)||index<0||index>=count)))throw Error('invalid live job');
 const run=process.env.GITHUB_RUN_ID+'-'+process.env.GITHUB_RUN_ATTEMPT,deadline=Date.now()+205000;
@@ -30,7 +30,7 @@ if(merge){
   if(part?.run!==run||part.today!==today||JSON.stringify(part.ids)!==JSON.stringify(ids)){
    summary.missing.push(i);summary.deferred+=ids.length;continue;
   }
-  for(const k of ['done','errors','deferred','retried','pdfRead','pdfSkipped','pdfReused','drawReused'])summary[k]=(summary[k]||0)+part.stats[k];
+  for(const k of ['done','errors','deferred','retried','pdfRead','pdfSkipped','pdfReused','drawReused','pdfExcluded'])summary[k]=(summary[k]||0)+(part.stats[k]||0);
   if(part.stats.partial)summary.missing.push(i);
   summary.failed.push(...part.stats.failed);
   if(part.stats.blocked){summary.blocked=true;summary.stopReason=part.stats.stopReason;}
@@ -70,7 +70,7 @@ if(merge){
  console.log('FITP_COVERAGE',JSON.stringify(summary));
  if(summary.remaining||summary.missing.length)process.exitCode=1;
 }else{
-const targets=groups[index],workers=1,metrics={pdfRead:0,pdfReused:0,pdfSkipped:0,drawReused:0};
+const targets=groups[index],workers=1,metrics={pdfRead:0,pdfReused:0,pdfSkipped:0,drawReused:0,pdfExcluded:0};
 const ids=targets.map(t=>t.competitionId);
 const selectedPlayers=targets.length?await selectedFitpLinksPlayers(await openReadOnlyD1({archive,hydrateProfiles:false,hydrateMatches:false})):[];
 const players=[...new Map(selectedPlayers.map(p=>[p.id,p])).values()];
@@ -182,6 +182,8 @@ async function acquire(t,i,second){
  try{
   const bytes=await loadPath(path,null,true),hash=hashOf(bytes);
   metrics.pdfRead++;
+  const excluded=excludedOopPdf(id,file,hash);
+  if(excluded){metrics.pdfExcluded++;console.log('FITP_OOP_EXCLUDED',JSON.stringify({id,file,hash,...excluded}));continue;}
   if(filesCache[path]?.hash===hash&&Array.isArray(filesCache[path].parsed)&&(!d||filesCache[path].parsed.every(s=>s.date===d))){
    parsed=filesCache[path].parsed;metrics.pdfReused++;nextFiles[path]=filesCache[path];
   }else{

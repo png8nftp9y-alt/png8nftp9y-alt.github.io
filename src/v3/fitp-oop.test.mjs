@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {scope,parse,project,drawRows} from './fitp-oop.mjs';
+import {scope,parse,project,drawRows,excludedOopPdf} from './fitp-oop.mjs';
 import {agendaLocalMinutes} from './agenda-time.mjs';
 const t={competitionId:'A',startDate:'2026-12-10',endDate:'2026-12-15'},players=[{id:'p',name:'Mario Rossi'}];
 test('Rome bounds',()=>{for(const n of [6,7,8,10,15,17,18]){const d='2026-12-'+String(n).padStart(2,'0');assert.equal(scope(t,d),n>=8&&n<=17);assert.equal(scope({...t,name:"Torneo del Brallo"},d),n>=8&&n<=17)}});
@@ -350,4 +350,14 @@ test('FITP three alternatives trace two rounds, bind the qualifier and prune eac
  assert.equal(find('Mainetti C').opponent,'Lin A');assert.equal(find('Mainetti C').conditionalFitp,undefined);
  last.Nome2='Monti B';second.SecondoTeamVincitore=false;second.PrimoTeamVincitore=true;
  assert.equal(find('Mainetti C'),undefined);
+});
+
+test('only the exact Ancona holiday PDF version is excluded; replacement and other source documents remain active',()=>{
+ const id='AE3025E8-4AB2-4E1C-81E3-5E4AA048EFAC',file='orariodigioco_20270101.pdf',hash='0dd3eae1b675fcbf14d1fd5f1cfaf2b475e225790cd6f6734cd611c6d72ab2d4';
+ assert.deepEqual(excludedOopPdf(id,file,hash),{date:'2027-01-01',reason:'official_no_play_holiday'});
+ assert.deepEqual(excludedOopPdf(id.toLowerCase(),file,hash),{date:'2027-01-01',reason:'official_no_play_holiday'});
+ for(const args of [[id,file,'1'.repeat(64)],['OTHER',file,hash],[id,'orariodigioco_20261231.pdf',hash],[id,'orariodigioco_20270102.pdf',hash],[id,'replacement_20270101.pdf',hash],[id,file,undefined]])assert.equal(excludedOopPdf(...args),null);
+ const source=fs.readFileSync(new URL('../../cloudflare/app-api/scripts/fitp-oop.mjs',import.meta.url),'utf8');
+ const check=source.indexOf('const excluded=excludedOopPdf(id,file,hash);');assert(check>source.indexOf('hash=hashOf(bytes)'));assert(check<source.indexOf('const pages=decode(bytes)'));
+ assert.match(source,/if\(!parsed.length\)throw Error\('PDF senza incontri riconosciuti'\)/);
 });
