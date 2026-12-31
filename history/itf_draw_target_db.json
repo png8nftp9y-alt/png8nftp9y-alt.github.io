@@ -1,7 +1,7 @@
 {
-  "version": 7,
-  "generatedAt": "2026-12-31T18:46:41.210Z",
-  "status": "itf_draw_target_database_complete",
+  "version": 6,
+  "generatedAt": "2026-12-31T18:50:50.305Z",
+  "status": "itf_live_state_database_complete",
   "rule": "Retain official acceptance; inspect draws only for monitored players found in acceptance; withdrawn removes immediately.",
   "targetCount": 12,
   "targets": {
@@ -1095465,14 +1095465,14 @@
       "tournamentName": "J60 Arlon",
       "startDate": "2026-12-29",
       "endDate": "2027-01-03",
-      "decision": "pending",
-      "checkedAt": "2026-12-31T18:35:29.101Z",
+      "decision": "complete",
+      "checkedAt": "2026-12-31T18:50:50.305Z",
       "playersFound": 0,
       "declaredSections": 6,
-      "acquiredSections": 4,
+      "acquiredSections": 6,
       "unusedAlternativeSections": 0,
-      "resolvedSections": 4,
-      "missingSections": 2,
+      "resolvedSections": 6,
+      "missingSections": 0,
       "eventInventory": [
         {
           "event": "B-S-M-KO",
@@ -1095586,14 +1095586,14 @@
       "families": [
         {
           "family": "B-S-M",
-          "populated": false,
+          "populated": true,
           "events": [
             {
               "event": "B-S-M-KO",
-              "players": 0,
-              "error": "draw_not_published_or_incomplete",
-              "failureType": "not_published_or_incomplete",
-              "resolved": false
+              "players": 8,
+              "error": null,
+              "failureType": null,
+              "resolved": true
             }
           ]
         },
@@ -1095625,14 +1095625,14 @@
         },
         {
           "family": "G-S-M",
-          "populated": false,
+          "populated": true,
           "events": [
             {
               "event": "G-S-M-KO",
-              "players": 0,
-              "error": "draw_not_published_or_incomplete",
-              "failureType": "not_published_or_incomplete",
-              "resolved": false
+              "players": 8,
+              "error": null,
+              "failureType": null,
+              "resolved": true
             }
           ]
         },
@@ -1096619,6 +1096619,194 @@
             "complete": true,
             "taskId": "J-J60-BEL-2027-001__G-D-M-KO",
             "storedAt": "2026-12-31T13:05:15.605Z"
+          }
+        },
+        "B-S-M-KO": {
+          "family": "B-S-M",
+          "populated": true,
+          "terminalAlternative": false,
+          "players": [
+            {
+              "id": "800657209",
+              "name": "Petr Minakhin",
+              "givenName": "Petr",
+              "familyName": "Minakhin",
+              "nationalityCode": "ITA",
+              "profileLink": "/en/players/petr-minakhin/800657209/ita/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800601815",
+              "name": "Andreas Philip Cort Maleeva Hansen",
+              "givenName": "Andreas Philip Cort Maleeva",
+              "familyName": "Hansen",
+              "nationalityCode": "DEN",
+              "profileLink": "/en/players/andreas-philip-cort-maleeva-hansen/800601815/den/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800662038",
+              "name": "Gabriele Paolucci",
+              "givenName": "Gabriele",
+              "familyName": "Paolucci",
+              "nationalityCode": "LUX",
+              "profileLink": "/en/players/gabriele-paolucci/800662038/lux/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800765368",
+              "name": "Alden Yu",
+              "givenName": "Alden",
+              "familyName": "Yu",
+              "nationalityCode": "CAN",
+              "profileLink": "/en/players/alden-yu/800765368/can/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800594277",
+              "name": "Olaf Zielinski",
+              "givenName": "Olaf",
+              "familyName": "Zielinski",
+              "nationalityCode": "LUX",
+              "profileLink": "/en/players/olaf-zielinski/800594277/lux/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800673640",
+              "name": "Mattia Pescosolido",
+              "givenName": "Mattia",
+              "familyName": "Pescosolido",
+              "nationalityCode": "ITA",
+              "profileLink": "/en/players/mattia-pescosolido/800673640/ita/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800695270",
+              "name": "Alexander Van San",
+              "givenName": "Alexander",
+              "familyName": "Van San",
+              "nationalityCode": "BEL",
+              "profileLink": "/en/players/alexander-van-san/800695270/bel/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800693593",
+              "name": "Raphael Godart",
+              "givenName": "Raphael",
+              "familyName": "Godart",
+              "nationalityCode": "FRA",
+              "profileLink": "/en/players/raphael-godart/800693593/fra/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            }
+          ],
+          "storedAt": "2026-12-31T18:50:50.305Z",
+          "acquisitionProof": {
+            "criterion": "Artefatto acquisito e non vuoto, senza controllo righe/BYE; tutti i gironi RR dichiarati acquisiti; singolare main draw KO escluso nella stessa famiglia RR.",
+            "complete": true,
+            "taskId": "J-J60-BEL-2027-001__B-S-M-KO",
+            "storedAt": "2026-12-31T18:50:50.305Z"
+          }
+        },
+        "G-S-M-KO": {
+          "family": "G-S-M",
+          "populated": true,
+          "terminalAlternative": false,
+          "players": [
+            {
+              "id": "800668372",
+              "name": "Tereza Tsybulska",
+              "givenName": "Tereza",
+              "familyName": "Tsybulska",
+              "nationalityCode": "UKR",
+              "profileLink": "/en/players/tereza-tsybulska/800668372/ukr/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800700540",
+              "name": "Daphne Franssen",
+              "givenName": "Daphne",
+              "familyName": "Franssen",
+              "nationalityCode": "NED",
+              "profileLink": "/en/players/daphne-franssen/800700540/ned/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800695033",
+              "name": "Sophia-Elena Nicolae",
+              "givenName": "Sophia-Elena",
+              "familyName": "Nicolae",
+              "nationalityCode": "BEL",
+              "profileLink": "/en/players/sophia-elena-nicolae/800695033/bel/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800741282",
+              "name": "Vera Levin",
+              "givenName": "Vera",
+              "familyName": "Levin",
+              "nationalityCode": "SWE",
+              "profileLink": "/en/players/vera-levin/800741282/swe/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800765166",
+              "name": "Sonia Oltean",
+              "givenName": "Sonia",
+              "familyName": "Oltean",
+              "nationalityCode": "ROU",
+              "profileLink": "/en/players/sonia-oltean/800765166/rou/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800733525",
+              "name": "Adwita Das Banerjee",
+              "givenName": "Adwita",
+              "familyName": "Das Banerjee",
+              "nationalityCode": "IND",
+              "profileLink": "/en/players/adwita-das-banerjee/800733525/ind/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800664480",
+              "name": "Dariia Iorsh",
+              "givenName": "Dariia",
+              "familyName": "Iorsh",
+              "nationalityCode": "UKR",
+              "profileLink": "/en/players/dariia-iorsh/800664480/ukr/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800693727",
+              "name": "Sofia Schlaugat",
+              "givenName": "Sofia",
+              "familyName": "Schlaugat",
+              "nationalityCode": "GER",
+              "profileLink": "/en/players/sofia-schlaugat/800693727/ger/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            }
+          ],
+          "storedAt": "2026-12-31T18:50:50.305Z",
+          "acquisitionProof": {
+            "criterion": "Artefatto acquisito e non vuoto, senza controllo righe/BYE; tutti i gironi RR dichiarati acquisiti; singolare main draw KO escluso nella stessa famiglia RR.",
+            "complete": true,
+            "taskId": "J-J60-BEL-2027-001__G-S-M-KO",
+            "storedAt": "2026-12-31T18:50:50.305Z"
           }
         }
       }
