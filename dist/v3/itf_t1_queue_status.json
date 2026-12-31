@@ -1,10 +1,10 @@
 {
   "version": 5,
-  "generatedAt": "2026-12-31T22:46:19.355Z",
-  "today": "2026-12-31",
-  "windowEnd": "2027-01-03",
+  "generatedAt": "2026-12-31T23:02:24.524Z",
+  "today": "2027-01-01",
+  "windowEnd": "2027-01-04",
   "criterion": "Artefatto acquisito e non vuoto, senza controllo righe/BYE; tutti i gironi RR dichiarati acquisiti; singolare main draw KO escluso nella stessa famiglia RR.",
-  "readyForT1": true,
+  "readyForT1": false,
   "activation": "prepared_only",
   "coverage": {
     "catalogChecked": 1344,
@@ -16,12 +16,12 @@
     "declaredDraws": 6088,
     "acquiredDraws": 6088,
     "missingDraws": 0,
-    "actionableUnverifiable": 0,
-    "futureUnverifiable": 264,
+    "actionableUnverifiable": 4,
+    "futureUnverifiable": 260,
     "ordinary": {
-      "total": 0,
+      "total": 4,
       "missingDraws": 0,
-      "inventoryRequired": 0
+      "inventoryRequired": 4
     },
     "extraordinaryA": {
       "total": 0,
@@ -34,9 +34,9 @@
       "inventoryRequired": 0
     },
     "waiting": {
-      "total": 264,
+      "total": 260,
       "missingDraws": 0,
-      "inventoryRequired": 264
+      "inventoryRequired": 260
     },
     "blocked": {
       "total": 0,
@@ -45,12 +45,79 @@
     }
   },
   "ordinary": {
-    "tournaments": [],
-    "total": 0,
+    "tournaments": [
+      {
+        "competitionId": "J-J100-TUR-2027-001",
+        "tournamentName": "J100 Istanbul",
+        "startDate": "2027-01-04",
+        "endDate": "2027-01-10",
+        "status": "inventory_empty",
+        "inventoryError": "empty_inventory",
+        "knownDraws": null,
+        "acquiredDraws": null,
+        "missingDraws": null,
+        "missingEvents": [],
+        "resolvedEvents": [],
+        "needsInventory": true,
+        "checkedAt": "2026-12-31T23:00:50.404Z",
+        "eligibleFrom": "2027-01-03"
+      },
+      {
+        "competitionId": "J-J200-IND-2027-002",
+        "tournamentName": "J200 Chandigarh",
+        "startDate": "2027-01-04",
+        "endDate": "2027-01-09",
+        "status": "inventory_empty",
+        "inventoryError": "empty_inventory",
+        "knownDraws": null,
+        "acquiredDraws": null,
+        "missingDraws": null,
+        "missingEvents": [],
+        "resolvedEvents": [],
+        "needsInventory": true,
+        "checkedAt": "2026-12-31T23:00:52.821Z",
+        "eligibleFrom": "2027-01-03"
+      },
+      {
+        "competitionId": "J-J200-SVK-2027-001",
+        "tournamentName": "J200 Kosice",
+        "startDate": "2027-01-04",
+        "endDate": "2027-01-09",
+        "status": "inventory_empty",
+        "inventoryError": "empty_inventory",
+        "knownDraws": null,
+        "acquiredDraws": null,
+        "missingDraws": null,
+        "missingEvents": [],
+        "resolvedEvents": [],
+        "needsInventory": true,
+        "checkedAt": "2026-12-31T23:00:46.689Z",
+        "eligibleFrom": "2027-01-03"
+      },
+      {
+        "competitionId": "J-J60-CRC-2027-001",
+        "tournamentName": "J60 San Jose",
+        "startDate": "2027-01-04",
+        "endDate": "2027-01-10",
+        "status": "inventory_empty",
+        "inventoryError": "empty_inventory",
+        "knownDraws": null,
+        "acquiredDraws": null,
+        "missingDraws": null,
+        "missingEvents": [],
+        "resolvedEvents": [],
+        "needsInventory": true,
+        "checkedAt": "2026-12-31T23:00:48.676Z",
+        "eligibleFrom": "2027-01-03"
+      }
+    ],
+    "total": 4,
     "missingDraws": 0,
     "acquiredDraws": 0,
     "missingByReason": {},
-    "byStatus": {}
+    "byStatus": {
+      "inventory_empty": 4
+    }
   },
   "extraordinary": {
     "tournaments": [],
@@ -62,70 +129,6 @@
   },
   "waiting": {
     "tournaments": [
-      {
-        "competitionId": "J-J100-TUR-2027-001",
-        "tournamentName": "J100 Istanbul",
-        "startDate": "2027-01-04",
-        "endDate": "2027-01-10",
-        "status": "inventory_required",
-        "inventoryError": null,
-        "knownDraws": null,
-        "acquiredDraws": null,
-        "missingDraws": null,
-        "missingEvents": [],
-        "resolvedEvents": [],
-        "needsInventory": true,
-        "checkedAt": "2026-10-01T21:21:46.918Z",
-        "eligibleFrom": "2027-01-03"
-      },
-      {
-        "competitionId": "J-J200-IND-2027-002",
-        "tournamentName": "J200 Chandigarh",
-        "startDate": "2027-01-04",
-        "endDate": "2027-01-09",
-        "status": "inventory_required",
-        "inventoryError": null,
-        "knownDraws": null,
-        "acquiredDraws": null,
-        "missingDraws": null,
-        "missingEvents": [],
-        "resolvedEvents": [],
-        "needsInventory": true,
-        "checkedAt": "2026-10-01T21:21:46.918Z",
-        "eligibleFrom": "2027-01-03"
-      },
-      {
-        "competitionId": "J-J200-SVK-2027-001",
-        "tournamentName": "J200 Kosice",
-        "startDate": "2027-01-04",
-        "endDate": "2027-01-09",
-        "status": "inventory_required",
-        "inventoryError": null,
-        "knownDraws": null,
-        "acquiredDraws": null,
-        "missingDraws": null,
-        "missingEvents": [],
-        "resolvedEvents": [],
-        "needsInventory": true,
-        "checkedAt": "2026-10-01T21:21:46.918Z",
-        "eligibleFrom": "2027-01-03"
-      },
-      {
-        "competitionId": "J-J60-CRC-2027-001",
-        "tournamentName": "J60 San Jose",
-        "startDate": "2027-01-04",
-        "endDate": "2027-01-10",
-        "status": "inventory_required",
-        "inventoryError": null,
-        "knownDraws": null,
-        "acquiredDraws": null,
-        "missingDraws": null,
-        "missingEvents": [],
-        "resolvedEvents": [],
-        "needsInventory": true,
-        "checkedAt": "2026-10-01T21:21:46.918Z",
-        "eligibleFrom": "2027-01-03"
-      },
       {
         "competitionId": "J-J30-EGY-2027-001",
         "tournamentName": "J30 Cairo",
@@ -4287,19 +4290,19 @@
         "eligibleFrom": "2027-10-24"
       }
     ],
-    "total": 264,
+    "total": 260,
     "missingDraws": 0,
     "acquiredDraws": 0,
     "missingByReason": {},
     "byStatus": {
-      "inventory_required": 264
+      "inventory_required": 260
     }
   },
   "audit": {
-    "urgentUnverifiable": 0,
+    "urgentUnverifiable": 4,
     "concludedUnverifiable": 0,
-    "actionableUnverifiable": 0,
-    "futureUnverifiable": 264,
+    "actionableUnverifiable": 4,
+    "futureUnverifiable": 260,
     "blocked": 0
   }
 }
