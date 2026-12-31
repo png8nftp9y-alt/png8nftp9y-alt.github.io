@@ -13242,3 +13242,6 @@ Remove tournament designations, show played matches after start, resolve renumbe
 
 ## FITP tournament search test
 Use a played match in the past tournament fixture for both groups.
+
+## D1 snapshot replay
+Serialize snapshot reads and pace Europe ranking history requests without retries.

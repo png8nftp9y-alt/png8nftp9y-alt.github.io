@@ -16,10 +16,16 @@ const headers={Authorization:'Bearer '+token,'Content-Type':'application/json'};
 const clean=s=>String(s).replace(/[\w.+-]+@[\w.-]+/g,'[email]').replace(/\b\d{8,}\b/g,'[id]').slice(0,600);
 async function cf(url,init={}){const r=await fetch(url,{...init,headers,signal:AbortSignal.timeout(30000)}),b=await r.json();if(!r.ok||b.success===false)throw Error(clean(JSON.stringify(b.errors||b)));return b.result}
 const list=await cf(base+'?name=courtwatch-app&per_page=100'),db=(Array.isArray(list)?list:[]).find(x=>x.name==='courtwatch-app');if(!db)throw Error('existing_database_not_found');
+let nextRankingRead=0;
 const DB=readOnlyReplayDb(async(sql,params)=>{
+ if(/tennis_europe_ranking_history/i.test(sql)){
+  const wait=nextRankingRead-Date.now();
+  if(wait>0)await new Promise(resolve=>setTimeout(resolve,wait));
+  nextRankingRead=Date.now()+1200;
+ }
  const result=(await cf(base+'/'+(db.uuid||db.id)+'/query',{method:'POST',body:JSON.stringify({sql,params})}))[0];
  if(result.success===false)throw Error(clean(result.error));return result;
-},{limit:2,log:row=>console.log(JSON.stringify(row))});
+},{limit:1,log:row=>console.log(JSON.stringify(row))});
 const start=Date.now();let result;try{const response=await worker.fetch(new Request('https://local.invalid/app/api/app-snapshot',{headers:{'Cf-Access-Authenticated-User-Email':email,'X-CourtWatch-Group':replayGroup}}),{DB,ARCHIVE:readOnlyReplayArchive({log:row=>console.log('REPLAY_R2_PROGRESS='+JSON.stringify(row))})},{});const body=await response.json();if(DB.failure)throw DB.failure;if(response.status===200&&(body.group!==replayGroup||!Array.isArray(body.players)||!Array.isArray(body.tournaments)||!Array.isArray(body.matches)))throw Error('snapshot_contract_incomplete');if(response.status===200&&process.env.COURTWATCH_AUDIT_EUROPE==='1')body.europeDrawEvidence=await readObservedEuropeEvidence(DB,body.players);if(response.status===200)await fs.writeFile(snapshotPath,JSON.stringify(body));result={status:response.status,ms:Date.now()-start,queries:DB.queries,players:body.players?.length,tournaments:body.tournaments?.length,matches:body.matches?.length,error:body.error||''};}catch(e){result={status:'diagnostic_failed',ms:Date.now()-start,queries:DB.queries,error:clean(e.message)}}
 if(result.status===200){
  const snapshot=JSON.parse(await fs.readFile(snapshotPath,'utf8'));
