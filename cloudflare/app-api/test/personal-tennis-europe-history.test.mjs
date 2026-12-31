@@ -45,7 +45,10 @@ test('verified birth year does not apply to homonyms in other countries or overw
 const source=readFileSync(new URL('../../../v3.js',import.meta.url),'utf8');
 test('foreign player affiliation is nationality; Italian affiliation remains club',()=>{
  const c={esc:v=>v,nationalityHtml:v=>'flag:'+v};vm.createContext(c);
- vm.runInContext(source.slice(source.indexOf('function foreignPlayerCountry('),source.indexOf('function playerBirthLabel(')),c);
+ vm.runInContext(
+  source.slice(source.indexOf('function foreignPlayerCountry('),source.indexOf('function playerBirthLabel('))+
+  source.slice(source.indexOf('function observedClubText('),source.indexOf('function renderPlayers('))+
+  source.slice(source.indexOf('function opponentFitpClubText('),source.indexOf('function opponentAgeLabel(')),c);
  assert.equal(c.personalPlayerAffiliationHtml({nationality:'SUI',club:'Old club'}),'flag:SUI');
  assert.equal(c.personalPlayerAffiliationHtml({nationality:'ITA',club:'Tennis Club Lecco'}),'Tennis Club Lecco');
 });

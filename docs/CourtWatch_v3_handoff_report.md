@@ -13251,3 +13251,6 @@ Show every registered player after the start, keeping only played matches and hi
 
 ## Observed club details v29
 Share club formatting, label active circuits and keep opponent surface details in the tournament header.
+
+## Observed club details v30
+Load both shared club formatters in the isolated affiliation tests. No runtime changes.
