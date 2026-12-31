@@ -13254,3 +13254,6 @@ Share club formatting, label active circuits and keep opponent surface details i
 
 ## Observed club details v30
 Load both shared club formatters in the isolated affiliation tests. No runtime changes.
+
+## FITP age fallback v31
+Use NOR or NOF only when no age category can be assigned and sex is known.

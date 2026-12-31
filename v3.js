@@ -4469,8 +4469,31 @@ function opponentSeasonAge(data,today=iso(new Date())){
     if(!(m.score||m.result||m.outcomeConfirmed||typeof m.won==='boolean'||/completed|finished/i.test(m.status||'')))continue;
     collect(m);
   }
-  if(under.length&&over.length)return '';
-  return under.length?'U'+Math.min(...under)+'*':over.length?'O'+Math.min(...over)+'*':'';
+  if(under.length&&!over.length)return 'U'+Math.min(...under)+'*';
+  if(over.length&&!under.length)return 'O'+Math.min(...over)+'*';
+  const sexes=new Set();
+  for(const raw of [data.profile?.sex,data.profile?.gender,meta.sex,meta.gender]){
+    const v=String(raw||'').trim().toUpperCase();
+    if(/^(M|MALE|MASCHILE|MASCHIO|BOYS?|B|UOMO|MEN)$/.test(v))sexes.add('M');
+    if(/^(F|FEMALE|FEMMINILE|FEMMINA|GIRLS?|G|DONNA|WOMEN|W)$/.test(v))sexes.add('F');
+  }
+  if(!sexes.size){
+    const inspect=m=>{
+      if(!m||m.withdrawn||m.cancelled||m.opponentPending)return;
+      for(const field of [m.categoryCode,m.event,m.draw,m.category]){
+        const v=String(field||'').trim().toUpperCase();
+        if(/\b(?:MISTO|MIXED|DX|XD)\b|\b(?:SM|SF)\s*\/\s*(?:SM|SF)\b/.test(v))continue;
+        if(/^(?:[SD]M(?:[UO]?\d{1,2})?|(?:SINGOLARE|DOPPIO)\s+MASCHILE)(?:\s|$)/.test(v))sexes.add('M');
+        if(/^(?:[SD]F(?:[UO]?\d{1,2})?|(?:SINGOLARE|DOPPIO)\s+FEMMINILE)(?:\s|$)/.test(v))sexes.add('F');
+      }
+    };
+    for(const entry of [...(data.ageEntries||[]),...(data.ageMatches||[]),...(data.tournaments||[])]){
+      inspect(entry);
+      for(const r of entry.subscriptionRegistrations||[])inspect(r);
+      for(const m of entry.matches||[])inspect(m);
+    }
+  }
+  return sexes.size===1?(sexes.has('M')?'NOR':'NOF'):'';
 }
 function opponentEuropeRankingText(profile) {
   if (!profile) return '';

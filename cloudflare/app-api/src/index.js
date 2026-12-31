@@ -223,7 +223,7 @@ async function universalOpponentHistory(env,options){
  function pack({person,profiles,current},historyProfile){
   const profile=opponentEuropeProfile({person,historyProfile,rankings:current.rankings,latestRankingDates:current.latestRankingDates,event:options.event});
   return {fitpMetadata:!person.fitpCardConflict&&(person.fitpAgeCategory||person.fitpRanking||person.fitpMetadataUpdatedAt||(person.club&&playerCircuitIdentities(person).some(p=>p.circuit==='fitp')))?{club:person.club||'',...(person.fitpAgeCategory?{ageCategory:person.fitpAgeCategory,ageCategoryYear:person.fitpAgeCategoryYear||null}:{}),...(person.fitpClubCity&&person.fitpClubRegion?{clubCity:person.fitpClubCity,clubRegion:person.fitpClubRegion,clubProvince:clubProvince(person.fitpClubCity,person.fitpClubRegion)}:{}),ranking:person.fitpRanking||'',updatedAt:person.fitpMetadataUpdatedAt||null,source:person.fitpRankingSource||'',observedAt:person.fitpRankingObservedAt||null}:null,
-   profile:{...profile,...(person.birthYearStatus==='conflict'?{birthYear:null,birthYearStatus:'conflict'}:{}),itfJuniorRanking:person.itfJuniorRanking||null},
+   profile:{...profile,...(person.sex||person.gender?{sex:person.sex||person.gender}:{}),...(person.birthYearStatus==='conflict'?{birthYear:null,birthYearStatus:'conflict'}:{}),itfJuniorRanking:person.itfJuniorRanking||null},
    circuitProfiles:[...new Map([...(profiles.get(person)||circuitProfiles(person)),...(identity?.circuitProfiles||[])].filter(p=>!person.fitpCardConflict||p.circuit!=='fitp').map(p=>[p.circuit,p])).values()]};
  }
  // Share the resolved FITP card across profile, entries, results and OOP.
@@ -275,7 +275,7 @@ const adminHeaders={'Content-Type':'text/html; charset=utf-8','Cache-Control':'n
 const PUBLIC_DATA='https://stored-documents.invalid/dist/v3';
 
 // UI revision 215 is documented in the canonical handoff report.
-// Observed and opponent headers share FITP club formatting. FITP competition conditions use official regulations. Europe badges follow the U16 season limit. The agenda serves v3.js?v=1798501000000000028-clubs through the app shell.
+// Observed and opponent headers share FITP club formatting. FITP competition conditions use official regulations. Europe badges follow the U16 season limit. The agenda serves v3.js?v=1798501000000000031-nor-nof through the app shell.
 
 const WORKFLOWS=[
   ['FITP risultati live','courtwatch-fitp-results-live.yml'],
