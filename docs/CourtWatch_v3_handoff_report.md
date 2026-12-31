@@ -13239,3 +13239,6 @@ Group surfaces in headers, hide tournament seeds, reconcile agenda rows and reta
 
 ## FITP tournament and mobile agenda v22
 Remove tournament designations, show played matches after start, resolve renumbered qualifiers and use seasonal registration categories.
+
+## FITP tournament search test
+Use a played match in the past tournament fixture for both groups.
