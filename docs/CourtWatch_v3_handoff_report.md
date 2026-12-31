@@ -13233,3 +13233,6 @@ Check tournament heading with and without player conditions. Parse wrapped birth
 
 ## Europe profile badges
 Check both header calls with age context, external link safety and the U16 to U18 transition. No runtime changes.
+
+## FITP agenda and profiles v21
+Group surfaces in headers, hide tournament seeds, reconcile agenda rows and retain active registrations. Read existing linked draws for opponent cards.
