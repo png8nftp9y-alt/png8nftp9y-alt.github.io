@@ -13245,3 +13245,6 @@ Use a played match in the past tournament fixture for both groups.
 
 ## D1 snapshot replay
 Serialize snapshot reads and pace Europe ranking history requests without retries.
+
+## FITP roster v25
+Show every registered player after the start, keeping only played matches and hiding subscription dates.

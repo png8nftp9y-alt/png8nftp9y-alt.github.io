@@ -31,9 +31,10 @@ test('native opponent-entry profiles merge separate singles/doubles registration
  assert.equal(tournaments.size,1);assert.deepEqual(Array.from(tournaments.get('T').subscriptionDates),['2026-09-16','2026-09-17']);
 });
 
-function render(circuit,registrations,today=circuit==='fitp'?'2026-10-15':'2026-10-27',matches=[]){
+function render(circuit,registrations,today=circuit==='fitp'?'2026-10-15':'2026-10-27',matches=[],extra=[]){
  const nodes=new Map(),node=id=>{if(!nodes.has(id))nodes.set(id,{hidden:false,innerHTML:'',classList:{add(){},remove(){}},querySelectorAll:()=>[]});return nodes.get(id)};
  const tournament={id:'T',circuit,name:'Test Tournament',startDate:'2026-10-16',endDate:'2026-10-18',playerIds:['one','two'],people:[{playerId:'one',playerName:'First Player',subscriptionDates:['2026-09-16']},{playerId:'two',playerName:'Second Player',subscriptionDates:['2026-09-17','2026-09-18']}]};
+ tournament.people.push(...extra);tournament.playerIds=tournament.people.map(p=>p.playerId);
  if(registrations)tournament.people[0].subscriptionRegistrations=registrations;
  const drawLoads=[],internationalDrawLoads=[];
  const context={updateMatchContent:(container,markup)=>{container.innerHTML=markup;return true},loadInternationalTournamentDrawLinks:t=>internationalDrawLoads.push(t),iso:d=>d.toISOString().slice(0,10),Date:class extends Date{constructor(...args){super(...(args.length?args:[today+'T12:00:00Z']))}},loadInlineFitpDrawLinks:t=>drawLoads.push(t),$:node,groups:()=>[tournament],tournamentKey:t=>t.id,tournamentPageKey:'T',openTournamentPlayerKeys:new Set(),saveUiState(){},circuit:t=>t.circuit,Map,Set,state:{data:{matches,players:[]}},readablePerson:v=>v,readableText:v=>v,esc:v=>String(v||''),participantDesignation:()=>'',participantDesignationHtml:()=>'',nationalityHtml:()=>'',monitoredNationality:()=>'',teRankHtml:()=>'',matchHistorySectionsHtml:rows=>rows.map(m=>m.id).join(' '),tournamentOfficialUrl:()=>'',tournamentAcceptanceUrl:()=>'',tournamentPlace:()=>'',tournamentMapsUrl:()=>'',tournamentDrawLinks:()=>'',tournamentSurfaceLabel:()=>'',bindParticipantNavigation(){},displayDate:v=>String(v||'').split('-').reverse().join('-')};
@@ -76,6 +77,17 @@ test('FITP start day and later show outcomes only, including walkovers',()=>{
  for(const date of ['2026-10-16','2026-10-27']){
    const html=render('fitp',null,date,[{...row,id:'played-row',score:'6-2 6-1'},{...row,id:'wo-row',walkover:true},{...row,id:'pending-row',status:'scheduled'}]);
    assert.match(html,/played-row/);assert.match(html,/wo-row/);
-   assert.doesNotMatch(html,/pending-row|Second Player|fitpSubscriptionDate|Iscritto/);
+   assert.match(html,/Second Player/);
+   assert.doesNotMatch(html,/pending-row|fitpSubscriptionDate|Iscritto/);
  }
+});
+
+test('FITP retains eight entrants when only four have results',()=>{
+ const extra=Array.from({length:6},(_,i)=>({playerId:'p'+i,playerName:'Entrant '+i}));
+ const matches=extra.map((p,i)=>({...p,id:'game-'+i,circuit:'fitp',tournamentName:'Test Tournament',status:i<4?'completed':'scheduled'}));
+ const html=render('fitp',null,'2026-10-17',matches,extra);
+ assert.equal((html.match(/data-tournament-player=/g)||[]).length,8);
+ assert.equal((html.match(/0 partite/g)||[]).length,4);
+ assert.equal((html.match(/game-[0-3]/g)||[]).length,4);
+ assert.doesNotMatch(html,/fitpSubscriptionDate|Iscritto|game-[45]/);
 });
