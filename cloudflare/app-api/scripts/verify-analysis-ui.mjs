@@ -40,13 +40,16 @@ for(const scenario of [
  {source:'tennis-europe',futureEurope:true,rank:'n°23 TE'},
  {source:'tennis-europe',futureEurope:true,rank:'NR'},
  {source:'tennis-europe',futureEurope:false,rank:'23'},
- {source:'fitp',futureEurope:false,rank:'2.7'}
+ {source:'fitp',futureEurope:false,rank:'2.7'},
+ {source:'fitp',futureEurope:false,rank:'3.2',conditions:'INDOOR · SINTETICO'}
 ]) {
- const ctx={...scenario,europeCategories:['14'],group:{playerId:'player-test',playerName:'Test Person'},rows:[{designation:'WC'}],playerRecord:{},europeCategories:['G14'],playerNationality:'UKR',playerRanking:scenario.rank,
+ const ctx={...scenario,playerConditions:scenario.conditions||'',europeCategories:['14'],group:{playerId:'player-test',playerName:'Test Person'},rows:[{designation:'WC'}],playerRecord:{},europeCategories:['G14'],playerNationality:'UKR',playerRanking:scenario.rank,
   esc:value=>String(value??''),readablePerson:value=>value,readableText:value=>value,
   participantDesignation:row=>row?.designation||'',participantDesignationHtml:value=>value?'[DESIGNATION:'+value+']':'',nationalityHtml:value=>'[NATIONALITY:'+value+']',teRankHtml:value=>'[RANK:'+value+']',
   playerRankingCache:new Map([['player-test',{label:scenario.rank}]]),futureTournamentEuropeRanking:(_player,data)=>data.label};
  const rendered=vm.runInNewContext(headingExpression,ctx);
+ if(scenario.conditions)assert.ok(rendered.includes('class="type tournamentConditions">'+scenario.conditions+'</span>'));
+ else assert.ok(!rendered.includes('tournamentConditions'));
  const designation=rendered.indexOf('[DESIGNATION:WC]'),nationality=rendered.indexOf('[NATIONALITY:UKR]'),ranking=rendered.indexOf(scenario.rank,nationality);
  assert.ok(nationality>=0&&ranking>nationality,'tournament ranking order: '+JSON.stringify(scenario));
  assert.ok(scenario.source==='tennis-europe'?designation<0:designation>=0,'tournament labels: '+JSON.stringify(scenario));

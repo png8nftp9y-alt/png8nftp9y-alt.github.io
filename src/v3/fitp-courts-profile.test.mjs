@@ -48,3 +48,11 @@ test('Regulations resolve actual event, sex and doubles rather than personal age
  assert.equal(ctx.tournamentSurfaceLabel({circuit:'fitp',competitionId:'other'}),'');
  assert.equal(ctx.tournamentSurfaceLabel({circuit:'itf',surface:'Clay',environment:'Indoor'}),'Clay · Indoor');
 });
+test('Wrapped years do not end a rules table and final draws are read',()=>{
+ const row=(a,b)=>a.padEnd(75)+b;
+ const data=parseRules([row('Gara   Campi','Superficie'),row('Singolare Maschile Under 10 (nati nel','Terra'),row('2016)','rossa'),row('Tabellone Finale Singolare Femminile','Terra'),row('Under 9','rossa'),row('Tabellone Finale Singolare Maschile',''),row('Under 8',''),'10) Note'].join('\n'));
+ assert.equal(data.seen,3);assert.equal(data.unread,1);
+ assert.equal(data.byEvent.SM10,'TERRA ROSSA');
+ assert.equal(data.byEvent.SF9,'TERRA ROSSA');
+ assert.equal(data.byEvent.SM8,undefined);
+});

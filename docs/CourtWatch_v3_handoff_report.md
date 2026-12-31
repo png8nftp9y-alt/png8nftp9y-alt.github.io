@@ -13227,3 +13227,6 @@ OOP run 52987585222 acquired 106/108 tournaments and failed only on two newly pu
 
 ## FITP conditions and Europe profile links
 Use existing FITP results details for indoor and outdoor labels. Parse official FITP rules by event for every catalog tournament, in paced batches cached in R2. Show per-event surfaces and aggregate tournament conditions. Hide Europe badge only after U16 by calendar year in Rome. No history changes.
+
+## FITP tournament heading verification
+Check tournament heading with and without player conditions. Parse wrapped birth years and final draws in official FITP rules. Retry partial records once on parser upgrade.

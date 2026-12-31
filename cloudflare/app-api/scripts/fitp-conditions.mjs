@@ -17,6 +17,7 @@ const rank=t=>t.endDate<today?2:t.startDate>today?1:0;
 const due=[...ids].filter(([id,t])=>{
  const old=index[id];
  if(!old)return true;
+ if(old.retry&&old.unread&&!old.rulesRevision)return true;
  if(old.retry)return now>=old.retry;
  if(t.endDate<today)return false;
  return now-old.at>day*(rank(t)===0?2:7);
@@ -34,14 +35,14 @@ for(const [id,t] of due){
   const bytes=Buffer.from(await r.arrayBuffer());
   if(bytes.length>15000000||bytes.subarray(0,5).toString()!=='%PDF-')throw Error('PDF assente');
   const text=execFileSync('pdftotext',['-layout','-','-'],{input:bytes,encoding:'utf8',timeout:7000,maxBuffer:3000000});
-  const data=parseRules(text);
+  const data=parseRules(text);data.rulesRevision=2;
   if(!data.surface||data.unread){
    partial++;
    console.warn('FITP regolamento incompleto',id,data.seen,data.unread);
-   index[id]={...(previous.surface&&!previous.unread?previous:data),environment:data.environment||previous.environment||'',at:now,retry:now+day*(rank(t)===2?30:1)};
+   index[id]={...(previous.surface&&!previous.unread?previous:data),environment:data.environment||previous.environment||'',rulesRevision:2,at:now,retry:now+day*(rank(t)===2?30:1)};
   }else{index[id]={...data,at:now};done++;}
  }catch(e){
-  failed++;index[id]={...previous,at:now,retry:now+(rank(t)===2?7*day:6*3600000)};
+  failed++;index[id]={...previous,rulesRevision:2,at:now,retry:now+(rank(t)===2?7*day:6*3600000)};
   console.warn('FITP regolamento',id,e.message.slice(0,95));
   if(blocked||failed>=5)break;
  }

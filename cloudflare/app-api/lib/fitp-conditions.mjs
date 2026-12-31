@@ -18,7 +18,7 @@ export function parseRules(text){
  function commit(){
   if(!lines.length)return;
   seen++;
-  const event=eventKey(lines.map(l=>l.trim().split(/\s{2,}/)[0]).join(' '));
+  const event=eventKey(lines.map(l=>l.trim().split(/\s{2,}/)[0]).join(' ').replace(/^Tabellone Finale\s+/i,''));
   const tail=lines.map(l=>l.slice(Math.max(0,pos-3)).trim()).join(' ').replace(/\s+/g,' ').toUpperCase();
   const match=tail.match(/\b(TERRA\s+(?:ROSSA|VERDE|BATTUTA|SINTETICA)|ERBA\s+(?:SINTETICA|NATURALE)|SINTETICO|CEMENTO|RESINA|ASFALTO|ERBA|CARPET|MOQUETTE|PLAY[- ]?IT|GREEN SET|HARD)\b/);
   lines=[];
@@ -33,8 +33,8 @@ export function parseRules(text){
  for(const line of str.split(/\r?\n/)){
   if(/Gara.*Campi.*Superficie/i.test(line)){commit();pos=line.search(/Superficie/i);continue;}
   if(pos<0)continue;
-  if(/^\s*(?:Criterio|Gli incontri|Il torneo|\d+\)|Note:)/i.test(line)){commit();pos=-1;continue;}
-  if(/^\s*(?:Singolare|Doppio)\b/i.test(line)){commit();lines.push(line);}
+  if(/^\s*(?:Criterio|Gli incontri|Il torneo|\d{1,2}\)|Note:)/i.test(line)){commit();pos=-1;continue;}
+  if(/^\s*(?:Tabellone Finale\s+)?(?:Singolare|Doppio)\b/i.test(line)){commit();lines.push(line);}
   else if(lines.length&&line.trim()&&lines.length<5)lines.push(line);
  }
  commit();
