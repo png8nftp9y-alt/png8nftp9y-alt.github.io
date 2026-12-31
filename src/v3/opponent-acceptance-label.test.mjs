@@ -10,6 +10,8 @@ const context=vm.createContext({updateMatchContent:(container,markup)=>{containe
  opponentHistoryMatchSectionsHtml:()=>'',bindParticipantNavigation:()=>{}});
 const extract=(from,to)=>source.slice(source.indexOf(from),source.indexOf(to,source.indexOf(from)));
 vm.runInContext(extract('function tournamentConcluded(', 'function playerTournamentEligible('),context);
+vm.runInContext(extract('function playerTournamentInProgress(', 'function participationEvidence('),context);
+vm.runInContext(extract('function opponentTournamentInProgress(', 'function opponentTournamentStatusHtml('),context);
 vm.runInContext(extract('function opponentTournamentAcceptanceLabel(', 'function opponentHistoryKey('),context);
 const future={circuit:'itf',name:'Saint Paul',startDate:'2026-11-23',endDate:'2026-11-29',entryStatus:'MD',acceptanceCode:'MD',acceptancePosition:12,matches:[]};
 const label=t=>context.opponentTournamentAcceptanceLabel(t);

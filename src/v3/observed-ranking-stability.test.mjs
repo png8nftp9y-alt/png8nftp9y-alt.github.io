@@ -46,7 +46,7 @@ test('snapshot assembly preserves TE publication evidence alongside rank and ran
  const start=source.indexOf('const visiblePlayers ='),end=source.indexOf('const visibleIds =',start);
  const block=source.slice(start,end).replace('const visiblePlayers =','globalThis.result =');
  const retained={id:'aila',tennisEuropeRankings:{u14:194},tennisEuropeRankingDates:{u14:date},tennisEuropeLatestRankingDates:{G14:date}};
- const ctx={playerCandidates:[{id:'aila',ranking:'2.8'}],FORMER_PLAYERS:new Set(),removedCourtWatchPlayers:new Set(),
+ const ctx={membershipPlayers:[],playerCandidates:[{id:'aila',ranking:'2.8'}],FORMER_PLAYERS:new Set(),removedCourtWatchPlayers:new Set(),
   projection:{},projectedPlayers:new Map([['aila',retained]]),previousPlayers:new Map(),verifiedMembership:null,
   confirmedCourtWatchPlayers:new Map(),previous:{}};
  vm.createContext(ctx);vm.runInContext(block,ctx);

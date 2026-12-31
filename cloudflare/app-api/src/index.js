@@ -1,3 +1,4 @@
+import {attachFitpConditions} from '../lib/fitp-conditions.mjs';
 import {snapshotFitpEntryPlayers} from '../lib/snapshot-fitp-entry-players.mjs';
 import {annotateAgendaTimeZones} from '../lib/agenda-time-zones.mjs';
 import {enrichItfOopDrawLabels} from '../lib/itf-oop-draw-labels.mjs';
@@ -262,6 +263,7 @@ async function universalOpponentHistory(env,options){
    score:m.score,result:m.result,status:m.status,won:m.won,outcomeConfirmed:m.outcomeConfirmed
  })));
  const tournaments=opponentTournamentWindow(presented,asOf);
+ if(env.ARCHIVE?.get&&tournaments.some(t=>t.circuit==='fitp'))await attachFitpConditions(env.ARCHIVE,tournaments,...tournaments.map(t=>t.matches||[]));
  await enrichItfOopDrawLabels(env.DB,env.ARCHIVE,tournaments.flatMap(t=>t.matches||[]));
  annotateAgendaTimeZones(tournaments,tournaments.flatMap(t=>t.matches||[]));
  await measure('opponent_match_rankings',()=>enrichItfJuniorRankings(env.DB,[person],[],tournaments,{skipPlayers:Boolean(options.onProfile)}));
@@ -272,7 +274,7 @@ const adminHeaders={'Content-Type':'text/html; charset=utf-8','Cache-Control':'n
 const PUBLIC_DATA='https://stored-documents.invalid/dist/v3';
 
 // UI revision 215 is documented in the canonical handoff report.
-// The FITP agenda release serves v3.js?v=1798501000000000015-fitp-branches through the app shell.
+// The FITP agenda release serves v3.js?v=1798501000000000017-fitp-rules through the app shell.
 
 const WORKFLOWS=[
   ['FITP risultati live','courtwatch-fitp-results-live.yml'],
@@ -300,7 +302,7 @@ async function protectedApp(request,env,path,url,timing=playerLoadTiming()){
   const device=await timing.measure('device',()=>recordDevice(request,env,user,path));if(device.revoked)return privateJson({error:'device_revoked'},403);
   const apiPath=path.replace(/^\/app(?:-api|\/api)/,'');
   if(apiPath==='/tournament-acceptance-list'&&request.method==='GET')return itfAcceptanceListResponse(env.ARCHIVE,url.searchParams.get('competitionId'),url.searchParams.get('gender'));
-  if(apiPath==='/tournament-search'&&request.method==='GET'){try{return privateJson(await withItfAcceptanceAvailability(env.ARCHIVE,await searchTournaments(env.RUNTIME_DOCUMENTS,{query:url.searchParams.get('q')||'',cursor:url.searchParams.get('cursor')||'',circuit:url.searchParams.get('circuit')||'',competitionId:url.searchParams.get('competitionId')||''})));}catch(error){return privateJson({error:'tournament_search_unavailable'},error.message==='invalid_tournament_cursor'?400:503);}}
+  if(apiPath==='/tournament-search'&&request.method==='GET'){try{const catalogue=await withItfAcceptanceAvailability(env.ARCHIVE,await searchTournaments(env.RUNTIME_DOCUMENTS,{query:url.searchParams.get('q')||'',cursor:url.searchParams.get('cursor')||'',circuit:url.searchParams.get('circuit')||'',competitionId:url.searchParams.get('competitionId')||''}));if(catalogue.tournament)await attachFitpConditions(env.ARCHIVE,[catalogue.tournament]);return privateJson(catalogue);}catch(error){return privateJson({error:'tournament_search_unavailable'},error.message==='invalid_tournament_cursor'?400:503);}}
   if(['/tournament-draw-links','/tournament-draw-view'].includes(apiPath)&&request.method==='GET'){try{const circuit=url.searchParams.get('circuit')||'',competitionId=url.searchParams.get('competitionId')||'';if(!(circuit==='itf'?/^J-[A-Z0-9]+-[A-Z]{3}-\d{4}-\d{3}$/i.test(competitionId):circuit==='tennis-europe'&&/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(competitionId)))return privateJson({error:'invalid_draw_tournament'},400);const result=await searchTournaments(env.RUNTIME_DOCUMENTS,{circuit,competitionId});if(!result.tournament)result.tournament=await storedTournamentByNativeId(env.DB,circuit,competitionId);if(!result.tournament)return privateJson({error:'tournament_not_found'},404);if(apiPath==='/tournament-draw-view'){const target=officialItfDrawUrl(result.tournament,url.searchParams.get('event'));return target?Response.redirect(target,303):new Response('Tabellone non disponibile',{status:404});}const catalogue=await loadTournamentDrawCatalogue(result.tournament,{archive:env.ARCHIVE,db:env.DB,withParticipants:apiPath==='/tournament-draw-view'||url.searchParams.get('withParticipants')==='1'});return privateJson({...catalogue,draws:catalogue.draws.map(({matches,...draw})=>draw)});}catch{return privateJson({error:'tournament_draw_catalogue_unavailable'},503);}}
   if(apiPath==='/fitp-draw-links'&&request.method==='GET'){try{return privateJson(await readFitpLinksLite(env.ARCHIVE,url.searchParams.get('competitionId')||'',{withParticipants:url.searchParams.get('withParticipants')==='1'}))}catch(error){console.error('fitp_draw_links_failed',{competitionId:url.searchParams.get('competitionId')||'',reason:String(error.message||'unknown')});return privateJson({error:error.status===400?error.message:'fitp_draw_links_unavailable'},error.status||502)}}
   let group;try{group=playerListGroup(request.headers.get('X-CourtWatch-Group')||'main')}catch(error){return privateJson({error:error.message},400)}
@@ -452,6 +454,7 @@ async function protectedApp(request,env,path,url,timing=playerLoadTiming()){
       env.DB.prepare("SELECT value FROM app_state WHERE key='tennis_europe_agenda_advancements'").first()
     ]);
     tournaments.splice(0,tournaments.length,...presented);
+    await attachFitpConditions(env.ARCHIVE,tournaments,matches);
     annotateAgendaTimeZones(tournaments,matches);
     const agendaAdvances=agendaAdvancementRows(advancementSource?JSON.parse(advancementSource.value):[],players,matches);
     for(const player of players)player.circuitProfiles=linkedProfiles.get(player)||[];await enrichFitpMetadata(env.DB,players,scopedData[4]);await enrichPlayerBirthMetadata(env.DB,players,scopedData[5]);
@@ -476,6 +479,7 @@ async function protectedApp(request,env,path,url,timing=playerLoadTiming()){
       matches.splice(0,matches.length,...matchMap.values());
       await enrichItfOopDrawLabels(env.DB,env.ARCHIVE,newMatches);
       const completeTournaments=await(presentation?presentation.enrich([...tournamentMap.values()]):enrichPersonalTournamentPresentation([...tournamentMap.values()],env.RUNTIME_DOCUMENTS));
+      await attachFitpConditions(env.ARCHIVE,completeTournaments,newMatches);
       tournaments.splice(0,tournaments.length,...completeTournaments);annotateAgendaTimeZones(tournaments,matches);
       return snapshot();
     }}):privateJson(snapshot())}

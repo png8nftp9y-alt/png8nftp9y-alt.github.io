@@ -118,6 +118,16 @@ function decode(bytes){
 
 const hashOf=value=>createHash('sha256').update(value).digest('hex');
 const queue=targets.sort((a,b)=>(state[a.competitionId]?.at||0)-(state[b.competitionId]?.at||0));
+function fitpVenue(detail){
+ const values=new Set((detail.Tournaments||[]).map(t=>String(t.TennisCourtType||'').trim().toLowerCase().replace(/’/g,"'")));
+ const labels=new Set();
+ for(const value of values)for(const v of value.split('/').map(x=>x.trim())){
+  if(['al coperto','coperto','indoor'].includes(v))labels.add('INDOOR');
+  else if(["all'aperto",'aperto','outdoor'].includes(v))labels.add('OUTDOOR');
+  else return '';
+ }
+ return ['INDOOR','OUTDOOR'].filter(v=>labels.has(v)).join(' / ');
+}
 async function acquire(t,i,second){
  const loadPath=(...args)=>load(lanes[i],...args);
  if(second)console.log('FITP_RETRY',t.competitionId);
@@ -262,7 +272,12 @@ async function acquire(t,i,second){
   const fresh=new Set(rows.map(r=>r.playerId+'|'+r.id));
   for(const [k,m] of merged)if(!m.score&&m.date>=today&&[...slots.values()].some(slot=>slot.date===m.date)&&!fresh.has(k))merged.delete(k);
  }
- const next=cleanFitpRows([...merged.values()]);
+ const venue=mode==='results'?fitpVenue(detail):old.find(m=>m.fitpEnvironment)?.fitpEnvironment;
+ const next=cleanFitpRows([...merged.values()]).map(m=>{
+  if(venue)return {...m,fitpEnvironment:venue};
+  if(mode==='results'&&detail.Tournaments?.length&&m.fitpEnvironment){const copy={...m};delete copy.fitpEnvironment;return copy;}
+  return m;
+ });
  if(JSON.stringify(old)!==JSON.stringify(next)){data[id]=next;}
  const pending=rows.filter(m=>m.opponentPending).length;
  console.log(JSON.stringify({id,files:files.length,slots:slots.size,draws:links.length,games:games.length,observed:rows.length,pending,results:rows.filter(m=>m.score).length}));

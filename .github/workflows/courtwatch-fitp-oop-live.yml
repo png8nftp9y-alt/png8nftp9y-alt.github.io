@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['src/v3/fitp-pdf.py','.github/workflows/courtwatch-fitp-oop-live.yml','src/v3/fitp-oop.mjs','cloudflare/app-api/scripts/fitp-oop.mjs']
+    paths: ['cloudflare/app-api/scripts/fitp-conditions.mjs','cloudflare/app-api/lib/fitp-conditions.mjs','src/v3/fitp-pdf.py','.github/workflows/courtwatch-fitp-oop-live.yml','src/v3/fitp-oop.mjs','cloudflare/app-api/scripts/fitp-oop.mjs']
 permissions: {contents: read}
 concurrency:
   group: courtwatch-fitp-live-publication
@@ -55,3 +55,22 @@ jobs:
           R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
           R2_BUCKET: ${{ secrets.R2_BUCKET }}
         run: node cloudflare/app-api/scripts/fitp-oop.mjs oop merge
+
+  conditions:
+    name: FITP superfici e ambiente
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - run: |
+          command -v pdftotext || (sudo apt-get update -qq && sudo apt-get install -y poppler-utils)
+          node --test src/v3/fitp-courts-profile.test.mjs
+      - name: Leggi regolamenti dal catalogo FITP
+        env:
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_BUCKET: ${{ secrets.R2_BUCKET }}
+        run: node cloudflare/app-api/scripts/fitp-conditions.mjs
