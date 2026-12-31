@@ -788,7 +788,7 @@ function playerHasFitpMembership(player) {
 }
 function personalPlayerAffiliationHtml(player) {
  const country=foreignPlayerCountry(player);
- const club=displayPlayerClub(player?.club);
+ const club=observedClubText(player);
  if(player?.membershipCard && club)
    return esc(club) + (country ? ' ·' + nationalityHtml(country) : '');
  return country ? nationalityHtml(country) : esc(club || (playerHasFitpMembership(player) ? 'Tesseramento da completare' : ''));
@@ -3685,6 +3685,10 @@ function weeklyActiveTournament(tournament, today = iso(new Date())) {
   return {...tournament,people,playerIds:people.map(p=>p.playerId),players:people.map(p=>p.calendarListLabel?`${p.playerName} ${p.calendarListLabel}`:p.playerName)};
 }
 
+function observedClubText(player) {
+ if(!player?.fitpClubCity&&!player?.fitpClubRegion&&!player?.fitpClubProvince)return displayPlayerClub(player?.club);
+ return opponentFitpClubText({club:player.club,clubCity:player.fitpClubCity,clubProvince:player.fitpClubProvince,clubRegion:player.fitpClubRegion});
+}
 function renderPlayers() {
   const competingPlayers=activeTournamentPlayers();
   const compareNames = new Intl.Collator("it", {sensitivity: "base"}).compare;
@@ -3699,7 +3703,7 @@ function renderPlayers() {
   $("playersList").innerHTML = ps
     .map((p) => {
       const n = tournamentCounts.get(p.id) || 0,
-        club = esc(displayPlayerClub(p.club) || (playerHasFitpMembership(p) ? "Tesseramento da completare" : "")),
+        club = esc(observedClubText(p) || (playerHasFitpMembership(p) ? "Tesseramento da completare" : "")),
         card = p.membershipCard ? `tessera ${p.membershipCard}` : "",
         nation = esc(foreignPlayerCountryLabel(p));
       return `<div class="playerRow" role="link" tabindex="0" data-profile="${esc(p.id)}"><div class="avatar${competingPlayers.has(p.id) ? ' avatarCompeting' : ''}"${competingPlayers.has(p.id) ? ' title="In gara in un torneo" aria-label="In gara in un torneo"' : ''}>${initials(p.name)}</div><div><strong>${esc(readablePerson(p.name))}</strong><small>${[club, esc(card), nation, p.membershipPending ? "Caricamento tornei…" : n ? `${n} ${n === 1 ? "torneo" : "tornei"} monitorati` : "Nessun torneo monitorato"].filter(Boolean).join(" · ")}</small></div>${playerRemovalMode ? `<button type="button" class="playerRowRemove btn" data-remove-player="${esc(p.id)}" aria-label="Rimuovi ${esc(readablePerson(p.name))}">Rimuovi</button>` : "<i>›</i>"}</div>`;
@@ -4271,7 +4275,7 @@ function opponentHistoryMatchRowHtml(match, contextMatches = []) {
       match.status === "completed" || match.retired || match.score
         ? opponentHistoryResultText(match) || "—"
         : readableText(match.status || "Programmato");
-  return `<div class="opponentHistoryMatch unifiedMatchRow" data-stable-match="${esc(stableId)}"><span class="opponentHistoryRound unifiedMatchMeta"><time>${esc(displayDate(match.date) || "data da pubblicare")}</time>${match.fitpConditions?.surface?.includes(" / ")&&match.surface&&!match.surface.includes(" / ")?`<small>${esc(match.surface)}</small>`:""}<span class="matchRoundFull">${esc(fullMatchRoundLabel(match, contextMatches))}</span></span><span class="opponentHistoryOpponent unifiedMatchOpponent"><span class="opponentHistoryMatchup">${matchup}</span></span><strong class="${match.won === true ? "win" : match.won === false ? "loss" : ""}">${esc(outcome)}</strong></div>`;
+  return `<div class="opponentHistoryMatch unifiedMatchRow" data-stable-match="${esc(stableId)}"><span class="opponentHistoryRound unifiedMatchMeta"><time>${esc(displayDate(match.date) || "data da pubblicare")}</time><span class="matchRoundFull">${esc(fullMatchRoundLabel(match, contextMatches))}</span></span><span class="opponentHistoryOpponent unifiedMatchOpponent"><span class="opponentHistoryMatchup">${matchup}</span></span><strong class="${match.won === true ? "win" : match.won === false ? "loss" : ""}">${esc(outcome)}</strong></div>`;
 }
 function doublesPartnerGroupKey(names) {
   // Group participants by plain names; rendered links, flags and rankings can differ per match.
@@ -4904,8 +4908,9 @@ function renderProfile(id) {
       }</div></section>`;
     })
     .join("");
+  const activeCircuits=playerCircuitLinksHtml(p.circuitProfiles||[],p);
   updateMatchContent($("profileContent"),
-    `<div class="card profileHero"><div class="avatar big">${initials(p.name)}</div><div><div class="playerNameWithCircuits"><h2>${esc(readablePerson(p.name))}</h2><span class="playerCircuitProfiles">${playerCircuitLinksHtml(p.circuitProfiles||[],p)}</span></div><p>${[personalPlayerAffiliationHtml(p), playerBirthLabel(p) ? esc(playerBirthLabel(p)) : ""].filter(Boolean).join(" · ")}${p.membershipCard ? " · tessera " + esc(p.membershipCard) : ""}${playerRankingSummary(p)}</p></div></div><div class="card profileTournamentList"><div class="cardHead"><h3>Tornei</h3><span>${byTournament.size}</span></div>${sections || playerTournamentsEmptyHtml(id)}</div>`);
+    `<div class="card profileHero"><div class="avatar big">${initials(p.name)}</div><div><div class="playerNameWithCircuits"><h2>${esc(readablePerson(p.name))}</h2></div>${activeCircuits?`<div class="playerCircuitProfiles" style="margin:.35rem 0"><span style="font-size:.875rem;font-weight:600">Circuiti in cui è attivo</span>${activeCircuits}</div>`:""}<p>${[personalPlayerAffiliationHtml(p), playerBirthLabel(p) ? esc(playerBirthLabel(p)) : ""].filter(Boolean).join(" · ")}${p.membershipCard ? " · tessera " + esc(p.membershipCard) : ""}${playerRankingSummary(p)}</p></div></div><div class="card profileTournamentList"><div class="cardHead"><h3>Tornei</h3><span>${byTournament.size}</span></div>${sections || playerTournamentsEmptyHtml(id)}</div>`);
   loadCurrentPlayerRanking(p);
   $("profileContent")
     .querySelectorAll("[data-open-tournament]")

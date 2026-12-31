@@ -1,3 +1,4 @@
+import {clubProvince} from './club-provinces.mjs';
 import {displayPlayerClub,playerSourceMetadata} from './personal-player-metadata.mjs';
 import {playerCircuitIdentities} from './player-circuit-profiles.mjs';
 import {fitpClubLocation} from './fitp-club-location.mjs';
@@ -87,10 +88,10 @@ export async function enrichFitpMetadata(db,players,prepared){
   p.fitpMetadataUpdatedAt=m.updated_at;
  }
  for(const p of players){
-  delete p.fitpClubCity;delete p.fitpClubRegion;
+  delete p.fitpClubCity;delete p.fitpClubRegion;delete p.fitpClubProvince;
   if(!ids.get(p))continue;
   const place=fitpClubLocation(p.club);
-  if(place){p.fitpClubCity=place.city;p.fitpClubRegion=place.region;}
+  if(place){p.fitpClubCity=place.city;p.fitpClubRegion=place.region;p.fitpClubProvince=clubProvince(place.city,place.region);}
  }
  return players;
 }

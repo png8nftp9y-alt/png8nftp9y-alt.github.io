@@ -275,7 +275,7 @@ const adminHeaders={'Content-Type':'text/html; charset=utf-8','Cache-Control':'n
 const PUBLIC_DATA='https://stored-documents.invalid/dist/v3';
 
 // UI revision 215 is documented in the canonical handoff report.
-// FITP competition conditions use official regulations. Europe badges follow the U16 season limit. The agenda serves v3.js?v=1798501000000000025-fitp-roster through the app shell.
+// FITP competition conditions use official regulations. Europe badges follow the U16 season limit. The agenda serves v3.js?v=1798501000000000028-clubs through the app shell.
 
 const WORKFLOWS=[
   ['FITP risultati live','courtwatch-fitp-results-live.yml'],

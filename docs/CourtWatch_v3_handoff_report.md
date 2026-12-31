@@ -13248,3 +13248,6 @@ Serialize snapshot reads and pace Europe ranking history requests without retrie
 
 ## FITP roster v25
 Show every registered player after the start, keeping only played matches and hiding subscription dates.
+
+## Observed club details v29
+Share club formatting, label active circuits and keep opponent surface details in the tournament header.
