@@ -31,12 +31,12 @@ test('native opponent-entry profiles merge separate singles/doubles registration
  assert.equal(tournaments.size,1);assert.deepEqual(Array.from(tournaments.get('T').subscriptionDates),['2026-09-16','2026-09-17']);
 });
 
-function render(circuit,registrations){
+function render(circuit,registrations,today=circuit==='fitp'?'2026-10-15':'2026-10-27',matches=[]){
  const nodes=new Map(),node=id=>{if(!nodes.has(id))nodes.set(id,{hidden:false,innerHTML:'',classList:{add(){},remove(){}},querySelectorAll:()=>[]});return nodes.get(id)};
  const tournament={id:'T',circuit,name:'Test Tournament',startDate:'2026-10-16',endDate:'2026-10-18',playerIds:['one','two'],people:[{playerId:'one',playerName:'First Player',subscriptionDates:['2026-09-16']},{playerId:'two',playerName:'Second Player',subscriptionDates:['2026-09-17','2026-09-18']}]};
  if(registrations)tournament.people[0].subscriptionRegistrations=registrations;
  const drawLoads=[],internationalDrawLoads=[];
- const context={updateMatchContent:(container,markup)=>{container.innerHTML=markup;return true},loadInternationalTournamentDrawLinks:t=>internationalDrawLoads.push(t),iso:d=>d.toISOString().slice(0,10),Date:class extends Date{constructor(...args){super(...(args.length?args:['2026-10-27T12:00:00Z']))}},loadInlineFitpDrawLinks:t=>drawLoads.push(t),$:node,groups:()=>[tournament],tournamentKey:t=>t.id,tournamentPageKey:'T',openTournamentPlayerKeys:new Set(),saveUiState(){},circuit:t=>t.circuit,Map,Set,state:{data:{matches:[],players:[]}},readablePerson:v=>v,readableText:v=>v,esc:v=>String(v||''),participantDesignation:()=>'',participantDesignationHtml:()=>'',nationalityHtml:()=>'',monitoredNationality:()=>'',teRankHtml:()=>'',matchHistorySectionsHtml:()=>'',tournamentOfficialUrl:()=>'',tournamentAcceptanceUrl:()=>'',tournamentPlace:()=>'',tournamentMapsUrl:()=>'',tournamentDrawLinks:()=>'',tournamentSurfaceLabel:()=>'',bindParticipantNavigation(){},displayDate:v=>String(v||'').split('-').reverse().join('-')};
+ const context={updateMatchContent:(container,markup)=>{container.innerHTML=markup;return true},loadInternationalTournamentDrawLinks:t=>internationalDrawLoads.push(t),iso:d=>d.toISOString().slice(0,10),Date:class extends Date{constructor(...args){super(...(args.length?args:[today+'T12:00:00Z']))}},loadInlineFitpDrawLinks:t=>drawLoads.push(t),$:node,groups:()=>[tournament],tournamentKey:t=>t.id,tournamentPageKey:'T',openTournamentPlayerKeys:new Set(),saveUiState(){},circuit:t=>t.circuit,Map,Set,state:{data:{matches,players:[]}},readablePerson:v=>v,readableText:v=>v,esc:v=>String(v||''),participantDesignation:()=>'',participantDesignationHtml:()=>'',nationalityHtml:()=>'',monitoredNationality:()=>'',teRankHtml:()=>'',matchHistorySectionsHtml:rows=>rows.map(m=>m.id).join(' '),tournamentOfficialUrl:()=>'',tournamentAcceptanceUrl:()=>'',tournamentPlace:()=>'',tournamentMapsUrl:()=>'',tournamentDrawLinks:()=>'',tournamentSurfaceLabel:()=>'',bindParticipantNavigation(){},displayDate:v=>String(v||'').split('-').reverse().join('-')};
  vm.createContext(context);vm.runInContext(ui.slice(ui.indexOf('function eventDateLabel('),ui.indexOf('async function removeCalendarEventFromPage(')),context);vm.runInContext(ui.slice(ui.indexOf('function fitpTournamentSubscriptionHtml('),ui.indexOf('const renderProfileWithoutStats')),context);context.renderTournament('T');assert.equal(drawLoads.length,circuit==='fitp'?1:0);assert.equal(internationalDrawLoads.length,circuit==='tennis-europe'?1:0);if(internationalDrawLoads.length)assert.equal(internationalDrawLoads[0],tournament);if(drawLoads.length)assert.equal(drawLoads[0],tournament);return node('profileContent').innerHTML;
 }
 test('real tournament renderer shows each FITP player date, retains multiple dates and leaves ITF/Europe unchanged',()=>{
@@ -69,4 +69,13 @@ test('category/date pairs preserve singles and doubles without inventing associa
 test('tournament status renders each category beside its own date, including missing dates',()=>{
  const html=render('fitp',[{category:'Singolare Under 14 Maschile',subscriptionDate:'2026-09-16'},{category:'Doppio Under 14 Maschile',subscriptionDate:'2026-09-18'},{category:'Doppio Misto',subscriptionDate:''}]);
  assert.match(html,/Iscritto · <span class="fitpSubscriptionDate">Singolare Under 14 Maschile · <time datetime="2026-09-16">16-09-2026<\/time>; Doppio Under 14 Maschile · <time datetime="2026-09-18">18-09-2026<\/time>; Doppio Misto · Data iscrizione non disponibile/);
+});
+
+test('FITP start day and later show outcomes only, including walkovers',()=>{
+ const row={circuit:'fitp',playerId:'one',tournamentName:'Test Tournament'};
+ for(const date of ['2026-10-16','2026-10-27']){
+   const html=render('fitp',null,date,[{...row,id:'played-row',score:'6-2 6-1'},{...row,id:'wo-row',walkover:true},{...row,id:'pending-row',status:'scheduled'}]);
+   assert.match(html,/played-row/);assert.match(html,/wo-row/);
+   assert.doesNotMatch(html,/pending-row|Second Player|fitpSubscriptionDate|Iscritto/);
+ }
 });

@@ -2922,7 +2922,26 @@ function agendaOopRows(items) {
    const k=slotKey(r);
    slots.set(k,slots.has(k)?null:r);
  }
+ // A qualified opponent can replace a provisional Q after court order changes.
+ const movedQ=m=>{
+   if(!timed(m)||kind(m)!=='S'||!m.opponentPending||m.score||m.outcomeConfirmed||
+      !/^Q\d*$/i.test(m.opponentEntryTypes?.[0]||'')||!m.time||!(m.round||m.roundLabel))return false;
+   const category=r=>{
+     const v=String(r.categoryCode||r.event||r.draw||'').toUpperCase();
+     const sex=/FEMMINILE|\bSF/.test(v)?'F':/MASCHILE|\bSM/.test(v)?'M':'';
+     return sex+(v.match(/(?:S[MF]U?|UNDER\s*|\bU)(\d{1,2})\b/)?.[1]||'');
+   };
+   const candidates=output.filter(r=>timed(r)&&!r.opponentPending&&!r.conditionalFitp&&r.opponent&&
+     r.playerId===m.playerId&&r.competitionId===m.competitionId&&day(r)===day(m)&&kind(r)==='S'&&
+     text(r.court)===text(m.court)&&r.time===m.time&&category(r)&&category(r)===category(m)&&
+     (!r.drawUrl||!m.drawUrl||r.drawUrl===m.drawUrl)&&
+     (!r.fitpDrawMatch||!m.fitpDrawMatch||r.fitpDrawMatch===m.fitpDrawMatch)&&
+     (m.round&&r.round?round(r)===round(m):m.roundLabel&&text(r.roundLabel)===text(m.roundLabel))&&
+     (/^Q\d*$/i.test(r.opponentEntryTypes?.[0]||'')||r.walkover||r.outcomeConfirmed));
+   return candidates.length===1;
+ };
  items=output.filter(m=>{
+   if(movedQ(m))return false;
    if(!timed(m)||!(m.conditionalFitp||m.opponentPending)||m.score||m.outcomeConfirmed)return true;
    const r=slots.get(slotKey(m));
    if(!r||m.fitpDrawMatch&&r.fitpDrawMatch&&m.fitpDrawMatch!==r.fitpDrawMatch)return true;
@@ -4407,7 +4426,7 @@ function opponentFitpClubText(metadata) {
   return loc.length?`${name} (${loc.join(', ')})`:name;
 }
 function opponentAgeLabel(profile,year=new Date().getFullYear()){
-  const birth=Number(profile?.birthYear);
+  const birth=Number(profile?.birthYear||String(profile?.birthDate||profile?.dateOfBirth||'').slice(0,4));
   if(!Number.isInteger(birth)||birth<1900||birth>year||profile?.birthYearStatus==='conflict')return '';
   const age=year-birth;
   if(age>=35)return 'O'+Math.min(90,5*Math.floor(age/5));
@@ -4433,7 +4452,10 @@ function opponentSeasonAge(data,today=iso(new Date())){
     }
   }
   for(const t of data.ageEntries||[]){
-    if(/^\d{4}-\d{2}-\d{2}/.test(t.startDate||'')&&t.startDate.slice(0,4)===today.slice(0,4))collect(t);
+    if(/^\d{4}-\d{2}-\d{2}/.test(t.startDate||'')&&t.startDate.slice(0,4)===today.slice(0,4)){
+      collect(t);
+      for(const entry of t.subscriptionRegistrations||[])if(entry&&!entry.withdrawn&&!/ritirat|withdraw|excluded|removed/i.test([entry.status,entry.entryStatus].join(' ')))collect(entry);
+    }
   }
   const sources=data.ageMatches?[{matches:data.ageMatches}]:data.tournaments||[];
   for(const t of sources)for(const m of t.matches||[]){
@@ -5403,10 +5425,16 @@ function renderTournament(key) {
     openTournamentPlayerKeys.clear();
     saveUiState();
   }
+  const startFitp=String(t.qualificationStartDate||t.startDate||t.officialStartDate||'').slice(0,10);
+  const startedFitp=circuit(t)==='fitp'&&!t.manualEvent&&!!startFitp&&startFitp<=iso(new Date());
+  const playedFitp=m=>!m.bye&&!m.cancelled&&!m.opponentPending&&(
+    m.outcomeConfirmed===true||m.walkover||m.retired||/^(completed|finished|played|retired|walkover|w\/?o)$/i.test(m.status||'')||
+    /\d\s*[-:]\s*\d|w\s*\/?\s*o\b|n\.\s*d\./i.test(m.score||m.result||'')&&!/live|progress|suspended/i.test(m.status||''));
   const source = circuit(t),
     matches = (state.data.matches || [])
       .filter(
         (m) =>
+          (!startedFitp||playedFitp(m))&&
           circuit(m) === source &&
           (t.competitionId && m.competitionId
             ? String(m.competitionId) === String(t.competitionId)
@@ -5440,6 +5468,7 @@ function renderTournament(key) {
   const futureEurope = !t.manualEvent && source === 'tennis-europe' && String(t.startDate || '') > iso(new Date());
   const multiPlayer = (t.playerIds || []).length > 1 || byPlayer.size > 1;
   const sections = [...byPlayer.values()]
+    .filter(group=>!startedFitp||group.matches.length)
     .map((group) => {
       const rows = group.matches.map(m=>m.fitpConditions?{...m,fitpConditions:null}:m);
       const playerKey = key + "|" + group.playerId,
@@ -5479,8 +5508,8 @@ function renderTournament(key) {
               : source === "itf" ? rows.find(row=>row.playerItfRanking)?.playerItfRanking||playerRecord?.itfJuniorRanking : "";
       const europeCategories = futureTournamentEuropeCategories(group.entry, rows, t);
       const matchRows = matchHistorySectionsHtml(rows);
-      const playerHeading = `<button class="inlinePlayerLink" data-open-player="${esc(group.playerId)}">${esc(readablePerson(group.playerName))}${["tennis-europe","itf"].includes(source)?"":participantDesignationHtml(rows.map(row=>participantDesignation(row,"player")).find(x=>/^(Q|WC|LL)$/.test(x))||"")}${nationalityHtml(playerNationality)}${futureEurope ? `<span class="teRanking" data-future-europe-ranking="${esc(group.playerId)}" data-future-europe-categories="${esc(europeCategories.join(","))}">${playerRankingCache.has(String(group.playerId)) ? esc(" · " + futureTournamentEuropeRanking(playerRecord, playerRankingCache.get(String(group.playerId)), europeCategories)) : ""}</span>` : ""}${!futureEurope && playerRanking ? (["tennis-europe", "itf"].includes(source) ? teRankHtml(playerRanking) : ` <span class="playerRanking">· classifica ${esc(readableText(playerRanking))}</span>`) : ""}</button>`;
-      return `<section class="tournamentPlayer" data-tournament-player="${esc(playerKey)}"><div class="playerSectionHead${multiPlayer ? " expandableTournamentPlayer" : ""}">${playerHeading}<span>${liveLabel ? `<b class="acceptanceLiveLabel">${itfAcceptanceUrl ? `<a class="acceptanceListTextLink" href="${esc(itfAcceptanceUrl)}" target="_blank" rel="noopener">Acceptance list</a>` : "Acceptance list"}: ${esc(liveLabel)}</b>` : rows.length ? `${rows.length} ${rows.length === 1 ? "partita" : "partite"}` : t.manualEvent ? "" : "Iscritto"}${!t.manualEvent && source === "fitp" ? ` · ${fitpTournamentSubscriptionHtml({...group.entry, circuit:source})}` : ""}</span>${multiPlayer && rows.length ? '<button class="tournamentToggle tournamentPlayerToggle" type="button" aria-expanded="' + String(open) + '" aria-label="' + (open ? "Nascondi partite" : "Mostra partite") + '">⌄</button>' : ""}</div><div class="tournamentPlayerMatches"${open ? "" : " hidden"}>${matchRows}</div></section>`;
+      const playerHeading = `<button class="inlinePlayerLink" data-open-player="${esc(group.playerId)}">${esc(readablePerson(group.playerName))}${nationalityHtml(playerNationality)}${futureEurope ? `<span class="teRanking" data-future-europe-ranking="${esc(group.playerId)}" data-future-europe-categories="${esc(europeCategories.join(","))}">${playerRankingCache.has(String(group.playerId)) ? esc(" · " + futureTournamentEuropeRanking(playerRecord, playerRankingCache.get(String(group.playerId)), europeCategories)) : ""}</span>` : ""}${!futureEurope && playerRanking ? (["tennis-europe", "itf"].includes(source) ? teRankHtml(playerRanking) : ` <span class="playerRanking">· classifica ${esc(readableText(playerRanking))}</span>`) : ""}</button>`;
+      return `<section class="tournamentPlayer" data-tournament-player="${esc(playerKey)}"><div class="playerSectionHead${multiPlayer ? " expandableTournamentPlayer" : ""}">${playerHeading}<span>${liveLabel ? `<b class="acceptanceLiveLabel">${itfAcceptanceUrl ? `<a class="acceptanceListTextLink" href="${esc(itfAcceptanceUrl)}" target="_blank" rel="noopener">Acceptance list</a>` : "Acceptance list"}: ${esc(liveLabel)}</b>` : rows.length ? `${rows.length} ${rows.length === 1 ? "partita" : "partite"}` : t.manualEvent ? "" : "Iscritto"}${!startedFitp && !t.manualEvent && source === "fitp" ? ` · ${fitpTournamentSubscriptionHtml({...group.entry, circuit:source})}` : ""}</span>${multiPlayer && rows.length ? '<button class="tournamentToggle tournamentPlayerToggle" type="button" aria-expanded="' + String(open) + '" aria-label="' + (open ? "Nascondi partite" : "Mostra partite") + '">⌄</button>' : ""}</div><div class="tournamentPlayerMatches"${open ? "" : " hidden"}>${matchRows}</div></section>`;
     })
     .join("");
   const officialUrl = tournamentOfficialUrl(t),

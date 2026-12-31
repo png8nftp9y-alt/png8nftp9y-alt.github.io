@@ -13236,3 +13236,6 @@ Check both header calls with age context, external link safety and the U16 to U1
 
 ## FITP agenda and profiles v21
 Group surfaces in headers, hide tournament seeds, reconcile agenda rows and retain active registrations. Read existing linked draws for opponent cards.
+
+## FITP tournament and mobile agenda v22
+Remove tournament designations, show played matches after start, resolve renumbered qualifiers and use seasonal registration categories.

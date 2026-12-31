@@ -246,7 +246,8 @@ async function universalOpponentHistory(env,options){
   linkedHistory
  ]));
  const ageEntries=entries.filter(t=>!personalTournamentWithdrawn({...t,acceptanceCode:String(t.acceptanceCode||'').trim()})).map(t=>({
-   startDate:t.startDate,event:t.event,draw:t.draw,categoryCode:t.categoryCode,category:t.category,ageCategory:t.ageCategory
+   startDate:t.startDate,event:t.event,draw:t.draw,categoryCode:t.categoryCode,category:t.category,ageCategory:t.ageCategory,
+   subscriptionRegistrations:(Array.isArray(t.subscriptionRegistrations)?t.subscriptionRegistrations:[]).filter(r=>r&&!r.withdrawn&&!/withdraw|ritirat|removed|excluded/i.test([r.status,r.entryStatus].join(' '))).map(r=>({category:r.category,event:r.event,categoryCode:r.categoryCode,draw:r.draw}))
  }));
  const confirmedPresence=await itfDrawParticipationTournaments(env.DB,[identity||{name:request.name,sourceCircuit:request.sourceCircuit,sourcePlayerId:request.profileId}]);
  entries.push(...confirmedPresence);
@@ -274,7 +275,7 @@ const adminHeaders={'Content-Type':'text/html; charset=utf-8','Cache-Control':'n
 const PUBLIC_DATA='https://stored-documents.invalid/dist/v3';
 
 // UI revision 215 is documented in the canonical handoff report.
-// FITP competition conditions use official regulations. Europe badges follow the U16 season limit. The agenda serves v3.js?v=1798501000000000021-fitp-agenda through the app shell.
+// FITP competition conditions use official regulations. Europe badges follow the U16 season limit. The agenda serves v3.js?v=1798501000000000022-fitp-agenda through the app shell.
 
 const WORKFLOWS=[
   ['FITP risultati live','courtwatch-fitp-results-live.yml'],

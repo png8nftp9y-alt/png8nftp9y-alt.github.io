@@ -45,3 +45,22 @@ test('a provisional slot with no draw ID is replaced only in the same category',
  assert.equal(c.agendaOopRows([old,row]).length,1);
  assert.equal(c.agendaOopRows([{...old,event:'SM14'},row]).length,2);
 });
+test('mobile: Q moves from fifth to fourth and is resolved by walkover',()=>{
+ const slot={...m,event:'SM',court:'Campo 3',time:'16:30',roundLabel:'1° turno',round:'1',opponentEntryTypes:['Q']};
+ const old={...slot,fitpDrawMatch:'',event:'Singolare Maschile',courtMatchNumber:5,opponentPending:true,opponent:'Avversario da definire',outcomeConfirmed:false,status:'scheduled'};
+ const actual={...slot,courtMatchNumber:4,score:'W/O',walkover:true,won:true};
+ for(const rows of [[old,actual],[actual,old]]){
+ const shown=c.agendaOopRows(rows);assert.equal(shown.length,1);assert.equal(shown[0],actual);
+ }
+ for(const change of [{event:'SM14'},{round:'2'},{court:'Campo 2'},{time:'17:00'},{manual:true},{fitpDrawMatch:'other'}])
+ assert.equal(c.agendaOopRows([actual,{...old,...change}]).length,2);
+});
+test('opponent age uses lowest current personal registration, changes in January',()=>{
+ for(const name of ['opponentAgeLabel','opponentSeasonAge']){
+ const a=source.indexOf('function '+name+'(');vm.runInContext(source.slice(a,source.indexOf('\n}',a)+2),c);
+ }
+ const data={ageEntries:[{startDate:'2026-12-01',subscriptionRegistrations:[{category:'Singolare Maschile Under 10'},{category:'SM14'}]},{startDate:'2027-01-03',subscriptionRegistrations:[{category:'SM12'}]}]};
+ assert.equal(c.opponentSeasonAge(data,'2026-12-31'),'U10*');
+ assert.equal(c.opponentSeasonAge(data,'2027-01-01'),'U12*');
+ assert.equal(c.opponentSeasonAge({profile:{birthYear:2010}},'2027-01-01'),'U18');
+});
