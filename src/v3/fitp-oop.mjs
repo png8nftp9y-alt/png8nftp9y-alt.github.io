@@ -269,12 +269,16 @@ export function mergeSlot(slots,conflicts,s){
  slots.set(k,s);return true;
 }
 
-// Exact user-authorized exclusion. The official document explicitly states
-// no play on the 1 January holiday. A replacement PDF must be parsed normally.
+// Exact official no-play documents verified by native ID, filename and bytes.
+// A replacement PDF must be parsed normally; unknown empty PDFs still fail.
 export function excludedOopPdf(competitionId,file,sha256){
- if(String(competitionId).toUpperCase()==='AE3025E8-4AB2-4E1C-81E3-5E4AA048EFAC'&&
-    file==='orariodigioco_20270101.pdf'&&
-    sha256==='0dd3eae1b675fcbf14d1fd5f1cfaf2b475e225790cd6f6734cd611c6d72ab2d4')return {date:'2027-01-01',reason:'official_no_play_holiday'};
+ const versions={
+  'AE3025E8-4AB2-4E1C-81E3-5E4AA048EFAC':'0dd3eae1b675fcbf14d1fd5f1cfaf2b475e225790cd6f6734cd611c6d72ab2d4',
+  '718EF2DE-C633-474C-B60C-4108D13A1061':'278aa3ac253a6ed605a2187609491c9863964536a05f7213a968fd07d59ea939',
+  '45C4B175-59AF-49AF-8B6E-539D1B1E3EB6':'56a7131b084a05f020ceae1d08b370d6b514cb3a3f4fd32de107e9ed1912ea44'
+ };
+ const id=String(competitionId).toUpperCase();
+ if(Object.hasOwn(versions,id)&&file==='orariodigioco_20270101.pdf'&&sha256===versions[id])return {date:'2027-01-01',reason:'official_no_play_holiday'};
  return null;
 }
 

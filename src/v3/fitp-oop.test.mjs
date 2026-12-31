@@ -361,3 +361,18 @@ test('only the exact Ancona holiday PDF version is excluded; replacement and oth
  const check=source.indexOf('const excluded=excludedOopPdf(id,file,hash);');assert(check>source.indexOf('hash=hashOf(bytes)'));assert(check<source.indexOf('const pages=decode(bytes)'));
  assert.match(source,/if\(!parsed.length\)throw Error\('PDF senza incontri riconosciuti'\)/);
 });
+
+test('both verified Tolentino no-play notices are exact exclusions, never a tournament-wide or empty-PDF exemption',()=>{
+ const file='orariodigioco_20270101.pdf',rows=[
+  ['718EF2DE-C633-474C-B60C-4108D13A1061','278aa3ac253a6ed605a2187609491c9863964536a05f7213a968fd07d59ea939'],
+  ['45C4B175-59AF-49AF-8B6E-539D1B1E3EB6','56a7131b084a05f020ceae1d08b370d6b514cb3a3f4fd32de107e9ed1912ea44']
+ ];
+ for(const [id,hash] of rows){
+  assert.deepEqual(excludedOopPdf(id,file,hash),{date:'2027-01-01',reason:'official_no_play_holiday'});
+  assert(excludedOopPdf(id.toLowerCase(),file,hash));
+  for(const args of [[id,file,'0'.repeat(64)],[id,file,undefined],[id,'orariodigioco_20261231.pdf',hash],[id,'orariodigioco_20270102.pdf',hash],[id,'another_20270101.pdf',hash],['OTHER',file,hash]])assert.equal(excludedOopPdf(...args),null);
+ }
+ assert.equal(excludedOopPdf(rows[0][0],file,rows[1][1]),null);
+ assert.equal(excludedOopPdf('UNKNOWN',file,undefined),null);
+ assert.deepEqual(activeFiles([file,'orariodigioco_20261231.pdf','orariodigioco_20270102.pdf'],'2026-12-31'),['orariodigioco_20261231.pdf',file,'orariodigioco_20270102.pdf']);
+});
