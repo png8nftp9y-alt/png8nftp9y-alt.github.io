@@ -13230,3 +13230,6 @@ Use existing FITP results details for indoor and outdoor labels. Parse official 
 
 ## FITP tournament heading verification
 Check tournament heading with and without player conditions. Parse wrapped birth years and final draws in official FITP rules. Retry partial records once on parser upgrade.
+
+## Europe profile badges
+Check both header calls with age context, external link safety and the U16 to U18 transition. No runtime changes.
