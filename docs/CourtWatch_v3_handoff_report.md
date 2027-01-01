@@ -13257,3 +13257,5 @@ Load both shared club formatters in the isolated affiliation tests. No runtime c
 
 ## FITP age fallback v31
 Use NOR or NOF only when no age category can be assigned and sex is known.
+
+ITF discovery 2027-01-01T08:39:53.985Z: 0 newly discovered future tournaments; Meta ordinary only for new IDs; incomplete queue preserved.
