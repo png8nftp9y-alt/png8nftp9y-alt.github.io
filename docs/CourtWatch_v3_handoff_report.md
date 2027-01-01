@@ -13265,3 +13265,6 @@ Keep long OOP alternatives together, refresh PDF cache and allow 10 minutes per 
 
 ## Agenda and profile restore v35
 Constrain chronological columns and wait for durable history before displaying an empty profile. Align browser fixture season.
+
+## Ranking season v36
+Use the requested date for current ranking eligibility. Cover U14 rollover without changing historical matches.

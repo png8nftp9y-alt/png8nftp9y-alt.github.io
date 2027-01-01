@@ -3,11 +3,12 @@ import {currentRankingCategoryAllowed} from './current-ranking-category.mjs';
 const normalize=v=>String(v||'').normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
 const variants=v=>{const n=normalize(v);return [...new Set([n,n.split(' ').reverse().join(' ')].filter(Boolean))];};
 export async function completeAppRankings(db,players,matches,latestDates,today=new Date().toLocaleDateString('en-CA',{timeZone:'Europe/Rome'})){
+ const seasonYear=Number(String(today).slice(0,4))||undefined;
  const targets=[];
  for(const p of players)for(const category of ['B14','G14','B16','G16']){
   const sex=String(p.sex||p.gender||'').toUpperCase();if((sex==='M'&&category[0]!=='B')||(sex==='F'&&category[0]!=='G'))continue;
   const key=category.endsWith('14')?'u14':'u16';
-  if(p.tennisEuropeRankings?.[key]||!currentRankingCategoryAllowed(category,p)||!latestDates[category])continue;
+  if(p.tennisEuropeRankings?.[key]||!currentRankingCategoryAllowed(category,p,seasonYear)||!latestDates[category])continue;
   targets.push({person:p,name:p.name,category,date:today,key,current:true,profileId:p.sourceCircuit==='tennis-europe'?p.sourcePlayerId||'':''});
  }
  for(const m of matches){

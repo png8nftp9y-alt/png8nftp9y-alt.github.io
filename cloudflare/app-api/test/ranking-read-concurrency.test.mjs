@@ -18,3 +18,11 @@ test('failed ranking page stops queued reads without retrying',async()=>{
  await assert.rejects(completeAppRankings(db,players(),[],{G14:'2026-10-13'},'2026-10-14'),/D1 unavailable/);
  assert.equal(reads,4);
 });
+test('ranking eligibility follows the requested season over New Year',async()=>{
+ for(const [date,expected] of [['2026-12-31',1],['2027-01-01',0]]){
+  let reads=0;
+  const db={prepare(){return{bind(){return{all:async()=>{reads++;return {results:[]}}}}}}};
+  await completeAppRankings(db,[players()[0]],[],{G14:date},date);
+  assert.equal(reads,expected,date);
+ }
+});
