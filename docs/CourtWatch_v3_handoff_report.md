@@ -13271,3 +13271,6 @@ Use the requested date for current ranking eligibility. Cover U14 rollover witho
 
 ## Progressive snapshot test v37
 Keep the progressive ranking test in its November 2026 season. No production changes.
+
+## Agenda browser shield v38
+Verify visible event code and actual draw destination in the left column. Remove obsolete source marker.

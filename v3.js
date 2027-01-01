@@ -19,7 +19,6 @@ function recordStartupTiming(stage, started, detail = {}) {
 const V3 = location.origin + "/app/api/documents/";
 // Release contracts: location.origin+'/app/api' and background refresh outside opponent profiles.
 // Functional-shield contracts retained across formatting:
-// ${agendaDrawCodeHtml(m,itemTournament)}</div>${omitSchedule ? "" : `<${whenTag} class="agendaWhenDetails
 // stats.innerHTML='<span class="scheduledTournamentLabel">PROGRAMMATO</span>'
 // statSpans[0].hidden=profileOutcomeFilter!=='all'
 const PRIVATE_API = location.origin + "/app/api";

@@ -72,7 +72,6 @@ const openSection=async section=>{
 };
 try{
   const appSource=await fs.readFile(path.join(root,'v3.js'),'utf8');
-  requireCheck(appSource.includes('${agendaDrawCodeHtml(m,itemTournament)}</div><${whenTag} class="agendaWhenDetails'),'sigla evento linkata al tabellone nella colonna sinistra');
   requireCheck(appSource.includes('agendaRoundOopLink')&&appSource.includes('agendaWhenDetails${oopUrl'), 'collegamenti OOP separati dal link tabellone');
   await page.goto(base+'/v3.html',{waitUntil:'domcontentloaded',timeout:30000});
   await openSection('players');
@@ -127,6 +126,25 @@ try{
   await page.locator('#brandHome').click();await page.locator('#homeView.active').waitFor({state:'visible'});
   requireCheck(await page.locator('#homeView.active').isVisible(),'logo torna alla home');
   await openSection('agenda');
+  // Exercise the actual left column even on a day without a published draw.
+  const drawLinkOk=await page.evaluate(()=>{
+    const original=state.data.agenda;
+    const playerId=[...state.selected][0];
+    const drawUrl='https://example.test/draw/gs14';
+    try {
+      state.data.agenda=[{id:'shield-draw',playerId,playerName:'Shield Player',date:iso(state.agenda),
+        circuit:'tennis-europe',competitionId:'shield-draw',tournamentName:'Shield Cup',
+        event:'GS14',round:'Quarter final',time:'10:00',court:'Court 1',opponent:'Opponent',drawUrl}];
+      renderAgenda();
+      const column=document.querySelector('#dailyAgenda [data-stable-match="shield-draw"] > .agendaWhen');
+      const badge=column?.querySelector('.agendaRoundLabels a.drawCode.tournamentDrawLink');
+      const schedule=column?.querySelector('.agendaWhenDetails');
+      return Boolean(badge?.getClientRects().length && badge.textContent.trim()==='GS14' &&
+        badge.href===drawUrl && schedule && !schedule.contains(badge) &&
+        (badge.compareDocumentPosition(schedule) & Node.DOCUMENT_POSITION_FOLLOWING));
+    } finally {state.data.agenda=original;renderAgenda();}
+  });
+  requireCheck(drawLinkOk,'sigla evento linkata al tabellone nella colonna sinistra');
   const agendaDate=await page.locator('#agendaToday').textContent();
   await page.locator('#nextAgenda').click();await page.locator('#prevAgenda').click();
   requireCheck(await page.locator('#dailyAgenda').isVisible()&&await page.locator('#agendaToday').textContent()===agendaDate,'navigazione agenda');
