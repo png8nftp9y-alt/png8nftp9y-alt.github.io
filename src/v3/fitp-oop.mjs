@@ -184,6 +184,13 @@ export function bindProfiles(detail,games,owners){
  const set=ids.get(name(p.name));if(set?.size>1)p.ambiguous=true;p.profileId=set?.size===1?[...set][0]:'';if(ages.has(p.profileId))p.entryAge='U'+ages.get(p.profileId);
  }
 }
+export function pendingDrawRound(games,slot,owner){
+ if(!slot.date || !owner.membershipCard || !/singolare/i.test(slot.category))return '';
+ const matches=games.filter(g=>g.date===slot.date && /^S[MF]/.test(g.categoryCode) &&
+   acceptsSlot(g.categoryCode,slot) && g.teams.some(team=>team.length===1 && !team[0].ambiguous &&
+   String(team[0].profileId||team[0].drawCard||'')===String(owner.membershipCard)));
+ return matches.length===1 ? matches[0].roundLabel || '' : '';
+}
 export function project(t,players,slots,games,onlyScheduled=false){
  const identities=new Map();
  for(const p of players){
@@ -242,7 +249,7 @@ export function project(t,players,slots,games,onlyScheduled=false){
  return [{round:g.round,roundLabel:g.roundLabel,drawUrl:g.url,playerSeed:p.seed,playerEntryType:p.entry,opponentEntryTypes:['Q']}];
  });
  }):[];
- out.set(owner.id+'|'+id,{...timing,...(open.length===1?open[0]:{}),...futureFields,id,matchId:id,source:'fitp_oop',circuit:'fitp',competitionId:t.competitionId,tournamentName:t.name,playerId:owner.id,playerName:owner.name,event:category,draw:category,opponent:unresolved?'Avversario da definire':options.join(' oppure '),...(options.length>1?{opponentOptions:options}:{}),opponentPending:true,status:'scheduled',matchType:/doppio/i.test(category)?'doubles':'singles'});
+ out.set(owner.id+'|'+id,{...timing,...(open.length===1?open[0]:{}),...futureFields,roundLabel:futureFields.roundLabel||(open.length===1?open[0].roundLabel:undefined)||(!future && !open.length ? pendingDrawRound(games,s,owner) : undefined),id,matchId:id,source:'fitp_oop',circuit:'fitp',competitionId:t.competitionId,tournamentName:t.name,playerId:owner.id,playerName:owner.name,event:category,draw:category,opponent:unresolved?'Avversario da definire':options.join(' oppure '),...(options.length>1?{opponentOptions:options}:{}),opponentPending:true,status:'scheduled',matchType:/doppio/i.test(category)?'doubles':'singles'});
  }
  }
  }

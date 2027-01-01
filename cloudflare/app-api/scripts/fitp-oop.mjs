@@ -11,7 +11,7 @@ import {pacedFitpFetch} from '../lib/fitp-paced-fetch.mjs';
 import {singlesCategories,splitLive,acceptsSlot,updateSchedule,fitpGate,excludedOopPdf,activeFiles,phaseComplete,reuseClosed,fullPass,liveCatalog,mergeSlot,day,parse,drawRows,project,bindProfiles} from '../../../src/v3/fitp-oop.mjs';
 const mode=process.argv[2],merge=process.argv[3]==='merge',count=8,index=Number(process.env.SHARD);
 if(!['oop','results'].includes(mode)||!process.env.GITHUB_RUN_ID||(!merge&&(!Number.isInteger(index)||index<0||index>=count)))throw Error('invalid live job');
-const run=process.env.GITHUB_RUN_ID+'-'+process.env.GITHUB_RUN_ATTEMPT,deadline=Date.now()+205000;
+const run=process.env.GITHUB_RUN_ID+'-'+process.env.GITHUB_RUN_ATTEMPT,deadline=Date.now()+(mode==='results'&&!merge?505000:205000);
 const today=process.env.FITP_DAY||new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Rome'}).format(new Date());
 const archive=privateR2Client(),root='fitp/oop-v1/live',read=async k=>await (await archive.get(root+'/'+k+'.json'))?.json();
 const state=await read(mode+'-state')||{},data=await read('matches')||{},publishedSchedule=await read('schedule'),schedule=publishedSchedule||{};
@@ -194,7 +194,7 @@ async function acquire(t,i,second){
   metrics.pdfRead++;
   const excluded=excludedOopPdf(id,file,hash);
   if(excluded){metrics.pdfExcluded++;console.log('FITP_OOP_EXCLUDED',JSON.stringify({id,file,hash,...excluded}));continue;}
-  if(filesCache[path]?.hash===hash&&Array.isArray(filesCache[path].parsed)&&(!d||filesCache[path].parsed.every(s=>s.date===d))){
+  if(filesCache[path]?.layout===6&&filesCache[path]?.hash===hash&&Array.isArray(filesCache[path].parsed)&&(!d||filesCache[path].parsed.every(s=>s.date===d))){
    parsed=filesCache[path].parsed;metrics.pdfReused++;nextFiles[path]=filesCache[path];
   }else{
    const pages=decode(bytes);
@@ -204,7 +204,7 @@ async function acquire(t,i,second){
    parsed=parse(pages,file,(court,n)=>{invalid=true;console.warn(id,'OOP_CELL',d,court,n);});
    if(!parsed.length)throw Error('PDF senza incontri riconosciuti');
    if(invalid||parsed.some(m=>m.clockMissing))slotIssues=incomplete=true;
-   else nextFiles[path]={hash,parsed};
+   else nextFiles[path]={hash,parsed,layout:6};
   }
  }catch(e){failed('OOP '+d,e);if(stop)break;continue;}
  for(const s of parsed){

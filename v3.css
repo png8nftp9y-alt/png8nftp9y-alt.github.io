@@ -749,3 +749,17 @@ button,a,[role="link"],summary{touch-action:manipulation}
 .agendaMatchRow .agendaItem:has(.fitpAgendaLabels){grid-template-columns: minmax(0,148px) minmax(0,1fr);gap:12px}
 @media(max-width:480px){.agendaMatchRow .agendaItem:has(.fitpAgendaLabels){grid-template-columns:minmax(0,42%) minmax(0,1fr);gap:8px}}
 .opponentProfileRanking .opponentAgeBadge{display:table;padding:2px 7px;border-radius:6px;color:#175785;background:#e7f1f8;font-size:12px;font-weight:700;margin-bottom:4px}
+
+/* Agenda cronologica: stessa fascia oraria, intestazioni per torneo. */
+.agendaTimeSlot {display:flex;flex-wrap:wrap;gap:8px;align-items:stretch}
+.agendaTimeSlot + .agendaTimeSlot {margin-top:9px}
+.agendaTimeSlot > .chronologicalAgendaBlock {min-width:0;flex:1 1 370px;margin:0;border-top:0}
+.agendaTimeSlot > .chronologicalAgendaBlock.simultaneous-2 {flex:2 1 748px}
+.agendaTimeSlot > .chronologicalAgendaBlock.simultaneous-3 {flex:3 1 1126px}
+.agendaTimeSlot .agendaTournamentBlock .agendaMatchRow {grid-template-columns:repeat(auto-fit,minmax(min(100%,370px),1fr))}
+.agendaTimeSlot .agendaTournamentHead {flex-wrap:wrap;height:auto;gap:6px}
+.agendaTimeSlot .agendaTournamentHead > div {min-width:0;max-width:100%;overflow-wrap:anywhere}
+.agendaTimeSlot .agendaTournamentBadges {flex-wrap:wrap}
+.profileHero .observedDetails,.profileHero .observedDetails .playerAllRankings {color:#000;line-height:1.55}
+.profileHero .observedDetails > span {display:block}
+.profileHero .observedDetails .playerAllRankings:empty {display:none}

@@ -1,9 +1,12 @@
 import xml.etree.ElementTree as ET,sys,re,json
+class Word(str): pass
 def coordinates(page):
  words=[]
  for w in page.findall('.//{*}word'):
   x,y,r,b=[float(w.get(k)) for k in ('xMin','yMin','xMax','yMax')]
-  words.append(((x+r)/2,(y+b)/2,w.text or ''))
+  token=Word(w.text or '')
+  token.left,token.right=x,r
+  words.append(((x+r)/2,(y+b)/2,token))
  return words
 
 def parse(words):
@@ -89,6 +92,19 @@ def parse(words):
  labels=[label for _,label in courts]
  courts=[(x,label+(' · '+str(j+1) if labels.count(label)>1 else '')) for j,(x,label) in enumerate(courts)]
  cells=[]
+ # Keep contiguous alternative names together across estimated column edges.
+ for _,line in lines[i+1:]:
+  if not any(t.lower() in ('o','oppure') for _,t in line):continue
+  start=0
+  for end in range(1,len(line)+1):
+   if end<len(line) and line[end][1].left-line[end-1][1].right<7:continue
+   run=line[start:end]
+   if len(run)>=3 and any(t.lower() in ('o','oppure') for _,t in run):
+    midpoint=(run[0][1].left+run[-1][1].right)/2
+    axis=min((a for a,_ in courts),key=lambda a:abs(a-midpoint))
+    if abs(axis-midpoint)<15:
+     line[start:end]=[(axis,t) for _,t in run]
+   start=end
  for j,(x,court) in enumerate(courts):
   left=(x+courts[j-1][0])/2 if j else (x-(courts[1][0]-x)/2 if len(courts)>1 else 0)
   right=(x+courts[j+1][0])/2 if j+1<len(courts) else 1e6

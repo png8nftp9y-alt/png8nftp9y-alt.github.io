@@ -15,6 +15,9 @@ test('personal header shows only foreign nationality and never adds a sex label'
  assert.equal(context.personalPlayerAffiliationHtml({nationality:'SUI'}),'flag:SUI');
  assert.equal(context.personalPlayerAffiliationHtml({name:'Pietro Sala',membershipCard:'4537099241',nationality:'ITA',club:'CT Decimomannu'}),'Ct Decimomannu ·flag:SUI');
  assert.equal(context.foreignPlayerCountry({name:'Pietro Sala',membershipCard:'999',nationality:'ITA'}),'');
- assert.ok(source.includes('[personalPlayerAffiliationHtml(p), playerBirthLabel(p)'));
+ assert.ok(source.includes('[esc(playerBirthLabel(p)),personalPlayerAffiliationHtml(p)'));
+ const hero=source.split('class="card profileHero"')[1].split('class="card profileTournamentList"')[0];
+ assert.ok(!hero.includes('membershipCard'));
+ assert.ok(hero.includes('playerRankingSummary(p)'));
  assert.equal(source.includes('</span></div>${personalNationalityHtml(p)}<p>'),false);
 });
