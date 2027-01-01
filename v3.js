@@ -1249,6 +1249,8 @@ function refreshVisibleData() {
   const wanted=visibleSnapshotRequest();if(!wanted){visibleSnapshotKey='';return;}
   if(!state.data||visibleSnapshotKey===wanted.key)return;
   if(wanted.playerId&&!state.data.players?.some(p=>p.id===wanted.playerId))return;
+  // A full startup request already includes the player. Keep it alive during cache restore.
+  if (wanted.playerId && state.initialMatchProjectionPending && activeProjectionController?.projectionUrl === APP_API) return;
   visibleSnapshotKey=wanted.key;
   const group=PLAYER_GROUP,epoch=state.playerSelectionEpoch||0,manualRevision=state.manualCalendarRevision||0;
   // Navigation owns priority: stop queued work for a view no longer requested.
@@ -1361,7 +1363,9 @@ async function readDurableProjection(key = LAST_GOOD_CACHE) {
 async function restoreDurableProjection() {
   const group = PLAYER_GROUP, epoch = state.playerSelectionEpoch || 0,
     version = state.completeProjectionVersion || 0;
-  const saved = await readDurableProjection();
+  let saved;
+  try { saved = await readDurableProjection(); }
+  finally { state.restoringPlayerHistory = false; }
   // An old disk read must never overwrite an API update or another group.
   if (group !== PLAYER_GROUP || epoch !== (state.playerSelectionEpoch || 0) ||
       version !== (state.completeProjectionVersion || 0)) return false;
@@ -5900,6 +5904,8 @@ function route() {
     });
     return;
   }
+  if (player && state.restoringPlayerHistory && state.initialMatchProjectionPending &&
+      !state.data?.matches?.some(m => m.playerId === decodeURIComponent(player[1]))) return;
   if (player && (!state.data || (state.initialMatchProjectionPending &&
       (!hasAvailablePlayerProfile(decodeURIComponent(player[1])) || shouldKeepPlayerRefreshPreview(decodeURIComponent(player[1])))))) {
     Promise.resolve(initialProjectionRequest || load()).then(() => {
@@ -7273,6 +7279,7 @@ async function startCourtWatch() {
   wireAccount();
   // Start the network immediately; mobile IndexedDB may take seconds to open.
   opponentDurableRestore = restoreDurableOpponents();
+  state.restoringPlayerHistory = true;
   const restoring = Promise.all([restoreDurableProjection(), opponentDurableRestore]);
   initialProjectionRequest = load(null,null,true);
   route();
@@ -7284,8 +7291,9 @@ async function startCourtWatch() {
   loadAccount();
   refreshMatchAnalysisStatus();
   restoring.then(([restored]) => {
-    if (!restored) return;
+    if (!restored && !(state.initialMatchProjectionPending && location.hash.startsWith("#player/"))) return;
     route();
+    if (!state.data) return;
     renderedDataSignature = renderDataSignature(state.data);
     syncLabel(state.data, true);
     restoreUiScroll();

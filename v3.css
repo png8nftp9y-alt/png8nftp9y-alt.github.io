@@ -756,7 +756,8 @@ button,a,[role="link"],summary{touch-action:manipulation}
 .agendaTimeSlot > .chronologicalAgendaBlock {min-width:0;flex:1 1 370px;margin:0;border-top:0}
 .agendaTimeSlot > .chronologicalAgendaBlock.simultaneous-2 {flex:2 1 748px}
 .agendaTimeSlot > .chronologicalAgendaBlock.simultaneous-3 {flex:3 1 1126px}
-.agendaTimeSlot .agendaTournamentBlock .agendaMatchRow {grid-template-columns:repeat(auto-fit,minmax(min(100%,370px),1fr))}
+.agendaTimeSlot .agendaTournamentBlock .agendaMatchRow {display:flex;flex-wrap:wrap;align-items:stretch}
+.agendaTimeSlot .agendaMatchRow > .agendaItem {flex:1 1 370px;box-sizing:border-box;min-width:0;max-width:100%;height:auto;grid-template-rows:auto;align-content:start}
 .agendaTimeSlot .agendaTournamentHead {flex-wrap:wrap;height:auto;gap:6px}
 .agendaTimeSlot .agendaTournamentHead > div {min-width:0;max-width:100%;overflow-wrap:anywhere}
 .agendaTimeSlot .agendaTournamentBadges {flex-wrap:wrap}

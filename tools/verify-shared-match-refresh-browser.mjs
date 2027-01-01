@@ -21,6 +21,12 @@ try {
     const targetGroup = group === 'main' ? 'others' : 'main';
     const targetPlayer = {id: 'fixture-' + targetGroup, name: 'Destination ' + targetGroup, userAdded: true};
     await page.addInitScript(() => {
+      // Match the fixture season while preserving native navigation timing on reload.
+      const RealDate = Date, offset = RealDate.parse('2026-10-15T12:00:00Z') - RealDate.now();
+      window.Date = class extends RealDate {
+        constructor(...args) { super(...(args.length ? args : [RealDate.now()+offset])); }
+        static now() { return RealDate.now()+offset; }
+      };
       window.setInterval = () => 0;
       window.observedProfileCounts = [];
       window.observedEmptyOpponent = false;

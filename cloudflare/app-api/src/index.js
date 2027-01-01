@@ -275,7 +275,7 @@ const adminHeaders={'Content-Type':'text/html; charset=utf-8','Cache-Control':'n
 const PUBLIC_DATA='https://stored-documents.invalid/dist/v3';
 
 // UI revision 215 is documented in the canonical handoff report.
-// Observed and opponent headers share FITP club formatting. FITP competition conditions use official regulations. Europe badges follow the U16 season limit. The agenda serves v3.js?v=1798501000000000033b-agenda through the app shell.
+// Observed and opponent headers share FITP club formatting. FITP competition conditions use official regulations. Europe badges follow the U16 season limit. The agenda serves v3.js?v=1798501000000000035-agenda through the app shell.
 
 const WORKFLOWS=[
   ['FITP risultati live','courtwatch-fitp-results-live.yml'],

@@ -13262,3 +13262,6 @@ ITF discovery 2027-01-01T08:39:53.985Z: 0 newly discovered future tournaments; M
 
 ## Agenda and FITP results v34
 Keep long OOP alternatives together, refresh PDF cache and allow 10 minutes per results shard. Observed details on separate lines, no visible membership number. Consistent tournament headers in chronological agenda, missing schedule and round handling.
+
+## Agenda and profile restore v35
+Constrain chronological columns and wait for durable history before displaying an empty profile. Align browser fixture season.
