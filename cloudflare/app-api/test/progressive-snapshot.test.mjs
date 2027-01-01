@@ -43,7 +43,9 @@ test('a ranking failure retains the complete first response and emits no private
  const response=progressiveSnapshot({group:'main',players:[],matches:[],tournaments:[{id:'kept'}]},async()=>{throw Error('private SQL details')});
  const reader=response.body.getReader();assert.equal((await read(reader)).data.tournaments[0].id,'kept');assert.deepEqual(await read(reader),{type:'rankings_error'});assert.equal((await reader.read()).done,true);
 });
-test('real full snapshot returns before ranking SELECT resolves; final fields match ordinary JSON with zero writes',async()=>{
+test('real full snapshot returns before ranking SELECT resolves; final fields match ordinary JSON with zero writes',async t=>{
+ // Exercise the G14 publication in its own season, including the real API date defaults.
+ t.mock.timers.enable({apis:['Date'],now:Date.parse('2026-11-15T14:00:00Z')});
  const d=database({identityMapping:true});let release,block=false,rankingStarted=false;
  try{
   await d.query(readFileSync(new URL('../lib/itf-junior-ranking-schema.sql',import.meta.url),'utf8'));

@@ -13268,3 +13268,6 @@ Constrain chronological columns and wait for durable history before displaying a
 
 ## Ranking season v36
 Use the requested date for current ranking eligibility. Cover U14 rollover without changing historical matches.
+
+## Progressive snapshot test v37
+Keep the progressive ranking test in its November 2026 season. No production changes.
