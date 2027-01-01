@@ -1,6 +1,6 @@
 {
   "version": "cw-v3-agenda-first",
-  "generatedAt": "2027-01-01T22:54:36.334Z",
+  "generatedAt": "2027-01-01T23:28:56.830Z",
   "status": "tennis_europe_acceptance_complete_draw_parser_v2_applied",
   "source": "Merged sharded acceptance output classified from official row colors (green MD, yellow Q, dark orange A), with section fallback.",
   "coverageFrom": "2025-12-18",
@@ -189,7 +189,7 @@
       "playerName": "Virginia Cereghini",
       "sourcePage": "https://te.tournamentsoftware.com/sport/acceptancelist.aspx?id=3C1CD1F8-C436-4BD1-93A8-0072F2A83ADB",
       "entryStatus": "confirmed_on_acceptance_list",
-      "calendarState": "pre_tournament_acceptance",
+      "calendarState": "draw_check_pending_or_empty",
       "acceptanceListPublished": true,
       "acceptanceEvent": "GS16",
       "acceptanceList": "Main",
@@ -200,8 +200,10 @@
       "acceptanceClassificationSource": "official_row_color",
       "acceptanceLastUpdated": "01/01/2027 16:28 GMT",
       "acceptanceRow": "18 [ITA] Virginia Cereghini Italy 2013 #611 1 21.60",
-      "lastAcceptanceSync": "2027-01-01T22:35:58.617Z",
-      "status": "detected"
+      "lastAcceptanceSync": "2027-01-01T23:06:16.078Z",
+      "status": "detected",
+      "lastDrawCheck": "2027-01-01T23:28:59.300Z",
+      "drawVerificationInconclusive": true
     },
     {
       "circuit": "tennis-europe",
@@ -244,9 +246,9 @@
       "calendarListLabel": "Q-21",
       "wildCard": false,
       "acceptanceClassificationSource": "official_row_color",
-      "acceptanceLastUpdated": "01/01/2027 13:22 GMT",
+      "acceptanceLastUpdated": "01/01/2027 22:43 GMT",
       "acceptanceRow": "21 [ITA] Virginia Cereghini Italy 2013 #98 1 21.60",
-      "lastAcceptanceSync": "2027-01-01T22:35:58.560Z",
+      "lastAcceptanceSync": "2027-01-01T23:05:55.495Z",
       "status": "detected"
     },
     {
@@ -292,7 +294,7 @@
       "acceptanceClassificationSource": "official_row_color",
       "acceptanceLastUpdated": "01/01/2027 18:23 GMT",
       "acceptanceRow": "20 [ITA] Noemi Paganini Italy 2015 - 1 -",
-      "lastAcceptanceSync": "2027-01-01T22:35:53.552Z",
+      "lastAcceptanceSync": "2027-01-01T23:05:52.425Z",
       "status": "detected"
     },
     {
@@ -15768,8 +15770,8 @@
   ],
   "errors": [],
   "drawRules": {
-    "appliedAt": "2027-01-01T22:54:38.575Z",
-    "today": "2027-01-01",
+    "appliedAt": "2027-01-01T23:28:59.300Z",
+    "today": "2027-01-02",
     "mode": "live_t_minus_1",
     "auditOnly": false,
     "targetPlayerId": null,
@@ -15778,6 +15780,6 @@
     "entriesFound": 50,
     "confirmedInDraw": 0,
     "removedByReliableDrawAbsence": 6,
-    "inconclusiveKept": 0
+    "inconclusiveKept": 1
   }
 }
