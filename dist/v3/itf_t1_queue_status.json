@@ -1,6 +1,6 @@
 {
   "version": 5,
-  "generatedAt": "2027-01-01T15:04:15.954Z",
+  "generatedAt": "2027-01-01T15:21:22.202Z",
   "today": "2027-01-01",
   "windowEnd": "2027-01-04",
   "criterion": "Artefatto acquisito e non vuoto, senza controllo righe/BYE; tutti i gironi RR dichiarati acquisiti; singolare main draw KO escluso nella stessa famiglia RR.",
@@ -11,17 +11,17 @@
     "complete": 1061,
     "cancelledNoDraws": 19,
     "resolved": 1080,
-    "missingDrawsTournaments": 0,
-    "unverifiable": 264,
-    "declaredDraws": 6088,
-    "acquiredDraws": 6088,
-    "missingDraws": 0,
-    "actionableUnverifiable": 4,
+    "missingDrawsTournaments": 1,
+    "unverifiable": 263,
+    "declaredDraws": 6094,
+    "acquiredDraws": 6090,
+    "missingDraws": 4,
+    "actionableUnverifiable": 3,
     "futureUnverifiable": 260,
     "ordinary": {
       "total": 4,
-      "missingDraws": 0,
-      "inventoryRequired": 4
+      "missingDraws": 4,
+      "inventoryRequired": 3
     },
     "extraordinaryA": {
       "total": 0,
@@ -59,7 +59,7 @@
         "missingEvents": [],
         "resolvedEvents": [],
         "needsInventory": true,
-        "checkedAt": "2027-01-01T15:01:08.467Z",
+        "checkedAt": "2027-01-01T15:15:59.161Z",
         "eligibleFrom": "2027-01-03"
       },
       {
@@ -67,15 +67,64 @@
         "tournamentName": "J200 Chandigarh",
         "startDate": "2027-01-04",
         "endDate": "2027-01-09",
-        "status": "inventory_empty",
-        "inventoryError": "empty_inventory",
-        "knownDraws": null,
-        "acquiredDraws": null,
-        "missingDraws": null,
-        "missingEvents": [],
+        "status": "missing",
+        "inventoryError": null,
+        "knownDraws": 6,
+        "acquiredDraws": 2,
+        "missingDraws": 4,
+        "missingEvents": [
+          {
+            "event": "B-S-M-KO",
+            "family": "B-S-M",
+            "structure": "KO",
+            "acquired": false,
+            "reasonCode": "draw_without_players",
+            "detail": "tabellone restituito senza giocatori; acquisizione non completata",
+            "lastError": "draw_not_published_or_incomplete",
+            "lastAttemptAt": "2027-01-01T15:16:59.243Z",
+            "rowParity": null,
+            "sources": []
+          },
+          {
+            "event": "B-D-M-KO",
+            "family": "B-D-M",
+            "structure": "KO",
+            "acquired": false,
+            "reasonCode": "draw_without_players",
+            "detail": "tabellone restituito senza giocatori; acquisizione non completata",
+            "lastError": "draw_not_published_or_incomplete",
+            "lastAttemptAt": "2027-01-01T15:16:59.243Z",
+            "rowParity": null,
+            "sources": []
+          },
+          {
+            "event": "G-S-M-KO",
+            "family": "G-S-M",
+            "structure": "KO",
+            "acquired": false,
+            "reasonCode": "draw_without_players",
+            "detail": "tabellone restituito senza giocatori; acquisizione non completata",
+            "lastError": "draw_not_published_or_incomplete",
+            "lastAttemptAt": "2027-01-01T15:16:59.243Z",
+            "rowParity": null,
+            "sources": []
+          },
+          {
+            "event": "G-D-M-KO",
+            "family": "G-D-M",
+            "structure": "KO",
+            "acquired": false,
+            "reasonCode": "incapsula_blocked",
+            "detail": "richiesta bloccata da Incapsula",
+            "lastError": "GetDrawsheet_incapsula_challenge",
+            "lastAttemptAt": "2027-01-01T15:16:59.243Z",
+            "rowParity": null,
+            "sources": []
+          }
+        ],
         "resolvedEvents": [],
-        "needsInventory": true,
-        "checkedAt": "2027-01-01T15:01:09.682Z",
+        "needsInventory": false,
+        "checkedAt": "2027-01-01T15:16:59.243Z",
         "eligibleFrom": "2027-01-03"
       },
       {
@@ -91,7 +140,7 @@
         "missingEvents": [],
         "resolvedEvents": [],
         "needsInventory": true,
-        "checkedAt": "2027-01-01T15:01:10.444Z",
+        "checkedAt": "2027-01-01T15:15:55.597Z",
         "eligibleFrom": "2027-01-03"
       },
       {
@@ -107,16 +156,20 @@
         "missingEvents": [],
         "resolvedEvents": [],
         "needsInventory": true,
-        "checkedAt": "2027-01-01T15:01:09.959Z",
+        "checkedAt": "2027-01-01T15:15:54.222Z",
         "eligibleFrom": "2027-01-03"
       }
     ],
     "total": 4,
-    "missingDraws": 0,
-    "acquiredDraws": 0,
-    "missingByReason": {},
+    "missingDraws": 4,
+    "acquiredDraws": 2,
+    "missingByReason": {
+      "draw_without_players": 3,
+      "incapsula_blocked": 1
+    },
     "byStatus": {
-      "inventory_empty": 4
+      "inventory_empty": 3,
+      "missing": 1
     }
   },
   "extraordinary": {
@@ -4299,9 +4352,9 @@
     }
   },
   "audit": {
-    "urgentUnverifiable": 4,
+    "urgentUnverifiable": 3,
     "concludedUnverifiable": 0,
-    "actionableUnverifiable": 4,
+    "actionableUnverifiable": 3,
     "futureUnverifiable": 260,
     "blocked": 0
   }
