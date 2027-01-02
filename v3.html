@@ -18,7 +18,7 @@
       html[data-cw-refresh-preview] main.view { pointer-events: none; }
     </style>
     <title>Court Watch</title>
-    <link rel="stylesheet" href="v3.css?v=1798501000000000044-slots" />
+    <link rel="stylesheet" href="v3.css?v=1798501000000000045-slots" />
   </head>
   <body>
     <div class="shell">
@@ -237,13 +237,8 @@
       <main id="playersView" class="view">
         <section class="playersPageLayout">
           <aside>
-        <div class="agendaTopTools">
-          <button id="weeklyAgendaToggle" hidden class="weeklyAgendaToggle" type="button" aria-expanded="false" aria-controls="weeklyAgendaPanel">
-            <span aria-hidden="true">📋</span><strong>Tornei in corso</strong>
-          </button>
-        </div>
-        <section id="weeklyAgendaPanel" class="card weeklyAgendaPanel" hidden>
-          <div hidden><h3 id="weeklyAgendaTitle">Tornei in corso</h3></div>
+        <section id="weeklyAgendaPanel" class="card weeklyAgendaPanel" hidden aria-labelledby="weeklyAgendaTitle">
+          <h3 id="weeklyAgendaTitle">Tornei in corso</h3>
           <div id="weeklyAgendaContent"></div>
         </section>
             <div class="card playersCard" id="playersCard">
@@ -405,7 +400,7 @@
       <div id="calendarEventRemoval" hidden></div>
       <p id="calendarEventError" role="alert"></p>
     </dialog>
-    <script crossorigin="anonymous" src="v3.js?v=1798501000000000044-agenda"></script>
+    <script crossorigin="anonymous" src="v3.js?v=1798501000000000045-agenda"></script>
 
 </body>
 </html>

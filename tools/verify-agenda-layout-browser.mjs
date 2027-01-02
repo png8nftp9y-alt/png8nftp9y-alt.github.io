@@ -56,10 +56,11 @@ try{
    await page.evaluate(()=>{navigationRenderCalls={};});
    await page.locator('#quickSectionNav [data-home-route="players"]').click();
    await page.locator('#playersView.active').waitFor();
-   await page.locator('#playersView #weeklyAgendaToggle').click();
+   await page.locator('#playersView #weeklyAgendaPanel').waitFor();
+   assert.equal(await page.locator('#weeklyAgendaTitle').evaluate(e=>getComputedStyle(e).textAlign),'center');
+   assert.equal(await page.locator('#weeklyAgendaToggle').count(),0);
    assert.equal(await page.locator('#weeklyAgendaContent .weeklyTournament').count(),1);
    assert.equal(await page.locator('#weeklyAgendaContent .weeklyTournament b').count(),3);
-   await page.locator('#weeklyAgendaToggle').click();
    assert.deepEqual(await page.evaluate(()=>navigationRenderCalls),{renderPlayers:1,groups:1},'Players navigation must not rebuild hidden Agenda or Calendar');
    await page.evaluate(()=>{navigationRenderCalls={};});
    await page.locator('#brandHome').click();

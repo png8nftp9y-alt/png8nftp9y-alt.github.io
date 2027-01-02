@@ -3070,12 +3070,8 @@ function agendaMatchRows(matches) {
 }
 function syncWeeklyAgendaVisibility(tournamentGroups) {
   const visible = weeklyAgendaTournaments(tournamentGroups).length > 0;
-  $("weeklyAgendaToggle").hidden = !visible;
-  if (!visible) {
-    $("weeklyAgendaPanel").hidden = true;
-    $("weeklyAgendaContent").innerHTML = "";
-    $("weeklyAgendaToggle").setAttribute("aria-expanded", "false");
-  }
+  $("weeklyAgendaPanel").hidden = !visible;
+  if (!visible) $("weeklyAgendaContent").innerHTML = "";
   return visible;
 }
 function weeklyAgendaTournaments(tournamentGroups) {
@@ -3693,10 +3689,7 @@ function observedClubText(player) {
 }
 function renderPlayers() {
   const competingPlayers=activeTournamentPlayers();
-  if($("weeklyAgendaToggle")?.setAttribute){
-    $("weeklyAgendaToggle").hidden=!competingPlayers.size;
-    if(!$("weeklyAgendaPanel").hidden)renderWeeklyAgenda();
-  }
+  if(typeof renderWeeklyAgenda==="function")renderWeeklyAgenda();
   const compareNames = new Intl.Collator("it", {sensitivity: "base"}).compare;
   const ps = [...(state.data.players || [])].sort((a, b) =>
     compareNames(readablePerson(a.name), readablePerson(b.name)),
@@ -6589,13 +6582,6 @@ function wire() {
     state.agenda = new Date();
     syncMonthFromAgenda();
     renderSynchronizedDates();
-  };
-  $("weeklyAgendaToggle").onclick = () => {
-    const panel = $("weeklyAgendaPanel"),
-      opening = panel.hidden;
-    if (opening && state.data) {renderWeeklyAgenda();if ($("weeklyAgendaToggle").hidden) return;}
-    panel.hidden = !opening;
-    $("weeklyAgendaToggle").setAttribute("aria-expanded", String(opening));
   };
   $("datePopover").onclick = (e) => e.stopPropagation();
   $("toggleAll").onclick = () => {

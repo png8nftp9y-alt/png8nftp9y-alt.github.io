@@ -31,14 +31,14 @@ function currentWeekHarness(today='2026-12-09') {
 test('players show ongoing tournaments independently of the agenda date',()=>{
  const h=currentWeekHarness();
  for(const [date,expected] of [['2026-12-05',true],['2026-12-06',true],['2026-12-12',true],['2026-12-13',true]]){
-  h.select(date);assert.equal(h.c.syncWeeklyAgendaVisibility(),expected);assert.equal(h.node('weeklyAgendaToggle').hidden,!expected);
+  h.select(date);assert.equal(h.c.syncWeeklyAgendaVisibility(),expected);assert.equal(h.node('weeklyAgendaPanel').hidden,!expected);
  }
  h.tournaments[0].endDate='2026-12-08';h.select('2026-12-07');assert.equal(h.c.syncWeeklyAgendaVisibility(),false);
 });
-test('hiding the control closes the panel and resets expanded state',()=>{
- const h=currentWeekHarness();h.node('weeklyAgendaPanel').hidden=false;h.node('weeklyAgendaToggle')['aria-expanded']='true';
+test('empty current tournaments hide the panel and clear its content',()=>{
+ const h=currentWeekHarness();h.node('weeklyAgendaPanel').hidden=false;
  h.tournaments.length=0;h.select('2026-12-20');h.c.syncWeeklyAgendaVisibility();
- assert.equal(h.node('weeklyAgendaPanel').hidden,true);assert.equal(h.node('weeklyAgendaToggle')['aria-expanded'],'false');assert.equal(h.node('weeklyAgendaContent').innerHTML,'');
+ assert.equal(h.node('weeklyAgendaPanel').hidden,true);assert.equal(h.node('weeklyAgendaContent').innerHTML,'');
 });
 test('list contains only tournaments covering today',()=>{
  const h=currentWeekHarness();h.tournaments.push({name:'Other',startDate:'2026-12-10',endDate:'2026-12-15',players:['Other']});
