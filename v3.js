@@ -3047,8 +3047,11 @@ function agendaMatchRows(matches) {
   }
   return groups.flatMap((group) => {
     const rows = [];
-    for (let i = 0; i < group.matches.length; i += 3)
-      rows.push(group.matches.slice(i, i + 3));
+    for(let i=0;i<group.matches.length;){
+      const size=group.matches.length-i===4?2:3;
+      rows.push(group.matches.slice(i,i+size));
+      i+=size;
+    }
     return rows;
   });
 }
@@ -3218,9 +3221,12 @@ function renderAgenda() {
     });
     timeline.sort((a,b) => a.at - b.at || a.rank - b.rank);
     blocks = [];
+    const remaining=new Map();
+    for(const {at} of timeline)remaining.set(at,(remaining.get(at)||0)+1);
     for (const {group,m,at} of timeline) {
-      if (!Number.isFinite(at) || blocks.at(-1)?.at !== at || blocks.at(-1).size === 3)
-        blocks.push({at,size:0,groups:[]});
+      if (!Number.isFinite(at) || blocks.at(-1)?.at !== at || blocks.at(-1).size === blocks.at(-1).limit)
+        blocks.push({at,size:0,limit:remaining.get(at)===4?2:3,groups:[]});
+      remaining.set(at,remaining.get(at)-1);
       const slot = blocks.at(-1);
       slot.size++;
       if (slot.groups.at(-1)?.group !== group)
@@ -3274,7 +3280,7 @@ function renderAgenda() {
   };
   const markup = blocks.length
     ? `<div class="agendaList">${blocks.map(block => isChronological
-        ? `<div class="agendaTimeSlot">${block.groups.map(renderGroup).join("")}</div>`
+        ? `<div class="agendaTimeSlot slots-${block.size}">${block.groups.map(renderGroup).join("")}</div>`
         : renderGroup(block)).join("")}</div>`
     : '<div class="empty">Nessuna partita confermata per questa giornata.</div>';
   const dailyAgenda = $("dailyAgenda");
@@ -3686,7 +3692,7 @@ function renderPlayers() {
   $("playersList").innerHTML = ps
     .map((p) => {
       const n = tournamentCounts.get(p.id) || 0,
-        club = esc(observedClubText(p) || (playerHasFitpMembership(p) ? "Tesseramento da completare" : "")),
+        club = esc(displayPlayerClub(p.club) || (playerHasFitpMembership(p) ? "Tesseramento da completare" : "")),
         card = p.membershipCard ? `tessera ${p.membershipCard}` : "",
         nation = esc(foreignPlayerCountryLabel(p));
       return `<div class="playerRow" role="link" tabindex="0" data-profile="${esc(p.id)}"><div class="avatar${competingPlayers.has(p.id) ? ' avatarCompeting' : ''}"${competingPlayers.has(p.id) ? ' title="In gara in un torneo" aria-label="In gara in un torneo"' : ''}>${initials(p.name)}</div><div><strong>${esc(readablePerson(p.name))}</strong><small>${[club, esc(card), nation, p.membershipPending ? "Caricamento tornei…" : n ? `${n} ${n === 1 ? "torneo" : "tornei"} monitorati` : "Nessun torneo monitorato"].filter(Boolean).join(" · ")}</small></div>${playerRemovalMode ? `<button type="button" class="playerRowRemove btn" data-remove-player="${esc(p.id)}" aria-label="Rimuovi ${esc(readablePerson(p.name))}">Rimuovi</button>` : "<i>›</i>"}</div>`;
@@ -4916,7 +4922,7 @@ function renderProfile(id) {
     .join("");
   const activeCircuits=playerCircuitLinksHtml(p.circuitProfiles||[],p);
   updateMatchContent($("profileContent"),
-    `<div class="card profileHero"><div class="avatar big">${initials(p.name)}</div><div><div class="playerNameWithCircuits"><h2>${esc(readablePerson(p.name))}</h2></div>${activeCircuits?`<div class="playerCircuitProfiles" style="margin:.35rem 0"><span style="font-size:.875rem;font-weight:600;color:var(--muted)">Circuiti in cui è attivo</span>${activeCircuits}</div>`:""}<p><span class="observedDetails">${[esc(playerBirthLabel(p)),personalPlayerAffiliationHtml(p)].filter(Boolean).map(line=>`<span>${line}</span>`).join("")}${playerRankingSummary(p)}</span></p></div></div><div class="card profileTournamentList"><div class="cardHead"><h3>Tornei</h3><span>${byTournament.size}</span></div>${sections || playerTournamentsEmptyHtml(id)}</div>`);
+    `<div class="card profileHero"><div class="avatar big">${initials(p.name)}</div><div><div class="playerNameWithCircuits"><h2>${esc(readablePerson(p.name))}</h2></div>${activeCircuits?`<div class="playerCircuitProfiles" style="margin:.35rem 0"><span style="font-size:.875rem;font-weight:600;color:var(--muted)">Circuiti in cui è attivo</span>${activeCircuits}</div>`:""}<p><span class="observedDetails">${[esc(playerBirthLabel(p)),personalPlayerAffiliationHtml(p)].map((line,i)=>line?`<span class="${i?"profileClub":"profileBirth"}">${line}</span>`:"").join("")}${playerRankingSummary(p)}</span></p></div></div><div class="card profileTournamentList"><div class="cardHead"><h3>Tornei</h3><span>${byTournament.size}</span></div>${sections || playerTournamentsEmptyHtml(id)}</div>`);
   loadCurrentPlayerRanking(p);
   $("profileContent")
     .querySelectorAll("[data-open-tournament]")
@@ -7369,12 +7375,20 @@ function fitpObservedDrawRows(t, rows) {
     for(const draw of Array.isArray(person.draws)?person.draws:[])add(draw);
     add(person);
   }
-  const competitionId=fitpInlineCompetitionId(t);
+  const competitionId=fitpInlineCompetitionId(t),direct=new Map();
   for(const match of state.data?.matches||[]){
     if(!ids.has(String(match.playerId))||String(match.circuit||'fitp')!=='fitp')continue;
     if(!competitionId||String(match.competitionId||'').toUpperCase()!==competitionId)continue;
+    const phase=String(match.fitpDrawMatch||'').split('|');
+    if(phase.length===2&&phase[0]&&phase[1]&&match.drawUrl){
+      const key=phase[0].toUpperCase(),d=describe({url:match.drawUrl});
+      const code=fitpObservedCategoryKey(match.event)||fitpObservedCategoryKey(match.draw);
+      if(key===d.phaseId&&code)direct.set(key,{url:match.drawUrl,categoryCode:code,label:code,phase:match.phase||''});
+    }
     add(match);
   }
+  const known=new Set(rows.map(row=>describe(row).phaseId));
+  rows=[...rows,...[...direct].filter(([key])=>!known.has(key)).map(([,row])=>row)];
   const candidates=rows.map(row=>({row,descriptor:describe(row)})),selected=new Set();
   for(const item of evidence){
     const category=candidates.filter(({descriptor:d})=>!item.category||d.category===item.category);
@@ -7395,6 +7409,7 @@ function fitpObservedDrawRows(t, rows) {
   const players=(state.data?.players||[]).filter(player=>ids.has(String(player.id)));
   const people=Array.isArray(t.people)?t.people:[];
   return rows.filter(row=>{
+    if(!row.playerCards?.length&&!row.participants?.length&&direct.has(describe(row).phaseId))return true;
     if(Array.isArray(row.playerCards))return players.some(player=>[player.membershipCard,...(player.circuitProfiles||[]).filter(p=>p.circuit==='fitp').map(p=>p.profileId),...people.filter(p=>String(p.playerId)===String(player.id)).map(p=>p.membershipCard)].filter(Boolean).some(card=>row.playerCards.includes(String(card))));
     if(row.participantsLoaded!==true)return selected.has(row);
     return (row.participants||[]).some(participant=>players.some(player=>{
@@ -7426,7 +7441,7 @@ function fitpInlineDrawSlot(t) {
   const id=fitpInlineCompetitionId(t);
   if (!id) return '—';
   const saved=fitpDrawLinkCache.get(id);
-  return `<span data-fitp-draw-links="${esc(id)}">${saved && Date.now()-saved.savedAt<300000 ? publishedFitpDrawHtml(t,saved.draws) : ''}</span>`;
+  return `<span data-fitp-draw-links="${esc(id)}">${saved && Date.now()-saved.savedAt<300000 ? publishedFitpDrawHtml(t,saved.draws) : publishedFitpDrawHtml(t,[])}</span>`;
 }
 async function loadInlineFitpDrawLinks(t) {
   const id=fitpInlineCompetitionId(t);
@@ -7449,7 +7464,7 @@ async function loadInlineFitpDrawLinks(t) {
     fitpDrawLinkRequests.set(requestKey,pending);
   }
   try {const rows=await pending;setFitpDrawSlot(slot(),publishedFitpDrawHtml(t,rows));}
-  catch {setFitpDrawSlot(slot(),'');}
+  catch {setFitpDrawSlot(slot(),publishedFitpDrawHtml(t,[]));}
   finally {if(fitpDrawLinkRequests.get(requestKey)===pending)fitpDrawLinkRequests.delete(requestKey);}
 }
 // FITP_INLINE_DRAW_LINKS_END

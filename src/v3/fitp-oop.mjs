@@ -23,10 +23,14 @@ export function parse(pages,file,onIssue){
  for(const {court,lines,position} of cells){
  const separator=lines.findIndex(s=>/^vs\.?$/i.test(s));
  if(separator<1||!lines[separator+1]){if(onIssue){onIssue(court,position);continue;}throw Error('cella OOP non riconosciuta');}
- const category=lines.find(s=>/singolare|doppio/i.test(s))||'';
+ let categoryEnd=lines.findIndex(s=>/singolare|doppio/i.test(s));
+ let category=lines[categoryEnd]||'';
+ const next=lines[categoryEnd+1];
+ if(categoryEnd>=0 && categoryEnd+2<separator && (/^(?:under|over|u|o)\s*\.?\s*\d{1,2}$/i.test(next)||
+    (/\b(?:under|over|u|o)\s*$/i.test(category)&&/^\d{1,2}$/.test(next))))category+=' '+lines[++categoryEnd];
  const label=lines.slice(0,separator).join(' '),clock=label.match(/\b([01]?\d|2[0-3])[:.]([0-5]\d)\b/);
  const pos=position||((counts.get(court)||0)+1);counts.set(court,pos);
- const start=Math.max(lines.indexOf("ORARIO_ASSENTE"),lines.indexOf(category),lines.slice(0,separator).findLastIndex(s=>/orario (?:e campo )?da definire|\b(?:inizio|seguire|riposo|prima)\b|\d[:.]\d\d/i.test(s)));
+ const start=Math.max(lines.indexOf("ORARIO_ASSENTE"),categoryEnd,lines.slice(0,separator).findLastIndex(s=>/orario (?:e campo )?da definire|\b(?:inizio|seguire|riposo|prima)\b|\d[:.]\d\d/i.test(s)));
  const a=lines.slice(start+1,separator).join(' '),b=lines.slice(separator+1).join(' ').split(/(?=giudice arbitro|ordine di gioco|avviso|pubblicato)/i)[0].trim();
  if(!a||!b){if(onIssue){onIssue(court,position);continue;}throw Error('partecipanti assenti');}
  out.push({schedulePending:/orario (?:e campo )?da definire/i.test(label),courtPending:court.startsWith('Campo da definire')||/orario e campo da definire/i.test(label),clockMissing:lines.includes("ORARIO_ASSENTE"),date,court,courtMatchNumber:pos,time:clock?clock[1].padStart(2,'0')+':'+clock[2]:'',followedBy:/seguire/i.test(label),notBefore:/non\s+prima/i.test(label),afterRest:/riposo/i.test(label),category,a,b});

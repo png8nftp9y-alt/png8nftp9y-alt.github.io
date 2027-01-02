@@ -194,7 +194,7 @@ async function acquire(t,i,second){
   metrics.pdfRead++;
   const excluded=excludedOopPdf(id,file,hash);
   if(excluded){metrics.pdfExcluded++;console.log('FITP_OOP_EXCLUDED',JSON.stringify({id,file,hash,...excluded}));continue;}
-  if(filesCache[path]?.layout===6&&filesCache[path]?.hash===hash&&Array.isArray(filesCache[path].parsed)&&(!d||filesCache[path].parsed.every(s=>s.date===d))){
+  if(filesCache[path]?.layout===7&&filesCache[path]?.hash===hash&&Array.isArray(filesCache[path].parsed)&&(!d||filesCache[path].parsed.every(s=>s.date===d))){
    parsed=filesCache[path].parsed;metrics.pdfReused++;nextFiles[path]=filesCache[path];
   }else{
    const pages=decode(bytes);
@@ -204,7 +204,7 @@ async function acquire(t,i,second){
    parsed=parse(pages,file,(court,n)=>{invalid=true;console.warn(id,'OOP_CELL',d,court,n);});
    if(!parsed.length)throw Error('PDF senza incontri riconosciuti');
    if(invalid||parsed.some(m=>m.clockMissing))slotIssues=incomplete=true;
-   else nextFiles[path]={hash,parsed,layout:6};
+   else nextFiles[path]={hash,parsed,layout:7};
   }
  }catch(e){failed('OOP '+d,e);if(stop)break;continue;}
  for(const s of parsed){

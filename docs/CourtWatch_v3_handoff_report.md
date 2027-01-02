@@ -13281,3 +13281,6 @@ ITF discovery 2027-01-02T08:39:53.572Z: 0 newly discovered future tournaments; M
 Increment agenda JavaScript cache version.
 
 ITF Meta extraordinary 2027-01-02T12:26:35.714Z: attempted 1, acquired 0, ordinary 0, extraordinary 1. Partial metadata preserved; official D1 sync follows.
+
+## Agenda and profile restore v40
+Align simultaneous matches, simplify profile details and handle wrapped FITP categories and confirmed draw links.

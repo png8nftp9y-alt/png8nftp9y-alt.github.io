@@ -764,3 +764,31 @@ button,a,[role="link"],summary{touch-action:manipulation}
 .profileHero .observedDetails,.profileHero .observedDetails .playerAllRankings {color:#000;line-height:1.55}
 .profileHero .observedDetails > span {display:block}
 .profileHero .observedDetails .playerAllRankings:empty {display:none}
+
+/* Share the header track across tournaments at the same time. */
+@supports (grid-template-rows: subgrid) {
+ @media(min-width:820px) {
+  .agendaTimeSlot.slots-2 {--columns:2}
+ }
+ @media(min-width:1180px) {
+  .agendaTimeSlot.slots-3 {--columns:3}
+ }
+ .agendaTimeSlot {display:grid;grid-template-columns:repeat(var(--columns,1),minmax(0,1fr));gap:0 8px}
+ .agendaTimeSlot > .chronologicalAgendaBlock {display:grid;grid-template-columns:minmax(0,1fr);grid-row:span 2;grid-template-rows:subgrid;row-gap:0}
+ .agendaTimeSlot > .simultaneous-2 {grid-column:span min(2,var(--columns,1))}
+ .agendaTimeSlot > .simultaneous-3 {grid-column:1/-1}
+ .agendaTimeSlot .agendaTournamentMatches {display:grid;grid-template-columns:minmax(0,1fr)}
+ .agendaTimeSlot:not(.slots-1) .agendaTournamentHead {flex-direction:column;align-items:flex-start;justify-content:space-between}
+ .agendaTimeSlot:not(.slots-1) .agendaTournamentBadges {justify-content:flex-start}
+}
+.profileHero .observedDetails {display:grid;gap:4px;color:#334155;font-size:.94rem;line-height:1.45;font-weight:450}
+.profileHero .observedDetails .profileBirth {color:#58677a;font-size:.88rem}
+.profileHero .observedDetails .profileClub {font-weight:600}
+.profileHero .observedDetails .playerAllRankings {margin-top:5px;padding-top:7px;border-top:1px solid #dfe5ec;color:#255477;font-size:.92rem;font-weight:600;overflow-wrap:anywhere}
+/* Tournament view: keep simultaneous matches together when space permits. */
+@media(min-width:820px){
+ .agendaTournamentBlock:not(.chronologicalAgendaBlock) .agendaMatchRow.matches-2 {grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(min-width:1180px){
+ .agendaTournamentBlock:not(.chronologicalAgendaBlock) .agendaMatchRow.matches-3 {grid-template-columns:repeat(3,minmax(0,1fr))}
+}
