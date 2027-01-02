@@ -765,22 +765,37 @@ button,a,[role="link"],summary{touch-action:manipulation}
 .profileHero .observedDetails > span {display:block}
 .profileHero .observedDetails .playerAllRankings:empty {display:none}
 
-/* Share the header track across tournaments at the same time. */
-@supports (grid-template-rows: subgrid) {
- @media(min-width:820px) {
-  .agendaTimeSlot.slots-2 {--columns:2}
- }
- @media(min-width:1180px) {
-  .agendaTimeSlot.slots-3 {--columns:3}
- }
- .agendaTimeSlot {display:grid;grid-template-columns:repeat(var(--columns,1),minmax(0,1fr));gap:0 8px}
- .agendaTimeSlot > .chronologicalAgendaBlock {display:grid;grid-template-columns:minmax(0,1fr);grid-row:span 2;grid-template-rows:subgrid;row-gap:0}
- .agendaTimeSlot > .simultaneous-2 {grid-column:span min(2,var(--columns,1))}
- .agendaTimeSlot > .simultaneous-3 {grid-column:1/-1}
- .agendaTimeSlot .agendaTournamentMatches {display:grid;grid-template-columns:minmax(0,1fr)}
- .agendaTimeSlot:not(.slots-1) .agendaTournamentHead {flex-direction:column;align-items:flex-start;justify-content:space-between}
- .agendaTimeSlot:not(.slots-1) .agendaTournamentBadges {justify-content:flex-start}
+/* Explicit tracks avoid inflated implicit subgrid rows in Safari. */
+.agendaTimeSlot .agendaTournamentHead {min-height:0;height:auto;align-self:stretch;align-content:center;justify-content:space-between;padding:10px 15px}
+.agendaTimeSlot .agendaTournamentMatches {min-width:0;display:grid;grid-template-columns:minmax(0,1fr)}
+.agendaTimeSlot .agendaTournamentBadges {gap:5px}
+@media(min-width:820px){
+ .agendaTimeSlot.slots-2 {--cols:2}
 }
+@media(min-width:1180px){
+ .agendaTimeSlot.slots-3 {--cols:3}
+}
+@media(min-width:820px){
+ .agendaTimeSlot.slots-2 {display:grid}
+}
+@media(min-width:1180px){
+ .agendaTimeSlot.slots-3 {display:grid}
+}
+@media(min-width:820px){
+ .agendaTimeSlot.slots-2 > .chronologicalAgendaBlock {display:contents}
+}
+@media(min-width:1180px){
+ .agendaTimeSlot.slots-3 > .chronologicalAgendaBlock {display:contents}
+}
+.agendaTimeSlot {grid-template-columns:repeat(var(--cols,1),minmax(0,1fr));grid-template-rows:auto auto;align-content:start;row-gap:0}
+.agendaTimeSlot .agendaTournamentHead {grid-row:1;flex-direction:row}
+.agendaTimeSlot .agendaTournamentMatches {grid-row:2}
+.agendaTimeSlot .simultaneous-2 > * {grid-column:span 2}
+.agendaTimeSlot .simultaneous-3 > * {grid-column:span 3}
+#dailyAgenda a.inlinePlayerLink {color:inherit;text-decoration:none;cursor:pointer}
+#dailyAgenda a.inlinePlayerLink:hover {text-decoration:underline}
+.profileHero > .avatar.big {width:76px;height:76px;flex:0 0 76px;font-size:23px}
+#playersList .playerRow {grid-template-columns:auto minmax(0,1fr) auto}
 .profileHero .observedDetails {display:grid;gap:4px;color:#334155;font-size:.94rem;line-height:1.45;font-weight:450}
 .profileHero .observedDetails .profileBirth {color:#58677a;font-size:.88rem}
 .profileHero .observedDetails .profileClub {font-weight:600}

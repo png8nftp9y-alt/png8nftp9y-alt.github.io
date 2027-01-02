@@ -13284,3 +13284,6 @@ ITF Meta extraordinary 2027-01-02T12:26:35.714Z: attempted 1, acquired 0, ordina
 
 ## Agenda and profile restore v40
 Align simultaneous matches, simplify profile details and handle wrapped FITP categories and confirmed draw links.
+
+## Agenda and profile restore v41
+Compact agenda headers, restore player navigation and separate singles by age.

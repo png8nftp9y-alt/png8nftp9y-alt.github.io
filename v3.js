@@ -3286,7 +3286,7 @@ function renderAgenda() {
   const dailyAgenda = $("dailyAgenda");
   const manualMarkup=manualCalendarAgendaHtml(key, agendaTournaments);
   const combinedMarkup=manualMarkup ? (blocks.length ? markup.replace('<div class="agendaList">','<div class="agendaList">'+manualMarkup) : '<div class="agendaList">'+manualMarkup+'</div>') : markup;
-  if (!updateDailyAgenda(dailyAgenda, combinedMarkup)) return;
+  if (!updateDailyAgenda(dailyAgenda, combinedMarkup) && dailyAgenda.querySelector?.('[data-open-player]')?.onclick) return;
   dailyAgenda.querySelectorAll("[data-open-tournament]").forEach(
     (x) =>
       (x.onclick = (event) => {
@@ -3681,21 +3681,13 @@ function observedClubText(player) {
 function renderPlayers() {
   const competingPlayers=activeTournamentPlayers();
   const compareNames = new Intl.Collator("it", {sensitivity: "base"}).compare;
-  const tournamentCounts = new Map();
-  for (const tournament of state.data.tournaments || []) {
-    if (active(tournament)) tournamentCounts.set(tournament.playerId, (tournamentCounts.get(tournament.playerId) || 0) + 1);
-  }
   const ps = [...(state.data.players || [])].sort((a, b) =>
     compareNames(readablePerson(a.name), readablePerson(b.name)),
   );
   $("playerTotal").textContent = ps.length;
   $("playersList").innerHTML = ps
     .map((p) => {
-      const n = tournamentCounts.get(p.id) || 0,
-        club = esc(displayPlayerClub(p.club) || (playerHasFitpMembership(p) ? "Tesseramento da completare" : "")),
-        card = p.membershipCard ? `tessera ${p.membershipCard}` : "",
-        nation = esc(foreignPlayerCountryLabel(p));
-      return `<div class="playerRow" role="link" tabindex="0" data-profile="${esc(p.id)}"><div class="avatar${competingPlayers.has(p.id) ? ' avatarCompeting' : ''}"${competingPlayers.has(p.id) ? ' title="In gara in un torneo" aria-label="In gara in un torneo"' : ''}>${initials(p.name)}</div><div><strong>${esc(readablePerson(p.name))}</strong><small>${[club, esc(card), nation, p.membershipPending ? "Caricamento tornei…" : n ? `${n} ${n === 1 ? "torneo" : "tornei"} monitorati` : "Nessun torneo monitorato"].filter(Boolean).join(" · ")}</small></div>${playerRemovalMode ? `<button type="button" class="playerRowRemove btn" data-remove-player="${esc(p.id)}" aria-label="Rimuovi ${esc(readablePerson(p.name))}">Rimuovi</button>` : "<i>›</i>"}</div>`;
+      return `<div class="playerRow" role="link" tabindex="0" data-profile="${esc(p.id)}"><div class="avatar${competingPlayers.has(p.id) ? ' avatarCompeting' : ''}"${competingPlayers.has(p.id) ? ' title="In gara in un torneo" aria-label="In gara in un torneo"' : ''}>${initials(p.name)}</div><div><strong>${esc(readablePerson(p.name))}</strong></div>${playerRemovalMode ? `<button type="button" class="playerRowRemove btn" data-remove-player="${esc(p.id)}" aria-label="Rimuovi ${esc(readablePerson(p.name))}">Rimuovi</button>` : ""}</div>`;
     })
     .join("") || '<div class="empty">Nessun giocatore. Premi + per aggiungerne uno.</div>';
   document.querySelectorAll("[data-profile]").forEach(
@@ -4283,9 +4275,20 @@ function groupedMatchSections(matches, rowHtml, doublesKey, doublesIdentity = do
     doubles.set(key, group);
   }
   const sections = [];
-  if (singles.length)
+  const byAge=new Map();
+  for(const m of singles){
+    let age=0;
+    if(m.circuit==='fitp'||m.source==='fitp_oop'){
+      const ages=new Set([m.categoryCode,m.event,m.category,m.draw,m.phase].flatMap(value=>
+        Array.from(String(value||'').toUpperCase().matchAll(/\b(?:S[MF]U?|UNDER\s*|U[. ]*)(10|12|14|16|18)\b/g),x=>Number(x[1]))));
+      if(ages.size===1)age=[...ages][0];
+    }
+    if(!byAge.has(age))byAge.set(age,[]);
+    byAge.get(age).push(m);
+  }
+  for(const [age,rows] of [...byAge].sort(([a],[b])=>(a||99)-(b||99)))
     sections.push(
-      `<section class="matchTypeSection singlesMatches"><h5 class="matchTypeHeading">Singolare</h5>${singles.map(rowHtml).join("")}</section>`,
+      `<section class="matchTypeSection singlesMatches"><h5 class="matchTypeHeading">Singolare${byAge.size>1&&age?" Under "+age:""}</h5>${rows.map(rowHtml).join("")}</section>`,
     );
   for (const {label: partner, rows} of doubles.values())
     sections.push(
@@ -4310,7 +4313,7 @@ function opponentHistoryMatchSectionsHtml(matches, tournament = {}) {
   const timeKey = match => /^\d{2}:\d{2}$/.test(String(match.time || '')) ? match.time : '99:99';
   matches.sort((a, b) => dateKey(a).localeCompare(dateKey(b)) || timeKey(a).localeCompare(timeKey(b)));
   return groupedMatchSections(
-    matches,
+    matches.map(m=>m.circuit||!tournament.circuit?m:{...m,circuit:tournament.circuit}),
     (match) => opponentHistoryMatchRowHtml({...match,
       circuit: match.circuit || tournament.circuit || 'tennis-europe',
       tournamentName: match.tournamentName || tournament.name || '',
