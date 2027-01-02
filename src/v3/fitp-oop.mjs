@@ -62,6 +62,12 @@ export function singlesCategories(detail,owners){
   return choices?.size===1?[[p.id,[...choices][0]]]:[];
  }));
 }
+function sharePairSeed(team){
+ if(team.length!==2)return team;
+ const seeds=new Set(team.map(p=>p.seed).filter(Boolean));
+ if(seeds.size===1)for(const p of team)p.seed=[...seeds][0];
+ return team;
+}
 export function drawRows(link,body){
  const draws=body?.results||body?.Results;if(!Array.isArray(draws))throw Error('tabellone non leggibile');
  return draws.flatMap(d=>{
@@ -87,6 +93,8 @@ export function drawRows(link,body){
  const retired=score!=='W/O'&&[1,2].some(n=>/^(true|1)$/i.test(String(m['IsRitirato'+n]??m['isRitirato'+n])));
  return {...link,position:Number(m.Posizione||m.posizione)||0,retired,roundLabel,reserved:[1,2].map(n=>/^(true|1)$/i.test(String(m['PostoRiservato'+n]??m['postoRiservato'+n]))),teams,score,win:winner[0]===winner[1]?-1:winner.indexOf(true),date:day(m.DataPartita||m.Data||m.dataPartita),round:clean(m.Turno||m.turno||m.DescrizioneTurno||m.descrizioneTurno||m.NomeTurno||m.nomeTurno||m.RoundName),native:clean(m.IdPartita||m.idPartita)};
  });
+ // FITP assigns the seed to the pair, sometimes on only one participant.
+ for(const g of rows)for(const team of g.teams)sharePairSeed(team);
  // Keep participant data local to one section. Never transfer across namesakes.
  const groups=new Map();
  for(const g of rows)for(const p of g.teams.flat()){
@@ -188,6 +196,26 @@ export function bindProfiles(detail,games,owners){
  const set=ids.get(name(p.name));if(set?.size>1)p.ambiguous=true;p.profileId=set?.size===1?[...set][0]:'';if(ages.has(p.profileId))p.entryAge='U'+ages.get(p.profileId);
  }
 }
+// Use only a unique native draw. Never infer a new seed from a previous section.
+function pendingFitpMarks(games,slot,owner,own,other){
+ const phase=norm(slot.category).match(/\b(INIZIALE|INTERMEDIO|FINALE|UNICO)\b/)?.[1];
+ const found=[];
+ for(const g of games){
+  if(!g.phaseId||!acceptsSlot(g.categoryCode,slot)||g.date&&g.date!==slot.date)continue;
+  if(phase&&!norm([g.phase,g.shortPhase,g.roundLabel].join(' ')).split(' ').includes(phase))continue;
+  for(const i of [0,1]){
+   const p=g.teams[i][0];
+   if(!p||g.teams[i].length!==1||p.ambiguous)continue;
+   if(p.profileId&&owner.membershipCard?p.profileId!==String(owner.membershipCard):name(p.name)!==name(person(own).name))continue;
+   const opp=g.teams[1-i];
+   if(opp.length&&!fits(other,opp,games,g))continue;
+   found.push({g,p});
+  }
+ }
+ if(!found.length||new Set(found.map(({g})=>g.phaseId)).size!==1)return {};
+ const unique=k=>{const values=new Set(found.map(({p})=>p[k]).filter(Boolean));return values.size===1?[...values][0]:null};
+ return {playerSeed:unique('seed'),playerEntryType:unique('entry')||'',drawUrl:found[0].g.url};
+}
 export function pendingDrawRound(games,slot,owner){
  if(!slot.date || !owner.membershipCard || !/singolare/i.test(slot.category))return '';
  const matches=games.filter(g=>g.date===slot.date && /^S[MF]/.test(g.categoryCode) &&
@@ -211,7 +239,7 @@ export function project(t,players,slots,games,onlyScheduled=false){
  const emit=(g,slot)=>{
  const {a,b,category,...timing}=slot||{};
  for(const side of [0,1]){
- const team=g.teams[side],opp=g.teams[1-side];
+ const team=sharePairSeed(g.teams[side]),opp=sharePairSeed(g.teams[1-side]);
  for(const p of team){
  if(p.ambiguous)continue;
  const found=players.filter(x=>p.profileId&&x.membershipCard?String(x.membershipCard)===p.profileId:[x.name,...x.aliases||[]].some(n=>name(n)===name(p.name)));if(found.length!==1)continue;
@@ -242,7 +270,9 @@ export function project(t,players,slots,games,onlyScheduled=false){
  const knownOther=future?.g.teams[1-idx];
  const liveOther=future?.branches[1-idx];
  const options=liveOther?liveOther.map(v=>v.players[0]?.name||'Q'):[...new Set(alternatives(other).map(x=>/^q$/i.test(x)?'Q':x))];
- const futureFields=future?{fitpDrawMatch:future.g.native?future.g.phaseId+'|'+future.g.native:'',opponentSourceIds:liveOther.map(v=>v.players[0]?.profileId||''),opponentFitpRankings:liveOther.map(v=>v.players[0]?.fitpRanking||''),round:future.g.round,roundLabel:future.g.roundLabel,drawUrl:future.g.url,...(possible&&winsNeeded?{conditionalFitp:true,condition:winsNeeded===1?'In caso di vittoria nel turno precedente':'In caso di vittoria nei '+winsNeeded+' turni precedenti'}:{})}:{};
+ const futureFields=future?{playerSeed:participant.seed||null,playerEntryType:participant.entry||'',
+ opponentSeeds:liveOther.map(v=>v.players[0]?.seed||null),
+ opponentEntryTypes:liveOther.map(v=>v.players[0]?.entry||(v.reserved?'Q':'')),fitpDrawMatch:future.g.native?future.g.phaseId+'|'+future.g.native:'',opponentSourceIds:liveOther.map(v=>v.players[0]?.profileId||''),opponentFitpRankings:liveOther.map(v=>v.players[0]?.fitpRanking||''),round:future.g.round,roundLabel:future.g.roundLabel,drawUrl:future.g.url,...(possible&&winsNeeded?{conditionalFitp:true,condition:winsNeeded===1?'In caso di vittoria nel turno precedente':'In caso di vittoria nei '+winsNeeded+' turni precedenti'}:{})}:{};
  const unresolved=!knownOther?.length&&/^(?:q\d*|bye)$/i.test(other);
  const open=/^q\d*$/i.test(other)?games.flatMap(g=>{
  if(!acceptsSlot(g.categoryCode,s)||g.date&&g.date!==s.date)return [];
@@ -250,10 +280,11 @@ export function project(t,players,slots,games,onlyScheduled=false){
  const p=g.teams[i][0];
  if(!p||g.teams[i].length!==1||p.ambiguous||name(p.name)!==name(person(own).name)||p.profileId&&owner.membershipCard&&p.profileId!==String(owner.membershipCard))return [];
  if(!g.reserved?.[1-i]||g.teams[1-i].length)return [];
- return [{round:g.round,roundLabel:g.roundLabel,drawUrl:g.url,playerSeed:p.seed,playerEntryType:p.entry,opponentEntryTypes:['Q']}];
+ return [{fitpDrawMatch:g.native?g.phaseId+"|"+g.native:"",round:g.round,roundLabel:g.roundLabel,drawUrl:g.url,playerSeed:p.seed,playerEntryType:p.entry,opponentEntryTypes:['Q']}];
  });
  }):[];
- out.set(owner.id+'|'+id,{...timing,...(open.length===1?open[0]:{}),...futureFields,roundLabel:futureFields.roundLabel||(open.length===1?open[0].roundLabel:undefined)||(!future && !open.length ? pendingDrawRound(games,s,owner) : undefined),id,matchId:id,source:'fitp_oop',circuit:'fitp',competitionId:t.competitionId,tournamentName:t.name,playerId:owner.id,playerName:owner.name,event:category,draw:category,opponent:unresolved?'Avversario da definire':options.join(' oppure '),...(options.length>1?{opponentOptions:options}:{}),opponentPending:true,status:'scheduled',matchType:/doppio/i.test(category)?'doubles':'singles'});
+ const marks=!future&&!open.length&&/singolare/i.test(category)?pendingFitpMarks(games,s,owner,own,other):{};
+ out.set(owner.id+'|'+id,{...timing,...marks,...(open.length===1?open[0]:{}),...futureFields,roundLabel:futureFields.roundLabel||(open.length===1?open[0].roundLabel:undefined)||(!future && !open.length ? pendingDrawRound(games,s,owner) : undefined),id,matchId:id,source:'fitp_oop',circuit:'fitp',competitionId:t.competitionId,tournamentName:t.name,playerId:owner.id,playerName:owner.name,event:category,draw:category,opponent:unresolved?'Avversario da definire':options.join(' oppure '),...(options.length>1?{opponentOptions:options}:{}),opponentPending:true,status:'scheduled',matchType:/doppio/i.test(category)?'doubles':'singles'});
  }
  }
  }

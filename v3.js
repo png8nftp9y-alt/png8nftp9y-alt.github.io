@@ -690,7 +690,9 @@ function agendaParticipantLabels(m, role, index = 0, name = "") {
   const identified = sourceId ? sourcePeople.filter(p => String(p.id).toLowerCase() === String(sourceId).toLowerCase()) : [];
   const candidates = identified.length ? identified : sourcePeople.filter(p => normalizeName(p.name) === normalizeName(role === "player" ? m.sourcePlayerName || name : name));
   const sourcePerson = candidates.length === 1 ? candidates[0] : {};
-  const values = [value("Seed"), value("SeedNumber"), value("EntryType"), value("Designation"), sourcePerson.seed, sourcePerson.entryType, sourcePerson.designation, role === "player" ? participantDesignation(m, "player") : "", inlineParticipant(name).designation];
+  const pairSeeds=m.source==="fitp_oop" && m.partner && !m.opponentOptions?.length
+    ? [...new Set((role==="opponent" ? (m.opponentSeeds||[]) : [m.playerSeed,...m.partnerSeeds||[]]).filter(Boolean).map(String))] : [];
+  const values = [value("Seed") || (pairSeeds.length===1 ? pairSeeds[0] : ""), value("SeedNumber"), value("EntryType"), value("Designation"), sourcePerson.seed, sourcePerson.entryType, sourcePerson.designation, role === "player" ? participantDesignation(m, "player") : "", inlineParticipant(name).designation];
   const markers = [...new Set(values.flatMap(value => String(value ?? "").replace(/[\[\]()]/g, "").split(/[,;\s]+/).map(normalizedDesignation).filter(Boolean)))];
   return markers.sort((a,b) => Number(!/^\d+$/.test(a)) - Number(!/^\d+$/.test(b))).map(participantDesignationHtml).join("");
 }
@@ -2295,6 +2297,11 @@ function mergeKnownMatches(...sources) {
       value !== undefined && value !== null && value !== "" &&
       (!Array.isArray(value) || value.length > 0)));
     if (match.agendaTimeAnnotated === true) for (const key of ["agendaTimeAnnotated","agendaTimingKey","italianDate","italianTime","italianTimeDifferent","agendaTimeZone","agendaTimeStatus"]) if (Object.hasOwn(match,key)) update[key]=match[key];
+    if(match.source==="fitp_oop"){
+      const changed=previous.fitpDrawMatch&&match.fitpDrawMatch&&previous.fitpDrawMatch!==match.fitpDrawMatch;
+      for(const field of ["playerSeed","playerEntryType","partnerSeeds","partnerEntryTypes","opponentSeeds","opponentEntryTypes"])
+        if(changed||Object.hasOwn(match,field))update[field]=match[field];
+    }
     if (match.source === "itf_oop") for (const key of ["playerSeed","playerEntryType","partnerSeeds","partnerEntryTypes","opponentSeeds","opponentEntryTypes"]) if (Object.hasOwn(match,key)) update[key]=match[key];
     const merged = { ...previous, ...update, ...retainedMatchRankingFields(previous, match) };
     if(match.source==='fitp_oop'&&match.opponentPending&&!match.opponentOptions)delete merged.opponentOptions;
@@ -2744,7 +2751,13 @@ function agendaCircuitBadges(value, tournament = value, category = "", group = [
     return label?circuitBadge+'<span class="type tournamentConditions">'+esc(label)+'</span>':circuitBadge;
   }
   if (!["tennis-europe", "itf"].includes(source)) return circuitBadge;
-  const conditions = tournamentSurfaceLabel(tournament, true);
+  let conditions = tournamentSurfaceLabel(tournament, true);
+  if(source==="tennis-europe"){
+    const rows=[tournament,value,...group].filter(Boolean);
+    const get=keys=>rows.flatMap(row=>keys.map(k=>row[k])).find(v=>typeof v==="string"&&v.trim());
+    conditions=tournamentSurfaceLabel({...tournament,surface:get(["surface","courtSurface","playingSurface"]),environment:get(["environment","indoorOutdoor","courtEnvironment"])||rows.map(r=>r.indoor===true?"Indoor":r.outdoor===true?"Outdoor":"").find(Boolean)},true);
+    if(!conditions)return circuitBadge+agendaTournamentCategoryBadge(category);
+  }
   return `${circuitBadge}${source === "tennis-europe" ? agendaTournamentCategoryBadge(category) : ""}<span class="type tournamentConditions">${esc(conditions || "SUPERFICIE/AMBIENTE NON PUBBLICATI")}</span>`;
 }
 function agendaTournamentLocation(t, m) {
@@ -2777,7 +2790,7 @@ function agendaPlayerTeamLinksHtml(m) {
   const playerName = readablePerson(m.playerName),
     playerContent =
       circuit(m) === "fitp"
-        ? esc(playerName)
+        ? esc(playerName)+(m.source==="fitp_oop"?agendaParticipantLabels(m,"player",0,playerName):"")
         : (m.source === "fitp_oop" || ["tennis-europe", "itf"].includes(circuit(m))) ? agendaPersonHtml(m, "player", 0, playerName, m.sourceNationality || m.playerNationality || monitoredNationality(m.playerId)) : playerLabelHtml(
             playerName,
             m.sourceNationality ||
@@ -2797,7 +2810,7 @@ function agendaPlayerTeamLinksHtml(m) {
     ),
     partnerContent =
       circuit(m) === "fitp"
-        ? esc(partnerName)
+        ? esc(partnerName)+(m.source==="fitp_oop"?agendaParticipantLabels(m,"partner",0,partnerName):"")
         : (m.source === "fitp_oop" || ["tennis-europe", "itf"].includes(circuit(m))) ? String(partnerName).split(/\s*\/\s*/).map((name,index) => agendaPersonHtml(m, "partner", index, name, m.partnerNationalities?.[index] || "")).join("/") : peopleHtml(
             partnerName,
             m.partnerNationalities || [],
@@ -3066,14 +3079,15 @@ function syncWeeklyAgendaVisibility(tournamentGroups) {
   return visible;
 }
 function weeklyAgendaTournaments(tournamentGroups) {
-  if (!state.data || !state.agenda) return [];
-  const today = iso(new Date()), selected = iso(state.agenda);
+  if (!state.data) return [];
+  const today = iso(new Date());
   return (tournamentGroups || groups(false))
     .map(t => weeklyActiveTournament(t, today))
     .filter(Boolean)
-    .filter(t => overlap(t, today, today) && overlap(t, selected, selected));
+    .filter(t => overlap(t, today, today));
 }
 function renderWeeklyAgenda(tournamentGroups) {
+  tournamentGroups=tournamentGroups||groups(false);
   if (!syncWeeklyAgendaVisibility(tournamentGroups)) return;
   const tournaments = weeklyAgendaTournaments(tournamentGroups).sort(
         (a, b) =>
@@ -3168,7 +3182,7 @@ function renderAgenda() {
   $("agendaToday").textContent =
     key === iso(new Date()) ? "Oggi" : agendaBtnFmt(state.agenda);
   $("agendaGoToday").hidden = key === iso(new Date());
-  if (syncWeeklyAgendaVisibility(agendaTournaments) && !$("weeklyAgendaPanel").hidden) renderWeeklyAgenda(agendaTournaments);
+
   if ($("agendaMode")) $("agendaMode").value = state.agendaMode;
   const tournamentGroups = new Map();
   for (const m of items) {
@@ -3668,8 +3682,7 @@ function activeTournamentPlayers(today = iso(new Date())) {
 function weeklyActiveTournament(tournament, today = iso(new Date())) {
   if(tournament.manualEvent)return tournament;
   const matches=participationEvidence();
-  const eligible=state.categoryFilters?.size||/^[MF]$/.test(state.sexFilter)?new Set(calendarEligiblePlayers().map(p=>p.id)):null;
-  const people=(tournament.people||[]).filter(person=>(!eligible||eligible.has(person.playerId))&&playerTournamentInProgress(person,matches,today));
+  const people=(tournament.people||[]).filter(person=>playerTournamentInProgress(person,matches,today));
   if(!people.length)return null;
   return {...tournament,people,playerIds:people.map(p=>p.playerId),players:people.map(p=>p.calendarListLabel?`${p.playerName} ${p.calendarListLabel}`:p.playerName)};
 }
@@ -3680,6 +3693,10 @@ function observedClubText(player) {
 }
 function renderPlayers() {
   const competingPlayers=activeTournamentPlayers();
+  if($("weeklyAgendaToggle")?.setAttribute){
+    $("weeklyAgendaToggle").hidden=!competingPlayers.size;
+    if(!$("weeklyAgendaPanel").hidden)renderWeeklyAgenda();
+  }
   const compareNames = new Intl.Collator("it", {sensitivity: "base"}).compare;
   const ps = [...(state.data.players || [])].sort((a, b) =>
     compareNames(readablePerson(a.name), readablePerson(b.name)),
@@ -4945,7 +4962,7 @@ function matchHistoryRowHtml(m, contextMatches = [], tournamentLabels = false) {
     result = matchResultText(m),
     outcome = m.advances === true ? "win" : m.advances === false ? "loss" : "",
     round = fullMatchRoundLabel(m, contextMatches);
-  return `<div class="opponentHistoryMatch unifiedMatchRow matchWithAnalysis" data-stable-match="${esc(m.id || [m.playerId,m.competitionId || m.tournamentName,m.date,m.event,m.round,m.opponent].join("|"))}">${matchAnalysisButton(m)}<span class="opponentHistoryRound unifiedMatchMeta"><time>${esc(displayDate(m.date) || "data da pubblicare")}</time>${m.fitpConditions?.surface?.includes(" / ")&&m.surface&&!m.surface.includes(" / ")?`<small>${esc(m.surface)}</small>`:""}<span class="matchRoundFull">${esc(round)}</span></span><span class="opponentHistoryOpponent unifiedMatchOpponent"><span>${opponentHtml(m, x, tournamentLabels ? "tournament" : false)}</span></span><strong class="result ${outcome}">${result ? esc(result) : ""}</strong></div>`;
+  return `<div class="opponentHistoryMatch unifiedMatchRow matchWithAnalysis" data-stable-match="${esc(m.id || [m.playerId,m.competitionId || m.tournamentName,m.date,m.event,m.round,m.opponent].join("|"))}">${matchAnalysisButton(m)}<span class="opponentHistoryRound unifiedMatchMeta"><time>${esc(displayDate(m.date) || "data da pubblicare")}</time><span class="matchRoundFull">${esc(round)}</span></span><span class="opponentHistoryOpponent unifiedMatchOpponent"><span>${opponentHtml(m, x, tournamentLabels ? "tournament" : false)}</span></span><strong class="result ${outcome}">${result ? esc(result) : ""}</strong></div>`;
 }
 function matchHistorySectionsHtml(matches, tournamentLabels = false) {
   matches = mergeAgenda([], matches);
@@ -6574,10 +6591,9 @@ function wire() {
     renderSynchronizedDates();
   };
   $("weeklyAgendaToggle").onclick = () => {
-    if (!syncWeeklyAgendaVisibility()) return;
     const panel = $("weeklyAgendaPanel"),
       opening = panel.hidden;
-    if (opening && state.data) renderWeeklyAgenda();
+    if (opening && state.data) {renderWeeklyAgenda();if ($("weeklyAgendaToggle").hidden) return;}
     panel.hidden = !opening;
     $("weeklyAgendaToggle").setAttribute("aria-expanded", String(opening));
   };

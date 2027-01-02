@@ -256,7 +256,15 @@ async function acquire(t,i,second){
  const old=data[id]||[],merged=new Map(old.map(x=>[x.playerId+'|'+x.id,x]));
  for(const row of rows){
  const k=row.playerId+'|'+row.id,prev=merged.get(k);
- if(prev?.score&&(!row.score||mode==='oop'))continue;
+ if(prev?.score&&(!row.score||mode==='oop')){
+  if(mode==='results'&&row.fitpDrawMatch&&prev.fitpDrawMatch===row.fitpDrawMatch){
+   const updated={...prev};
+   for(const f of ['playerSeed','playerEntryType','partnerSeeds','partnerEntryTypes','opponentSeeds','opponentEntryTypes'])
+    if(row[f]&&(!Array.isArray(row[f])||row[f].some(Boolean)))updated[f]=row[f];
+   merged.set(k,updated);
+  }
+  continue;
+ }
  if(row.opponentPending&&old.some(m=>m.playerId===row.playerId&&m.date===row.date&&m.court===row.court&&m.courtMatchNumber===row.courtMatchNumber&&!m.opponentPending&&(m.score||incomplete)))continue;
  if(prev?.opponentPending&&row.opponentPending){
   merged.set(k,row);

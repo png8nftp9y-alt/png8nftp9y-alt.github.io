@@ -28,20 +28,20 @@ function currentWeekHarness(today='2026-12-09') {
  vm.createContext(c);vm.runInContext(source.slice(source.indexOf('function syncWeeklyAgendaVisibility('),source.indexOf('// STABLE_MATCH_DOM_START')),c);
  return {c,node,select:day=>{c.state.agenda=new RealDate(day+'T12:00:00')},tournaments};
 }
-test('shows only when selected date and today overlap the same active tournament',()=>{
+test('players show ongoing tournaments independently of the agenda date',()=>{
  const h=currentWeekHarness();
- for(const [date,expected] of [['2026-12-05',false],['2026-12-06',true],['2026-12-12',true],['2026-12-13',false]]){
+ for(const [date,expected] of [['2026-12-05',true],['2026-12-06',true],['2026-12-12',true],['2026-12-13',true]]){
   h.select(date);assert.equal(h.c.syncWeeklyAgendaVisibility(),expected);assert.equal(h.node('weeklyAgendaToggle').hidden,!expected);
  }
  h.tournaments[0].endDate='2026-12-08';h.select('2026-12-07');assert.equal(h.c.syncWeeklyAgendaVisibility(),false);
 });
 test('hiding the control closes the panel and resets expanded state',()=>{
  const h=currentWeekHarness();h.node('weeklyAgendaPanel').hidden=false;h.node('weeklyAgendaToggle')['aria-expanded']='true';
- h.select('2026-12-20');h.c.syncWeeklyAgendaVisibility();
+ h.tournaments.length=0;h.select('2026-12-20');h.c.syncWeeklyAgendaVisibility();
  assert.equal(h.node('weeklyAgendaPanel').hidden,true);assert.equal(h.node('weeklyAgendaToggle')['aria-expanded'],'false');assert.equal(h.node('weeklyAgendaContent').innerHTML,'');
 });
-test('list contains only tournaments covering both dates',()=>{
- const h=currentWeekHarness();h.tournaments.push({name:'Other',startDate:'2026-12-09',endDate:'2026-12-15',players:['Other']});
+test('list contains only tournaments covering today',()=>{
+ const h=currentWeekHarness();h.tournaments.push({name:'Other',startDate:'2026-12-10',endDate:'2026-12-15',players:['Other']});
  h.select('2026-12-06');h.c.renderWeeklyAgenda();
  assert.match(h.node('weeklyAgendaContent').innerHTML,/Torneo/);assert.doesNotMatch(h.node('weeklyAgendaContent').innerHTML,/Other/);
 });

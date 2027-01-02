@@ -13290,3 +13290,6 @@ Compact agenda headers, restore player navigation and separate singles by age.
 
 ## Agenda and profile compact list tests v42
 Verify compact player rows, retained club data and pending profile history.
+
+## Agenda and profile compact list tests v44
+Move current tournaments to Players. Use draw-specific FITP seeds and qualifiers, share doubles seeds, keep court information in headers and use Tennis Europe match metadata.

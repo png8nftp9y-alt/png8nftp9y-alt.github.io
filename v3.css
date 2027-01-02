@@ -807,3 +807,5 @@ button,a,[role="link"],summary{touch-action:manipulation}
 @media(min-width:1180px){
  .agendaTournamentBlock:not(.chronologicalAgendaBlock) .agendaMatchRow.matches-3 {grid-template-columns:repeat(3,minmax(0,1fr))}
 }
+#playersView .agendaTopTools:has(button[hidden]) {display:none}
+#playersView .weeklyAgendaPanel {margin-bottom:12px}
