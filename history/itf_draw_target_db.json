@@ -1,7 +1,7 @@
 {
-  "version": 7,
-  "generatedAt": "2027-01-02T17:16:23.463Z",
-  "status": "itf_draw_target_database_complete",
+  "version": 6,
+  "generatedAt": "2027-01-02T17:21:09.138Z",
+  "status": "itf_live_state_database_complete",
   "rule": "Retain official acceptance; inspect draws only for monitored players found in acceptance; withdrawn removes immediately.",
   "targetCount": 12,
   "targets": {
@@ -1096820,7 +1096820,7 @@
       "startDate": "2027-01-04",
       "endDate": "2027-01-10",
       "decision": "pending",
-      "checkedAt": "2027-01-02T17:07:50.658Z",
+      "checkedAt": "2027-01-02T17:21:05.879Z",
       "playersFound": 0,
       "declaredSections": 6,
       "acquiredSections": 2,
@@ -1097665,7 +1097665,7 @@
       "startDate": "2027-01-04",
       "endDate": "2027-01-09",
       "decision": "pending",
-      "checkedAt": "2027-01-02T17:07:51.289Z",
+      "checkedAt": "2027-01-02T17:21:06.467Z",
       "playersFound": 0,
       "declaredSections": 6,
       "acquiredSections": 2,
@@ -1098530,7 +1098530,7 @@
       "startDate": "2027-01-04",
       "endDate": "2027-01-09",
       "decision": "pending",
-      "checkedAt": "2027-01-02T17:07:51.901Z",
+      "checkedAt": "2027-01-02T17:21:07.001Z",
       "playersFound": 0,
       "declaredSections": 0,
       "acquiredSections": 0,
@@ -1098548,7 +1098548,7 @@
       "startDate": "2027-01-04",
       "endDate": "2027-01-10",
       "decision": "pending",
-      "checkedAt": "2027-01-02T17:07:53.080Z",
+      "checkedAt": "2027-01-02T17:21:08.085Z",
       "playersFound": 0,
       "declaredSections": 0,
       "acquiredSections": 0,
@@ -1098566,13 +1098566,13 @@
       "startDate": "2027-01-05",
       "endDate": "2027-01-10",
       "decision": "pending",
-      "checkedAt": "2027-01-02T17:07:52.490Z",
+      "checkedAt": "2027-01-02T17:21:07.541Z",
       "playersFound": 0,
       "declaredSections": 6,
-      "acquiredSections": 0,
+      "acquiredSections": 2,
       "unusedAlternativeSections": 0,
-      "resolvedSections": 0,
-      "missingSections": 6,
+      "resolvedSections": 2,
+      "missingSections": 4,
       "eventInventory": [
         {
           "event": "B-S-M-KO",
@@ -1098691,22 +1098691,22 @@
             {
               "event": "B-S-M-KO",
               "players": 0,
-              "error": "GetDrawsheet_incapsula_challenge",
-              "failureType": "technical_error",
+              "error": "draw_not_published_or_incomplete",
+              "failureType": "not_published_or_incomplete",
               "resolved": false
             }
           ]
         },
         {
           "family": "B-S-Q",
-          "populated": false,
+          "populated": true,
           "events": [
             {
               "event": "B-S-Q-KO",
-              "players": 0,
-              "error": "GetDrawsheet_incapsula_challenge",
-              "failureType": "technical_error",
-              "resolved": false
+              "players": 32,
+              "error": null,
+              "failureType": null,
+              "resolved": true
             }
           ]
         },
@@ -1098717,8 +1098717,8 @@
             {
               "event": "B-D-M-KO",
               "players": 0,
-              "error": "GetDrawsheet_incapsula_challenge",
-              "failureType": "technical_error",
+              "error": "draw_not_published_or_incomplete",
+              "failureType": "not_published_or_incomplete",
               "resolved": false
             }
           ]
@@ -1098730,22 +1098730,22 @@
             {
               "event": "G-S-M-KO",
               "players": 0,
-              "error": "GetDrawsheet_incapsula_challenge",
-              "failureType": "technical_error",
+              "error": "draw_not_published_or_incomplete",
+              "failureType": "not_published_or_incomplete",
               "resolved": false
             }
           ]
         },
         {
           "family": "G-S-Q",
-          "populated": false,
+          "populated": true,
           "events": [
             {
               "event": "G-S-Q-KO",
-              "players": 0,
-              "error": "GetDrawsheet_incapsula_challenge",
-              "failureType": "technical_error",
-              "resolved": false
+              "players": 32,
+              "error": null,
+              "failureType": null,
+              "resolved": true
             }
           ]
         },
@@ -1098756,15 +1098756,684 @@
             {
               "event": "G-D-M-KO",
               "players": 0,
-              "error": "GetDrawsheet_incapsula_challenge",
-              "failureType": "technical_error",
+              "error": "draw_not_published_or_incomplete",
+              "failureType": "not_published_or_incomplete",
               "resolved": false
             }
           ]
         }
       ],
-      "eventFailure": "GetDrawsheet_incapsula_challenge | GetDrawsheet_incapsula_challenge | GetDrawsheet_incapsula_challenge | GetDrawsheet_incapsula_challenge | GetDrawsheet_incapsula_challenge | GetDrawsheet_incapsula_challenge",
-      "eventCache": {}
+      "eventFailure": null,
+      "eventCache": {
+        "B-S-Q-KO": {
+          "family": "B-S-Q",
+          "populated": true,
+          "terminalAlternative": false,
+          "players": [
+            {
+              "id": "800731914",
+              "name": "Abdellatif Mostafa",
+              "givenName": "Abdellatif",
+              "familyName": "Mostafa",
+              "nationalityCode": "EGY",
+              "profileLink": "/en/players/abdellatif-mostafa/800731914/egy/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800735479",
+              "name": "Edouard Reuter-Thomas",
+              "givenName": "Edouard",
+              "familyName": "Reuter-Thomas",
+              "nationalityCode": "FRA",
+              "profileLink": "/en/players/edouard-reuter-thomas/800735479/fra/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800875455",
+              "name": "Mohamed El Hendy",
+              "givenName": "Mohamed",
+              "familyName": "El Hendy",
+              "nationalityCode": "EGY",
+              "profileLink": "/en/players/mohamed-el-hendy/800875455/egy/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800814766",
+              "name": "Kevin Hanni Nabil",
+              "givenName": "Kevin",
+              "familyName": "Hanni Nabil",
+              "nationalityCode": "EGY",
+              "profileLink": "/en/players/kevin-hanni-nabil/800814766/egy/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800757601",
+              "name": "Asser Ahmad Al-Harrani",
+              "givenName": "Asser",
+              "familyName": "Ahmad Al-Harrani",
+              "nationalityCode": "EGY",
+              "profileLink": "/en/players/asser-ahmad-al-harrani/800757601/egy/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800815186",
+              "name": "Mahmoud Elbagoury",
+              "givenName": "Mahmoud",
+              "familyName": "Elbagoury",
+              "nationalityCode": "EGY",
+              "profileLink": "/en/players/mahmoud-elbagoury/800815186/egy/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800826537",
+              "name": "Tarek El Nebiy",
+              "givenName": "Tarek",
+              "familyName": "El Nebiy",
+              "nationalityCode": "EGY",
+              "profileLink": "/en/players/tarek-el-nebiy/800826537/egy/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800869764",
+              "name": "Hamza Ibraheem Mohamed Mahmoud Mohamed",
+              "givenName": "Hamza Ibraheem Mohamed",
+              "familyName": "Mahmoud Mohamed",
+              "nationalityCode": "ESP",
+              "profileLink": "/en/players/hamza-ibraheem-mohamed-mahmoud-mohamed/800869764/esp/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800731904",
+              "name": "Jan Feuz",
+              "givenName": "Jan",
+              "familyName": "Feuz",
+              "nationalityCode": "SUI",
+              "profileLink": "/en/players/jan-feuz/800731904/sui/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800801404",
+              "name": "Anas Tamer",
+              "givenName": "Anas",
+              "familyName": "Tamer",
+              "nationalityCode": "EGY",
+              "profileLink": "/en/players/anas-tamer/800801404/egy/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800817043",
+              "name": "Aly Rezk",
+              "givenName": "Aly",
+              "familyName": "Rezk",
+              "nationalityCode": "EGY",
+              "profileLink": "/en/players/aly-rezk/800817043/egy/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800861778",
+              "name": "Yazan Ahmed Refaat",
+              "givenName": "Yazan",
+              "familyName": "Ahmed Refaat",
+              "nationalityCode": "EGY",
+              "profileLink": "/en/players/yazan-ahmed-refaat/800861778/egy/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800670181",
+              "name": "VASILEIOS LYKOURESIS",
+              "givenName": "VASILEIOS",
+              "familyName": "LYKOURESIS",
+              "nationalityCode": "GRE",
+              "profileLink": "/en/players/vasileios-lykouresis/800670181/gre/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800854183",
+              "name": "Omar Talaat Aboelmakarem",
+              "givenName": "Omar Talaat",
+              "familyName": "Aboelmakarem",
+              "nationalityCode": "EGY",
+              "profileLink": "/en/players/omar-talaat-aboelmakarem/800854183/egy/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800765183",
+              "name": "Hashim Abdulhusain A Karim Altoobli",
+              "givenName": "Hashim Abdulhusain A Karim",
+              "familyName": "Altoobli",
+              "nationalityCode": "BRN",
+              "profileLink": "/en/players/hashim-abdulhusain-a-karim-altoobli/800765183/brn/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800814911",
+              "name": "Ahmed Elawaad",
+              "givenName": "Ahmed",
+              "familyName": "Elawaad",
+              "nationalityCode": "EGY",
+              "profileLink": "/en/players/ahmed-elawaad/800814911/egy/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800672474",
+              "name": "Moaz Srour",
+              "givenName": "Moaz",
+              "familyName": "Srour",
+              "nationalityCode": "EGY",
+              "profileLink": "/en/players/moaz-srour/800672474/egy/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800854439",
+              "name": "Anas Elgaddar",
+              "givenName": "Anas",
+              "familyName": "Elgaddar",
+              "nationalityCode": "EGY",
+              "profileLink": "/en/players/anas-elgaddar/800854439/egy/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800861071",
+              "name": "Gorge Nabil",
+              "givenName": "Gorge",
+              "familyName": "Nabil",
+              "nationalityCode": "EGY",
+              "profileLink": "/en/players/gorge-nabil/800861071/egy/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800741876",
+              "name": "Filippo Borio",
+              "givenName": "Filippo",
+              "familyName": "Borio",
+              "nationalityCode": "ITA",
+              "profileLink": "/en/players/filippo-borio/800741876/ita/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800785323",
+              "name": "Antonio Genduso Genduso",
+              "givenName": "Antonio Genduso",
+              "familyName": "Genduso",
+              "nationalityCode": "ITA",
+              "profileLink": "/en/players/antonio-genduso-genduso/800785323/ita/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800692377",
+              "name": "Seif Rashad Farah",
+              "givenName": "Seif Rashad",
+              "familyName": "Farah",
+              "nationalityCode": "EGY",
+              "profileLink": "/en/players/seif-rashad-farah/800692377/egy/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800873462",
+              "name": "Victor Efimov",
+              "givenName": "Victor",
+              "familyName": "Efimov",
+              "nationalityCode": "RUS",
+              "profileLink": "/en/players/victor-efimov/800873462/rus/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800873684",
+              "name": "Youssef Hossam",
+              "givenName": "Youssef",
+              "familyName": "Hossam",
+              "nationalityCode": "EGY",
+              "profileLink": "/en/players/youssef-hossam/800873684/egy/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800854203",
+              "name": "Paula Reed",
+              "givenName": "Paula",
+              "familyName": "Reed",
+              "nationalityCode": "EGY",
+              "profileLink": "/en/players/paula-reed/800854203/egy/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800750943",
+              "name": "Omar Emad Salah",
+              "givenName": "Omar",
+              "familyName": "Emad Salah",
+              "nationalityCode": "EGY",
+              "profileLink": "/en/players/omar-emad-salah/800750943/egy/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800871312",
+              "name": "Adem Yousri",
+              "givenName": "Adem",
+              "familyName": "Yousri",
+              "nationalityCode": "EGY",
+              "profileLink": "/en/players/adem-yousri/800871312/egy/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800670008",
+              "name": "ANASTASIOS THOMOPOULOS",
+              "givenName": "ANASTASIOS",
+              "familyName": "THOMOPOULOS",
+              "nationalityCode": "GRE",
+              "profileLink": "/en/players/anastasios-thomopoulos/800670008/gre/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800757943",
+              "name": "Paolo Saridakis",
+              "givenName": "Paolo",
+              "familyName": "Saridakis",
+              "nationalityCode": "GRE",
+              "profileLink": "/en/players/paolo-saridakis/800757943/gre/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800815807",
+              "name": "Hamza Raslan",
+              "givenName": "Hamza",
+              "familyName": "Raslan",
+              "nationalityCode": "EGY",
+              "profileLink": "/en/players/hamza-raslan/800815807/egy/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800865523",
+              "name": "Mohamed Raed",
+              "givenName": "Mohamed",
+              "familyName": "Raed",
+              "nationalityCode": "EGY",
+              "profileLink": "/en/players/mohamed-raed/800865523/egy/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800858160",
+              "name": "Yohann Udai Thome",
+              "givenName": "Yohann Udai",
+              "familyName": "Thome",
+              "nationalityCode": "FRA",
+              "profileLink": "/en/players/yohann-udai-thome/800858160/fra/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            }
+          ],
+          "storedAt": "2027-01-02T17:21:07.541Z",
+          "acquisitionProof": {
+            "criterion": "Artefatto acquisito e non vuoto, senza controllo righe/BYE; tutti i gironi RR dichiarati acquisiti; singolare main draw KO escluso nella stessa famiglia RR.",
+            "complete": true,
+            "taskId": "J-J30-EGY-2027-001__B-S-Q-KO",
+            "storedAt": "2027-01-02T17:21:07.541Z"
+          }
+        },
+        "G-S-Q-KO": {
+          "family": "G-S-Q",
+          "populated": true,
+          "terminalAlternative": false,
+          "players": [
+            {
+              "id": "800769155",
+              "name": "Leonor Loureiro",
+              "givenName": "Leonor",
+              "familyName": "Loureiro",
+              "nationalityCode": "POR",
+              "profileLink": "/en/players/leonor-loureiro/800769155/por/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800833343",
+              "name": "Nada Dora",
+              "givenName": "Nada",
+              "familyName": "Dora",
+              "nationalityCode": "EGY",
+              "profileLink": "/en/players/nada-dora/800833343/egy/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800854897",
+              "name": "Nora Karim",
+              "givenName": "Nora",
+              "familyName": "Karim",
+              "nationalityCode": "EGY",
+              "profileLink": "/en/players/nora-karim/800854897/egy/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800798762",
+              "name": "Sarah Abdelgaleel",
+              "givenName": "Sarah",
+              "familyName": "Abdelgaleel",
+              "nationalityCode": "EGY",
+              "profileLink": "/en/players/sarah-abdelgaleel/800798762/egy/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800784493",
+              "name": "Eleonora Mauro",
+              "givenName": "Eleonora",
+              "familyName": "Mauro",
+              "nationalityCode": "ITA",
+              "profileLink": "/en/players/eleonora-mauro/800784493/ita/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800890055",
+              "name": "Talya",
+              "givenName": "Talya",
+              "familyName": "",
+              "nationalityCode": "EGY",
+              "profileLink": "/en/players/talya-/800890055/egy/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800854090",
+              "name": "Malak Elsheikh",
+              "givenName": "Malak",
+              "familyName": "Elsheikh",
+              "nationalityCode": "EGY",
+              "profileLink": "/en/players/malak-elsheikh/800854090/egy/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800889038",
+              "name": "Romisaa Mostafa",
+              "givenName": "Romisaa",
+              "familyName": "Mostafa",
+              "nationalityCode": "EGY",
+              "profileLink": "/en/players/romisaa-mostafa/800889038/egy/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800829079",
+              "name": "Malak Hamdy Salama",
+              "givenName": "Malak",
+              "familyName": "Hamdy Salama",
+              "nationalityCode": "EGY",
+              "profileLink": "/en/players/malak-hamdy-salama/800829079/egy/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800809620",
+              "name": "Alia Osman",
+              "givenName": "Alia",
+              "familyName": "Osman",
+              "nationalityCode": "EGY",
+              "profileLink": "/en/players/alia-osman/800809620/egy/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800879456",
+              "name": "Howra Alareqi",
+              "givenName": "Howra",
+              "familyName": "Alareqi",
+              "nationalityCode": "YEM",
+              "profileLink": "/en/players/howra-alareqi/800879456/yem/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800885149",
+              "name": "Carla Magdy",
+              "givenName": "Carla",
+              "familyName": "Magdy",
+              "nationalityCode": "EGY",
+              "profileLink": "/en/players/carla-magdy/800885149/egy/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800681928",
+              "name": "Bara Sulakova",
+              "givenName": "Bara",
+              "familyName": "Sulakova",
+              "nationalityCode": "CZE",
+              "profileLink": "/en/players/bara-sulakova/800681928/cze/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800814925",
+              "name": "Sedra Hashem",
+              "givenName": "Sedra",
+              "familyName": "Hashem",
+              "nationalityCode": "EGY",
+              "profileLink": "/en/players/sedra-hashem/800814925/egy/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800881033",
+              "name": "Julia Anan Anan",
+              "givenName": "Julia Anan",
+              "familyName": "Anan",
+              "nationalityCode": "EGY",
+              "profileLink": "/en/players/julia-anan-anan/800881033/egy/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800820975",
+              "name": "Sing Yu Guo",
+              "givenName": "Sing Yu",
+              "familyName": "Guo",
+              "nationalityCode": "HKG",
+              "profileLink": "/en/players/sing-yu-guo/800820975/hkg/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800795210",
+              "name": "Karmah Aboelhassan",
+              "givenName": "Karmah",
+              "familyName": "Aboelhassan",
+              "nationalityCode": "EGY",
+              "profileLink": "/en/players/karmah-aboelhassan/800795210/egy/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800836571",
+              "name": "Joumana Elsaadany",
+              "givenName": "Joumana",
+              "familyName": "Elsaadany",
+              "nationalityCode": "EGY",
+              "profileLink": "/en/players/joumana-elsaadany/800836571/egy/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800773828",
+              "name": "Rancey Khalid Abdultayev",
+              "givenName": "Rancey",
+              "familyName": "Khalid Abdultayev",
+              "nationalityCode": "EGY",
+              "profileLink": "/en/players/rancey-khalid-abdultayev/800773828/egy/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800717825",
+              "name": "Daria Matveeva",
+              "givenName": "Daria",
+              "familyName": "Matveeva",
+              "nationalityCode": "BUL",
+              "profileLink": "/en/players/daria-matveeva/800717825/bul/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800858789",
+              "name": "Ekaterina Lychagina",
+              "givenName": "Ekaterina",
+              "familyName": "Lychagina",
+              "nationalityCode": "RUS",
+              "profileLink": "/en/players/ekaterina-lychagina/800858789/rus/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800889260",
+              "name": "Talia Saad",
+              "givenName": "Talia",
+              "familyName": "Saad",
+              "nationalityCode": "EGY",
+              "profileLink": "/en/players/talia-saad/800889260/egy/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800797846",
+              "name": "Berta Salvador",
+              "givenName": "Berta",
+              "familyName": "Salvador",
+              "nationalityCode": "ESP",
+              "profileLink": "/en/players/berta-salvador/800797846/esp/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800882930",
+              "name": "Malak Masoud",
+              "givenName": "Malak",
+              "familyName": "Masoud",
+              "nationalityCode": "EGY",
+              "profileLink": "/en/players/malak-masoud/800882930/egy/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800800400",
+              "name": "Asinat Elsaid",
+              "givenName": "Asinat",
+              "familyName": "Elsaid",
+              "nationalityCode": "EGY",
+              "profileLink": "/en/players/asinat-elsaid/800800400/egy/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800858358",
+              "name": "Hanaa Hanafi",
+              "givenName": "Hanaa",
+              "familyName": "Hanafi",
+              "nationalityCode": "EGY",
+              "profileLink": "/en/players/hanaa-hanafi/800858358/egy/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800880665",
+              "name": "Khadija Hammouda",
+              "givenName": "Khadija",
+              "familyName": "Hammouda",
+              "nationalityCode": "EGY",
+              "profileLink": "/en/players/khadija-hammouda/800880665/egy/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800663433",
+              "name": "Vanusa Vedri Esperidiao",
+              "givenName": "Vanusa",
+              "familyName": "Vedri Esperidiao",
+              "nationalityCode": "ESP",
+              "profileLink": "/en/players/vanusa-vedri-esperidiao/800663433/esp/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800691133",
+              "name": "Cilina Maged Zaghloul",
+              "givenName": "Cilina",
+              "familyName": "Maged Zaghloul",
+              "nationalityCode": "EGY",
+              "profileLink": "/en/players/cilina-maged-zaghloul/800691133/egy/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800775711",
+              "name": "Margherita Germani",
+              "givenName": "Margherita",
+              "familyName": "Germani",
+              "nationalityCode": "SUI",
+              "profileLink": "/en/players/margherita-germani/800775711/sui/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800866935",
+              "name": "Injy Mohamed Azmy",
+              "givenName": "Injy",
+              "familyName": "Mohamed Azmy",
+              "nationalityCode": "EGY",
+              "profileLink": "/en/players/injy-mohamed-azmy/800866935/egy/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            },
+            {
+              "id": "800766198",
+              "name": "Sofie Kotova",
+              "givenName": "Sofie",
+              "familyName": "Kotova",
+              "nationalityCode": "CZE",
+              "profileLink": "/en/players/sofie-kotova/800766198/cze/jt/s/",
+              "singlesRank": null,
+              "doublesRank": null
+            }
+          ],
+          "storedAt": "2027-01-02T17:21:07.541Z",
+          "acquisitionProof": {
+            "criterion": "Artefatto acquisito e non vuoto, senza controllo righe/BYE; tutti i gironi RR dichiarati acquisiti; singolare main draw KO escluso nella stessa famiglia RR.",
+            "complete": true,
+            "taskId": "J-J30-EGY-2027-001__G-S-Q-KO",
+            "storedAt": "2027-01-02T17:21:07.541Z"
+          }
+        }
+      }
     },
     "J-J60-GER-2027-001": {
       "competitionId": "J-J60-GER-2027-001",
@@ -1098772,7 +1099441,7 @@
       "startDate": "2027-01-05",
       "endDate": "2027-01-10",
       "decision": "pending",
-      "checkedAt": "2027-01-02T17:07:53.662Z",
+      "checkedAt": "2027-01-02T17:21:08.602Z",
       "playersFound": 0,
       "declaredSections": 0,
       "acquiredSections": 0,
@@ -1098790,7 +1099459,7 @@
       "startDate": "2027-01-05",
       "endDate": "2027-01-10",
       "decision": "pending",
-      "checkedAt": "2027-01-02T17:07:54.243Z",
+      "checkedAt": "2027-01-02T17:21:09.138Z",
       "playersFound": 0,
       "declaredSections": 0,
       "acquiredSections": 0,
