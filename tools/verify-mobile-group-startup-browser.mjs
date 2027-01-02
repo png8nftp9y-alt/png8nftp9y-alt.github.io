@@ -45,9 +45,11 @@ try {
    await page.locator('#homeOthers').tap();
    await page.waitForFunction(()=>PLAYER_GROUP==='others'&&!groupSwitchRunning&&state.data?.membershipOnly===true);
    await page.locator('#playersList [data-profile="others-player"]').waitFor();
-   assert.match(await page.locator('#playersList').innerText(),/Saved Club/);
-   assert.match(await page.locator('#playersList').innerText(),/Caricamento tornei/);
-   assert.doesNotMatch(await page.locator('#playersList').innerText(),/Nessun torneo/);
+   const compactRow=page.locator('#playersList [data-profile="others-player"]');
+   assert.equal(await compactRow.locator('.avatar').count(),1);
+   assert.equal(await compactRow.locator('strong').innerText(),'Others Cold Player');
+   assert.doesNotMatch(await compactRow.innerText(),/Saved Club|Caricamento tornei|Nessun torneo/);
+   assert.equal(await page.evaluate(()=>state.data.players.find(p=>p.id==='others-player')?.club),'Saved Club');
    assert.equal(targetReads,1);assert.equal(agendaReads,0);assert.equal(listReads,1);
    assert.equal(await page.evaluate(()=>documentIdentity),identity);
    await page.evaluate(()=>location.hash='agenda');

@@ -80,7 +80,12 @@ test('failed lightweight request retains cache; prepared/group-switch snapshots 
 });
 test('list loading has no timer loop and avoids presenting pending tournaments as absent',()=>{
  assert.doesNotMatch(memberSource,/setInterval|setTimeout\([^,]*refreshPlayerMembership/);
- assert.match(source,/p.membershipPending \? "Caricamento tornei…"/);
+ const home=source.slice(source.indexOf('function renderPlayers()'),source.indexOf('function renderPlayers()')+1300);
+ assert.match(home,/data-profile=/);
+ assert.doesNotMatch(home,/Caricamento tornei|Nessun torneo|tessera /);
+ const pending=vm.runInNewContext(source.slice(source.indexOf('function playerTournamentsEmptyHtml('),source.indexOf('function renderProfile(id)'))+';playerTournamentsEmptyHtml("p")',{state:{data:{players:[{id:"p",membershipPending:true}]}}});
+ assert.match(pending,/Tornei e partite in aggiornamento/);
+ assert.doesNotMatch(pending,/Nessun torneo/);
 });
 test('resume refresh bypasses a blocked existing full load and coalesces simultaneous membership requests',async()=>{
  const c=setup('others',full,{cached});live(c);c.ctx.state.data=structuredClone(cached);

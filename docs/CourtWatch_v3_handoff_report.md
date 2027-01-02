@@ -13287,3 +13287,6 @@ Align simultaneous matches, simplify profile details and handle wrapped FITP cat
 
 ## Agenda and profile restore v41
 Compact agenda headers, restore player navigation and separate singles by age.
+
+## Agenda and profile compact list tests v42
+Verify compact player rows, retained club data and pending profile history.
