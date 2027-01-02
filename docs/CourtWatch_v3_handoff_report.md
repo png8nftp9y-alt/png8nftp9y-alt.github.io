@@ -13296,3 +13296,6 @@ Move current tournaments to Players. Use draw-specific FITP seeds and qualifiers
 
 ## Agenda and profile always visible tournaments v45
 Show today’s tournaments with a centered heading when at least one is active.
+
+## Players home
+Center the active tournaments heading inside the full-width grey header. Keep the list expanded.
