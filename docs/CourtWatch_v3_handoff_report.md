@@ -13274,3 +13274,5 @@ Keep the progressive ranking test in its November 2026 season. No production cha
 
 ## Agenda browser shield v38
 Verify visible event code and actual draw destination in the left column. Remove obsolete source marker.
+
+ITF discovery 2027-01-02T08:39:53.572Z: 0 newly discovered future tournaments; Meta ordinary only for new IDs; incomplete queue preserved.
